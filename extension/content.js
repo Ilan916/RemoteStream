@@ -545,7 +545,10 @@
         if (moved) lastHref = location.href;
         const list = candidates();
         const play = list.find((el) => isPlayButton(el) && (!m || m.contains(el)));
-        if (play) return focusEl(play);
+        if (play) {
+          captureHero(m || document);
+          return focusEl(play);
+        }
         if (tries > 0) return focusAfterOpen(before, tries - 1); // page encore en chargement
         if (list.length) focusEl(pickInitial(list));
       } else if (tries > 0) {
@@ -554,10 +557,38 @@
     }, 600);
   }
 
-  // Image du titre choisi, réutilisée pendant la lecture si le site n'en fournit pas (Netflix)
+  // Image du titre choisi, réutilisée pendant la lecture si le site n'en fournit pas (Netflix).
+  // D'abord la vignette cliquée, puis la grande image d'aperçu une fois la fiche ouverte.
   function rememberArtwork(el) {
     const img = el && imageOf(el);
     if (img) sessionStorage.setItem('stream-remote-art', img);
+  }
+
+  // Plus grande image visible d'une fiche (aperçu Netflix, bannière Prime…)
+  function heroImage(scope) {
+    let best = null;
+    let bestArea = 0;
+    for (const img of scope.querySelectorAll('img')) {
+      const r = img.getBoundingClientRect();
+      if (r.width < 240 || r.height < 120 || !inViewport(r)) continue;
+      if (r.width * r.height > bestArea) {
+        best = img;
+        bestArea = r.width * r.height;
+      }
+    }
+    return best ? best.currentSrc || best.src : '';
+  }
+
+  const ogImage = () => document.querySelector('meta[property="og:image"], meta[name="twitter:image"]')?.content || '';
+
+  // Relevée deux fois : les grandes images arrivent souvent un peu après l'ouverture
+  function captureHero(scope) {
+    const take = () => {
+      const src = heroImage(scope) || ogImage();
+      if (src) sessionStorage.setItem('stream-remote-art', src);
+    };
+    take();
+    setTimeout(take, 1500);
   }
 
   // Cadre de vignette (div) contenant le vrai lien : on clique le lien (Crunchyroll…)
@@ -846,9 +877,8 @@
       const size = (a) => Number(String(a.sizes || '0x0').split('x')[0]) || 0;
       return arts.sort((a, b) => size(b) - size(a))[0].src;
     }
-    const og = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
-    if (og && og.content) return og.content;
-    return sessionStorage.getItem('stream-remote-art') || '';
+    // L'aperçu retenu passe avant l'image de partage, souvent générique (logo du service)
+    return sessionStorage.getItem('stream-remote-art') || ogImage();
   }
 
   // Vidéo en flux (Disney+…) : duration = Infinity, on lit la barre de progression du lecteur

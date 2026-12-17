@@ -431,7 +431,9 @@
     $('#now-sub').textContent = sub || (svc ? svc.name : '');
 
     // Image du programme
-    const art = (s.hasVideo && s.artwork) || ''; // pas d'image d'un ancien titre pendant la navigation
+    // Seulement dans le lecteur : sur l'accueil, la bande-annonce de la bannière compte aussi
+    // comme une vidéo, et l'image retenue serait celle d'un ancien titre
+    const art = (s.inPlayer && s.artwork) || '';
     if (art !== lastArt) {
       lastArt = art;
       const img = $('#now-art');
