@@ -113,6 +113,19 @@
     v.volume = Math.max(0, Math.min(1, Math.round((v.volume + delta) * 100) / 100));
   }
 
+  function setVolumeTo(v, value) {
+    value = Math.max(0, Math.min(1, value));
+    if (SITE === 'netflix') return netflixCall('setvolume', value);
+    if (SITE === 'disney') {
+      // Disney+ : uniquement par paliers de 10 % via ses raccourcis
+      const steps = Math.round((value - v.volume) * 10);
+      for (let i = 0; i < Math.abs(steps); i++) setTimeout(() => pressPlayerKey(steps > 0 ? 'ArrowUp' : 'ArrowDown', v), i * 60);
+      return;
+    }
+    v.muted = false;
+    v.volume = value;
+  }
+
   function toggleMute(v) {
     if (SITE === 'netflix') return netflixCall('mute');
     v.muted = !v.muted;
@@ -157,6 +170,29 @@
     const el = deepQueryAll('button, [role="button"], a').find(
       (b) => isVisible(b) && SKIP_TEXT.test((b.innerText || b.getAttribute('aria-label') || '').trim())
     );
+    if (el) return activate(el), true;
+    return false;
+  }
+
+  const NEXT_SELECTORS = [
+    // Netflix
+    '[data-uia="control-next"]', '[data-uia="next-episode-seamless-button"]', '[data-uia="next-episode-seamless-button-draining"]',
+    // Prime Video
+    '.atvwebplayersdk-nexttitle-button', '.atvwebplayersdk-nextupcard-button',
+    // Disney+
+    '[data-testid="up-next-play-button"]', '[data-gv2elementkey="playNext"]',
+    // Crunchyroll
+    '[data-t="next-episode"] a', 'a[data-t="next-episode"]', '[data-testid="vilos-next_episode_button"]',
+  ];
+  const NEXT_TEXT = /(épisode suivant|episode suivant|prochain épisode|next episode|play next|lire la suite)/i;
+
+  function clickNext() {
+    for (const sel of NEXT_SELECTORS) {
+      const el = deepQueryAll(sel).find((e) => e.getBoundingClientRect().width > 0);
+      if (el) return activate(el), true;
+    }
+    const el = deepQueryAll('button, [role="button"], a').find((b) =>
+      NEXT_TEXT.test((b.getAttribute('aria-label') || b.innerText || '').trim()) && b.getBoundingClientRect().width > 0);
     if (el) return activate(el), true;
     return false;
   }
@@ -689,13 +725,13 @@
     if (msg.type !== 'remote') return;
     if (IS_TOP) sendResponse({ ok: true }); // confirme au background que le script est là
     const v = getVideo();
-    const videoCmd = ['playpause', 'seek', 'volume', 'mute'].includes(msg.cmd);
+    const videoCmd = ['playpause', 'seek', 'volume', 'setvolume', 'mute'].includes(msg.cmd);
 
     const pm = playerMode(v);
     const navCmd = msg.cmd === 'nav' || msg.cmd === 'ok';
 
     // Dans une iframe (lecteur Crunchyroll) : commandes vidéo, et flèches/OK en mode lecteur
-    if (!IS_TOP && !(v && (videoCmd || msg.cmd === 'skip' || (navCmd && pm)))) return;
+    if (!IS_TOP && !(v && (videoCmd || msg.cmd === 'skip' || msg.cmd === 'next' || (navCmd && pm)))) return;
     // Dans la page principale, on laisse l'iframe gérer la vidéo si on n'en a pas
     if (IS_TOP && videoCmd && !v) return;
     if (IS_TOP && navCmd && !v && PLAYER_URL.test(location.pathname) && document.querySelector('iframe')) return;
@@ -715,6 +751,8 @@
         case 'back': return void back();
         case 'search': return void search(msg.q);
         case 'skip': return void clickSkip();
+        case 'next': return void clickNext();
+        case 'setvolume': return void setVolumeTo(v, Number(msg.value));
         case 'playpause': return void playPause(v);
         case 'seek': return void seek(v, msg.delta || 10);
         case 'volume': return void setVolume(v, msg.delta || 0.1);
@@ -727,6 +765,18 @@
   });
 
   // ================= Remontée d'état vers le téléphone =================
+  // Image du programme : celle annoncée au système (mediaSession), sinon l'image de partage de la page
+  function artwork() {
+    const md = navigator.mediaSession && navigator.mediaSession.metadata;
+    const arts = md && md.artwork ? [...md.artwork] : [];
+    if (arts.length) {
+      const size = (a) => Number(String(a.sizes || '0x0').split('x')[0]) || 0;
+      return arts.sort((a, b) => size(b) - size(a))[0].src;
+    }
+    const og = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+    return og ? og.content : '';
+  }
+
   // Vidéo en flux (Disney+…) : duration = Infinity, on lit la barre de progression du lecteur
   function videoDuration(v) {
     if (!v) return 0;
@@ -798,6 +848,7 @@
         return r ? Math.max(0, v.currentTime - r.start) : v.currentTime;
       })(),
       duration: videoDuration(v),
+      artwork: IS_TOP || v ? artwork() : '',
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,
     }).catch(() => {});

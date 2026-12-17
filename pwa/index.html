@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#0b0b10" />
+  <meta name="theme-color" content="#0e0e12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -17,162 +17,327 @@
   <title>Stream Remote</title>
 </head>
 <body>
-  <!-- Écran PIN -->
-  <section id="pin-screen" class="screen" hidden>
-    <h1>Stream Remote</h1>
-    <p>Entre le code PIN affiché dans le terminal du serveur ou dans l'extension.</p>
-    <form id="pin-form">
-      <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" />
-      <button type="submit">Connexion</button>
-    </form>
-    <p id="pin-error" class="error" hidden>Code incorrect</p>
-  </section>
+  <!-- ============ Icônes (dessinées à la main, style trait 2 px) ============ -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10a2 2 0 0 1 .7-1.53l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+      <symbol id="i-vol-low" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
+      <symbol id="i-vol-high" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4.5" height="16" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-rewind10" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><text x="12.5" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,system-ui,sans-serif" fill="currentColor" stroke="none">10</text></symbol>
+      <symbol id="i-forward10" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/><text x="11.5" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,system-ui,sans-serif" fill="currentColor" stroke="none">10</text></symbol>
+      <symbol id="i-skip" viewBox="0 0 24 24"><path d="m4 5 8 7-8 7z"/><path d="m12 5 8 7-8 7z"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 4 11 8-11 8z"/><path d="M19 5v14"/></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M12 14h.01"/><path d="M12 17.5h.01"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.5-4.5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+    </defs>
+  </svg>
 
-  <!-- Télécommande -->
-  <main id="remote" class="screen" hidden>
-    <header class="status">
-      <span id="dot" class="dot"></span>
-      <span id="status-text">Connexion…</span>
-      <button id="help-btn" class="help-btn" aria-label="Aide et instructions">?</button>
-    </header>
-
-    <nav class="services">
-      <button data-open="netflix" class="svc netflix">Netflix</button>
-      <button data-open="prime" class="svc prime">Prime</button>
-      <button data-open="disney" class="svc disney">Disney+</button>
-      <button data-open="crunchyroll" class="svc crunchy">Crunchy</button>
-    </nav>
-
-    <section class="now" id="now">
-      <div class="now-title" id="now-title">Rien en lecture</div>
-      <div class="progress"><div id="progress-bar"></div></div>
-      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
-    </section>
-
-    <section class="pad" id="pad" aria-label="Navigation (boutons ou glisser)">
-      <button class="arrow up" data-nav="up" aria-label="Haut">▲</button>
-      <button class="arrow left" data-nav="left" aria-label="Gauche">◀</button>
-      <button class="ok" data-cmd="ok" aria-label="OK">OK</button>
-      <button class="arrow right" data-nav="right" aria-label="Droite">▶</button>
-      <button class="arrow down" data-nav="down" aria-label="Bas">▼</button>
-    </section>
-
-    <section class="row">
-      <button data-cmd="back" class="pill">↩ Retour</button>
-      <button data-cmd="skip" class="pill accent">⏭ Passer</button>
-      <button data-cmd="fullscreen" class="pill">⛶ Plein écran</button>
-    </section>
-
-    <section class="media">
-      <button data-cmd="seek" data-delta="-10" aria-label="Reculer 10 s">⟲10</button>
-      <button data-cmd="playpause" class="play" aria-label="Lecture / Pause" id="play-btn">⏯</button>
-      <button data-cmd="seek" data-delta="10" aria-label="Avancer 10 s">10⟳</button>
-    </section>
-
-    <section class="row">
-      <button data-cmd="volume" data-delta="-0.1" class="pill">🔉 −</button>
-      <button data-cmd="mute" class="pill">🔇</button>
-      <button data-cmd="volume" data-delta="0.1" class="pill">🔊 +</button>
-    </section>
-
-    <form class="search" id="search-form">
-      <input id="search-input" type="search" placeholder="Rechercher un titre…" enterkeyhint="search" />
-      <button type="submit">🔍</button>
-    </form>
-  </main>
-
-  <!-- Aide -->
-  <section id="help" class="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
-    <div class="help-inner">
-      <header class="help-head">
-        <h2 id="help-title">Mode d'emploi</h2>
-        <button id="help-close" class="help-close" aria-label="Fermer">✕</button>
-      </header>
-
-      <nav class="tabs" role="tablist">
-        <button role="tab" class="tab active" data-tab="buttons" aria-selected="true">Les boutons</button>
-        <button role="tab" class="tab" data-tab="install" aria-selected="false">Installer l'app</button>
-      </nav>
-
-      <div class="tab-panel" data-panel="buttons">
-        <p class="lead">La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.</p>
-
-        <h3>En haut</h3>
-        <dl>
-          <dt><span class="dot on"></span> Point vert</dt><dd>Connecté à Chrome, tout est prêt.</dd>
-          <dt><span class="dot warn"></span> Point orange</dt><dd>Serveur trouvé, mais l'extension Chrome n'est pas connectée : ouvre Chrome sur l'ordinateur.</dd>
-          <dt><span class="dot"></span> Point gris</dt><dd>Serveur injoignable : vérifie que l'ordinateur est allumé, le serveur lancé, et que tu es sur le même Wi-Fi.</dd>
-          <dt><span class="k">Netflix · Prime · Disney+ · Crunchy</span></dt><dd>Ouvre ce service dans Chrome.</dd>
-          <dt><span class="k">Bandeau du titre</span></dt><dd>Ce qui est sélectionné ou en lecture, avec la progression.</dd>
-        </dl>
-
-        <h3>Le rond de navigation</h3>
-        <dl>
-          <dt><span class="k">▲ ▼ ◀ ▶</span></dt><dd><b>Dans le catalogue</b> : déplace le cadre rouge d'un titre à l'autre.<br><b>Pendant une vidéo</b> : ◀ ▶ reculent ou avancent de 10 s, ▲ ▼ montent ou baissent le volume.</dd>
-          <dt><span class="k">Glisser</span></dt><dd>Tu peux aussi glisser le doigt sur le rond dans la direction voulue.</dd>
-          <dt><span class="k">OK</span></dt><dd>Ouvre le titre ou le bouton sélectionné. Pendant une vidéo : pause / lecture.</dd>
-        </dl>
-
-        <h3>Les boutons</h3>
-        <dl>
-          <dt><span class="k">↩ Retour</span></dt><dd>Ferme la fiche ouverte, sinon revient à la page précédente.</dd>
-          <dt><span class="k">⏭ Passer</span></dt><dd>Passe l'intro, le récap ou lance l'épisode suivant quand le bouton est affiché à l'écran.</dd>
-          <dt><span class="k">⛶ Plein écran</span></dt><dd>Met la fenêtre Chrome en plein écran (appuie encore pour en sortir).</dd>
-          <dt><span class="k">⟲10 · 10⟳</span></dt><dd>Recule ou avance de 10 secondes.</dd>
-          <dt><span class="k">⏯</span></dt><dd>Pause / lecture.</dd>
-          <dt><span class="k">🔉 − · 🔊 +</span></dt><dd>Baisse ou monte le volume.</dd>
-          <dt><span class="k">🔇</span></dt><dd>Coupe ou remet le son.</dd>
-          <dt><span class="k">🔍 Rechercher</span></dt><dd>Cherche un titre sur le service ouvert.</dd>
-        </dl>
-      </div>
-
-      <div class="tab-panel" data-panel="install" hidden>
-        <p class="lead" id="install-lead">Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.</p>
-
-        <div class="os" data-os="ios-safari">
-          <h3>iPhone · Safari</h3>
-          <ol>
-            <li>Touche le bouton <b>Partager</b> <span class="k">⬆︎</span> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).</li>
-            <li>Fais défiler la liste vers le bas et choisis <b>Sur l'écran d'accueil</b>.</li>
-            <li>Touche <b>Ajouter</b>.</li>
-          </ol>
-          <p class="note">Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.</p>
-        </div>
-
-        <div class="os" data-os="ios-chrome">
-          <h3>iPhone · Chrome</h3>
-          <ol>
-            <li>Touche l'icône <b>Partager</b> <span class="k">⬆︎</span> dans la barre d'adresse.</li>
-            <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
-          </ol>
-          <p class="note">Option absente ? Ouvre cette page dans Safari.</p>
-        </div>
-
-        <div class="os" data-os="android-chrome">
-          <h3>Android · Chrome</h3>
-          <ol>
-            <li>Touche <b>⋮</b> en haut à droite.</li>
-            <li>Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.</li>
-          </ol>
-        </div>
-
-        <div class="os" data-os="android-samsung">
-          <h3>Android · Samsung Internet</h3>
-          <ol>
-            <li>Touche <b>☰</b> en bas à droite.</li>
-            <li>Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.</li>
-          </ol>
-        </div>
-
-        <h3>Bon à savoir</h3>
-        <ul class="tips">
-          <li>Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).</li>
-          <li>Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.</li>
-          <li>Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.</li>
-        </ul>
-      </div>
+  <!-- ============ Écran PIN ============ -->
+  <section id="pin-screen" class="pin-screen" hidden>
+    <div class="pin-card">
+      <img src="icon.svg" alt="" class="pin-logo" />
+      <h1>Stream Remote</h1>
+      <p>Entre le code PIN affiché dans l'extension Chrome de ton ordinateur.</p>
+      <form id="pin-form">
+        <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" aria-label="Code PIN" />
+        <button type="submit" class="btn-primary">Connexion</button>
+      </form>
+      <p id="pin-error" class="error" hidden>Code incorrect, réessaie.</p>
     </div>
   </section>
+
+  <!-- ============ Application ============ -->
+  <div id="app" class="app" hidden>
+
+    <!-- ---------- Télécommande ---------- -->
+    <section class="view" data-view="remote" aria-label="Télécommande">
+      <header class="remote-top">
+        <button class="round" data-cmd="back" aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
+        <div class="remote-brand" id="remote-brand" aria-live="polite"></div>
+        <button class="round" data-goto="settings" aria-label="Appareil connecté">
+          <span class="dot" id="remote-dot"></span>
+        </button>
+      </header>
+
+      <div class="dpad" id="pad">
+        <button class="dpad-btn up" data-nav="up" aria-label="Haut"><svg class="ic"><use href="#i-up"/></svg></button>
+        <button class="dpad-btn left" data-nav="left" aria-label="Gauche"><svg class="ic"><use href="#i-left"/></svg></button>
+        <button class="dpad-ok" data-cmd="ok">OK</button>
+        <button class="dpad-btn right" data-nav="right" aria-label="Droite"><svg class="ic"><use href="#i-right"/></svg></button>
+        <button class="dpad-btn down" data-nav="down" aria-label="Bas"><svg class="ic"><use href="#i-down"/></svg></button>
+      </div>
+
+      <div class="remote-row">
+        <button class="round lg" data-cmd="home" aria-label="Accueil du service"><svg class="ic"><use href="#i-home"/></svg></button>
+        <button class="round lg" data-cmd="mute" aria-label="Couper le son"><svg class="ic"><use href="#i-mute"/></svg></button>
+        <button class="round lg" data-cmd="fullscreen" aria-label="Plein écran"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
+      </div>
+
+      <div class="remote-bottom">
+        <div class="rocker">
+          <button data-cmd="volume" data-delta="0.1" aria-label="Monter le volume"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <span>VOL</span>
+          <button data-cmd="volume" data-delta="-0.1" aria-label="Baisser le volume"><svg class="ic"><use href="#i-minus"/></svg></button>
+        </div>
+        <button class="play-big" data-cmd="playpause" aria-label="Lecture / Pause">
+          <svg class="ic play-ic"><use href="#i-play"/></svg>
+        </button>
+        <div class="rocker">
+          <button data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
+          <span>10 s</span>
+          <button data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Lecture ---------- -->
+    <section class="view" data-view="play" aria-label="Lecture" hidden>
+      <button class="device-pill" data-goto="settings">
+        <svg class="ic"><use href="#i-monitor"/></svg>
+        <span class="device-name">Ordinateur</span>
+        <svg class="ic chevron"><use href="#i-right"/></svg>
+      </button>
+
+      <article class="now-card" id="now-card">
+        <img class="now-art" id="now-art" alt="" referrerpolicy="no-referrer" hidden />
+        <div class="now-shade"></div>
+        <img class="now-logo" id="now-logo" alt="" hidden />
+        <div class="now-text">
+          <h2 id="now-title">Rien en lecture</h2>
+          <p id="now-sub">Choisis un programme depuis l'onglet Apps ou la télécommande.</p>
+        </div>
+      </article>
+
+      <div class="progress" id="progress">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div><div class="progress-thumb" id="progress-thumb"></div></div>
+        <div class="progress-times"><span id="t-cur">0:00</span><span id="t-dur"></span></div>
+      </div>
+
+      <div class="transport">
+        <button class="round xl" data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
+        <button class="play-hero" data-cmd="playpause" aria-label="Lecture / Pause"><svg class="ic play-ic"><use href="#i-play"/></svg></button>
+        <button class="round xl" data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
+      </div>
+
+      <div class="tiles3">
+        <button class="tile" data-cmd="skip"><svg class="ic"><use href="#i-skip"/></svg><span>Passer<br>l'intro</span></button>
+        <button class="tile" data-cmd="next"><svg class="ic"><use href="#i-next"/></svg><span>Épisode<br>suivant</span></button>
+        <button class="tile" data-cmd="fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg><span>Plein<br>écran</span></button>
+      </div>
+
+      <div class="volume-card">
+        <button class="vol-mute" data-cmd="mute" aria-label="Couper le son"><svg class="ic" id="vol-icon"><use href="#i-vol-low"/></svg></button>
+        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="Volume" />
+        <svg class="ic vol-max" aria-hidden="true"><use href="#i-vol-high"/></svg>
+      </div>
+    </section>
+
+    <!-- ---------- Apps ---------- -->
+    <section class="view" data-view="apps" aria-label="Applications" hidden>
+      <h1 class="view-title">Apps &amp; Appareils</h1>
+
+      <h3 class="section-label">Appareil connecté</h3>
+      <button class="device-card" data-goto="settings">
+        <span class="device-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
+        <span class="device-info">
+          <strong class="device-name">Ordinateur</strong>
+          <span class="device-state"><span class="dot"></span><span class="device-state-text">Connexion…</span></span>
+        </span>
+        <svg class="ic chevron"><use href="#i-right"/></svg>
+      </button>
+
+      <h3 class="section-label">Applications</h3>
+      <div class="apps-grid">
+        <button class="app-tile netflix" data-service="netflix" aria-label="Netflix"><img src="logos/netflix-icon.svg" alt="" /></button>
+        <button class="app-tile prime" data-service="prime" aria-label="Prime Video"><img src="logos/prime-video.svg" alt="" /></button>
+        <button class="app-tile disney" data-service="disney" aria-label="Disney+"><img src="logos/disneyplus.svg" alt="" /></button>
+        <button class="app-tile crunchyroll" data-service="crunchyroll" aria-label="Crunchyroll"><img src="logos/crunchyroll.svg" alt="" /><span>Crunchyroll</span></button>
+      </div>
+      <p class="hint">Touche une application pour l'ouvrir sur l'ordinateur et y faire une recherche.</p>
+    </section>
+
+    <!-- ---------- Réglages ---------- -->
+    <section class="view" data-view="settings" aria-label="Réglages" hidden>
+      <h1 class="view-title">Réglages</h1>
+
+      <h3 class="section-label">Appareil</h3>
+      <div class="list">
+        <div class="list-row">
+          <span class="row-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
+          <span class="row-main"><strong class="device-name">Ordinateur</strong><span class="device-state"><span class="dot"></span><span class="device-state-text">Connexion…</span></span></span>
+        </div>
+        <button class="list-row" id="change-pin">
+          <span class="row-ic"><svg class="ic"><use href="#i-lock"/></svg></span>
+          <span class="row-main"><strong>Changer d'appareil</strong><span class="muted">Entrer un autre code PIN</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+      </div>
+
+      <h3 class="section-label">Aide</h3>
+      <div class="list">
+        <button class="list-row" data-sheet="guide">
+          <span class="row-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="row-main"><strong>Mode d'emploi</strong><span class="muted">À quoi sert chaque bouton</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+        <button class="list-row" data-sheet="install">
+          <span class="row-ic"><svg class="ic"><use href="#i-phone"/></svg></span>
+          <span class="row-main"><strong>Installer sur l'écran d'accueil</strong><span class="muted" id="install-state">Comme une vraie appli, avec son icône</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+      </div>
+      <p class="hint center">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
+    </section>
+
+    <!-- ---------- Barre d'onglets ---------- -->
+    <nav class="tabbar" aria-label="Navigation">
+      <button class="tabbar-btn" data-tab="remote"><svg class="ic"><use href="#i-remote"/></svg><span>Télécommande</span></button>
+      <button class="tabbar-btn" data-tab="play"><svg class="ic"><use href="#i-play"/></svg><span>Lecture</span></button>
+      <button class="tabbar-btn" data-tab="apps"><svg class="ic"><use href="#i-grid"/></svg><span>Apps</span></button>
+      <button class="tabbar-btn" data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg><span>Réglages</span></button>
+    </nav>
+  </div>
+
+  <!-- ============ Panneaux (bas de l'écran) ============ -->
+  <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+
+  <!-- Recherche dans une plateforme -->
+  <section class="sheet" id="sheet-search" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+    <header class="sheet-head">
+      <span class="sheet-logo" id="search-logo"></span>
+      <h2 id="search-title">Rechercher</h2>
+      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="search" id="search-form">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="search-input" type="search" placeholder="Titre, série, anime…" enterkeyhint="search" autocomplete="off" />
+    </form>
+    <div id="recent-wrap">
+      <h3 class="section-label">Recherches récentes</h3>
+      <div class="chips" id="recent"></div>
+    </div>
+    <p class="hint" id="search-hint">Le service s'ouvre sur l'ordinateur ; les résultats s'affichent sur l'écran.</p>
+  </section>
+
+  <!-- Mode d'emploi -->
+  <section class="sheet tall" id="sheet-guide" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+    <header class="sheet-head">
+      <h2 id="guide-title">Mode d'emploi</h2>
+      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <p class="lead">La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.</p>
+
+      <h3 class="section-label">Télécommande</h3>
+      <dl class="guide">
+        <dt><svg class="ic"><use href="#i-up"/></svg> Flèches</dt>
+        <dd><b>Dans le catalogue</b> : déplacent le cadre de sélection. <b>Pendant une vidéo</b> : ◂ ▸ reculent ou avancent de 10 s, ▴ ▾ règlent le volume. Tu peux aussi glisser le doigt sur le pavé.</dd>
+        <dt><span class="k">OK</span></dt>
+        <dd>Ouvre l'élément sélectionné. Pendant une vidéo : pause / lecture.</dd>
+        <dt><svg class="ic"><use href="#i-back"/></svg> Retour</dt>
+        <dd>Ferme la fiche ouverte, quitte le lecteur ou revient à la page précédente.</dd>
+        <dt><svg class="ic"><use href="#i-home"/></svg> Accueil</dt>
+        <dd>Revient à l'accueil du service en cours.</dd>
+        <dt><svg class="ic"><use href="#i-mute"/></svg> Muet</dt>
+        <dd>Coupe ou remet le son.</dd>
+        <dt><svg class="ic"><use href="#i-fullscreen"/></svg> Plein écran</dt>
+        <dd>Met la fenêtre Chrome en plein écran ; appuie encore pour en sortir.</dd>
+        <dt><svg class="ic"><use href="#i-plus"/></svg> VOL · 10 s</dt>
+        <dd>Volume plus / moins, et avance / recul de 10 secondes.</dd>
+      </dl>
+
+      <h3 class="section-label">Lecture</h3>
+      <dl class="guide">
+        <dt><svg class="ic"><use href="#i-skip"/></svg> Passer l'intro</dt>
+        <dd>Passe le générique de début ou le récap, quand le bouton est affiché à l'écran.</dd>
+        <dt><svg class="ic"><use href="#i-next"/></svg> Épisode suivant</dt>
+        <dd>Lance l'épisode suivant.</dd>
+        <dt><svg class="ic"><use href="#i-vol-high"/></svg> Curseur</dt>
+        <dd>Règle le volume de la vidéo.</dd>
+      </dl>
+
+      <h3 class="section-label">Apps</h3>
+      <dl class="guide">
+        <dt><svg class="ic"><use href="#i-grid"/></svg> Applications</dt>
+        <dd>Ouvre le service sur l'ordinateur, puis propose une recherche et tes recherches récentes.</dd>
+        <dt><span class="dot on"></span> État</dt>
+        <dd><b>Connecté</b> : tout est prêt. <b>Chrome non connecté</b> : ouvre Chrome sur l'ordinateur. <b>Hors ligne</b> : vérifie que l'ordinateur est allumé, le serveur lancé et que tu es sur le même Wi-Fi.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Installation -->
+  <section class="sheet tall" id="sheet-install" role="dialog" aria-modal="true" aria-labelledby="install-title" hidden>
+    <header class="sheet-head">
+      <h2 id="install-title">Installer l'app</h2>
+      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <p class="lead" id="install-lead">Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.</p>
+
+      <div class="os" data-os="ios-safari">
+        <h3>iPhone · Safari</h3>
+        <ol>
+          <li>Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).</li>
+          <li>Fais défiler et choisis <b>Sur l'écran d'accueil</b>.</li>
+          <li>Touche <b>Ajouter</b>.</li>
+        </ol>
+        <p class="note">Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.</p>
+      </div>
+      <div class="os" data-os="ios-chrome">
+        <h3>iPhone · Chrome</h3>
+        <ol>
+          <li>Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> dans la barre d'adresse.</li>
+          <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+        </ol>
+        <p class="note">Option absente ? Ouvre cette page dans Safari.</p>
+      </div>
+      <div class="os" data-os="android-chrome">
+        <h3>Android · Chrome</h3>
+        <ol>
+          <li>Touche <b>⋮</b> en haut à droite.</li>
+          <li>Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.</li>
+        </ol>
+      </div>
+      <div class="os" data-os="android-samsung">
+        <h3>Android · Samsung Internet</h3>
+        <ol>
+          <li>Touche <b>☰</b> en bas à droite.</li>
+          <li>Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.</li>
+        </ol>
+      </div>
+
+      <h3 class="section-label">Bon à savoir</h3>
+      <ul class="tips">
+        <li>Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).</li>
+        <li>Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.</li>
+        <li>Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="app.js"></script>
 </body>

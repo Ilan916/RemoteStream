@@ -94,8 +94,11 @@ function broadcast(set, obj) {
   const data = JSON.stringify(obj);
   for (const ws of set) if (ws.readyState === ws.OPEN) ws.send(data);
 }
+// Nom lisible de l'ordinateur (« MacBook-Pro-de-Ilan.local » → « MacBook Pro de Ilan »)
+const MACHINE_NAME = os.hostname().replace(/\.local$/i, '').replace(/[-_]+/g, ' ').trim() || 'Ordinateur';
+
 function hostState() {
-  return { type: 'host', connected: hosts.size > 0 };
+  return { type: 'host', connected: hosts.size > 0, name: MACHINE_NAME };
 }
 
 wss.on('connection', (ws, req) => {
