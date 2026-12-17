@@ -28,7 +28,12 @@
     <div class="muted">Sur ton téléphone (même Wi-Fi) :</div>
     <div id="urls"></div>
   </div>
-  <div id="help" class="muted" hidden>Lance le serveur : <code>cd server &amp;&amp; npm start</code></div>
+  <div id="help" class="muted" hidden>
+    Le serveur n'est pas lancé : double-clic sur <b>start.command</b> (Mac) ou <b>start.bat</b> (Windows)
+    dans le dossier du projet. L'extension se reconnecte toute seule.<br><br>
+    Les lignes « WebSocket… ERR_CONNECTION_REFUSED » dans les erreurs de l'extension viennent de là :
+    elles sont normales tant que le serveur est arrêté, et tu peux les effacer.
+  </div>
   <details>
     <summary class="muted">Paramètres</summary>
     <input id="server" placeholder="ws://localhost:8787/ws" />

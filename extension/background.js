@@ -22,6 +22,11 @@ const URL_PATTERNS = [
 let ws = null;
 let state = { connected: false, remotes: 0, pin: null, urls: [], error: null };
 let keepAlive = null;
+// Serveur arrêté : Chrome note chaque connexion refusée dans « Erreurs ».
+// On espace donc les tentatives (3 s → 30 s) au lieu de réessayer en boucle.
+const RETRY_MIN = 3000;
+const RETRY_MAX = 30000;
+let retryDelay = RETRY_MIN;
 let lastStatusTabId = null;
 const lastVideoAt = {};
 
@@ -50,6 +55,7 @@ async function connect() {
   ws = sock;
 
   ws.onopen = () => {
+    retryDelay = RETRY_MIN;
     setState({ connected: true, error: null });
     // Un message toutes les 20 s maintient le service worker MV3 éveillé.
     clearInterval(keepAlive);
@@ -65,9 +71,15 @@ async function connect() {
   ws.onclose = (e) => {
     if (ws !== sock) return; // ancienne socket remplacée
     clearInterval(keepAlive);
-    setState({ connected: false, remotes: 0, error: e.reason || 'Serveur injoignable' });
+    setState({
+      connected: false,
+      remotes: 0,
+      // 1006 = connexion refusée ou coupée : le serveur n'est pas lancé
+      error: e.reason || (e.code === 1006 ? 'serveur non lancé' : 'serveur injoignable'),
+    });
     ws = null;
-    setTimeout(connect, 3000);
+    setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, RETRY_MAX);
   };
   ws.onerror = () => {};
 }

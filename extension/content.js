@@ -136,9 +136,22 @@
 
   // Fiche / fenêtre ouverte (ex. fiche détail Netflix ?jbv=…) : on navigue dedans
   const MODAL_SEL = '[role="dialog"], [aria-modal="true"], .previewModal--container.detail-modal';
+  // Aperçu qui s'ouvre au survol d'une vignette (Netflix « mini-modal », Prime « hover card »…)
+  const HOVER_PREVIEW = '[class*="mini-modal"], [class*="bob-card"], [class*="hover-card" i], [class*="HoverCard"]';
+  const inHoverPreview = (el) => !!el.closest(HOVER_PREVIEW);
+
+  function closeHoverPreviews() {
+    for (const p of deepQueryAll(HOVER_PREVIEW)) {
+      for (const type of ['mouseout', 'mouseleave', 'pointerout', 'pointerleave']) {
+        p.dispatchEvent(new MouseEvent(type, { bubbles: type.endsWith('out'), relatedTarget: document.body }));
+      }
+    }
+  }
+
   function openModal() {
     return deepQueryAll(MODAL_SEL)
       .filter((m) => {
+        if (inHoverPreview(m)) return false;
         const r = m.getBoundingClientRect();
         return r.width > 200 && r.height > 200 && getComputedStyle(m).display !== 'none';
       })
@@ -147,7 +160,7 @@
 
   function candidates() {
     const modal = openModal();
-    const all = deepQueryAll(FOCUSABLE).filter((el) => el !== ring && isVisible(el) && (!modal || modal.contains(el)));
+    const all = deepQueryAll(FOCUSABLE).filter((el) => el !== ring && !isRowHandle(el) && !inHoverPreview(el) && isVisible(el) && (!modal || modal.contains(el)));
     // On garde l'élément le plus externe (une carte entière plutôt que son icône)
     const set = new Set(all);
     return all.filter((el) => {
@@ -182,7 +195,10 @@
       .find((el) => el.getBoundingClientRect().top > 80) || pool[0];
   }
 
+  let lastNav = '';
   function move(dir) {
+    closeHoverPreviews();
+    lastNav = 'focus';
     const list = candidates();
     if (!list.length) return;
     const modal = openModal();
@@ -212,31 +228,108 @@
         best = el;
       }
     }
+    const horizontal = dir === 'left' || dir === 'right';
+    if (best && horizontal && !mostlyVisible(best) && !scrollableX(best)) {
+      // Carrousel animé (Netflix, Disney+…) : la vignette suivante existe mais reste
+      // hors champ tant qu'on ne clique pas sur la flèche de la rangée.
+      if (pageRow(dir, best)) return;
+    }
     if (best) focusEl(best);
-    else if (dir === 'up' || dir === 'down') scrollBy({ top: (dir === 'down' ? 1 : -1) * innerHeight * 0.6, behavior: 'smooth' });
-    else clickRowArrow(dir);
+    else if (!horizontal) scrollBy({ top: (dir === 'down' ? 1 : -1) * innerHeight * 0.6, behavior: 'smooth' });
+    else pageRow(dir);
   }
 
-  // Netflix / Prime : flèches de défilement des rangées
-  function clickRowArrow(dir) {
-    if (!current) return;
-    const row = current.closest('.lolomoRow, .slider, [data-testid*="carousel"], section, [class*="carousel"], [class*="Carousel"]');
-    if (!row) return;
-    const sel = dir === 'right'
-      ? '.handleNext, [aria-label*="suivant" i], [aria-label*="next" i], [data-testid*="next" i]'
-      : '.handlePrev, [aria-label*="précédent" i], [aria-label*="previous" i], [data-testid*="prev" i]';
-    const arrow = row.querySelector(sel);
-    if (arrow) {
-      activate(arrow);
-      setTimeout(() => move(dir), 600);
+  // ---------- Carrousels ----------
+  // Flèches de rangée : on les actionne nous-mêmes, elles ne doivent pas prendre la sélection
+  function isRowHandle(el) {
+    return /handle(Next|Prev)/.test(String(el.className)) ||
+      /(plus de titres|titres précédents|more titles|previous titles)/i.test(el.getAttribute('aria-label') || '');
+  }
+
+  // Part de l'élément visible à l'écran, en tenant compte des conteneurs qui coupent leur contenu
+  function mostlyVisible(el) {
+    const r = el.getBoundingClientRect();
+    let left = Math.max(r.left, 0);
+    let right = Math.min(r.right, innerWidth);
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if (ox === 'visible') continue;
+      const pr = p.getBoundingClientRect();
+      left = Math.max(left, pr.left);
+      right = Math.min(right, pr.right);
     }
+    return right - left >= r.width * 0.85;
+  }
+
+  // Rangée à défilement natif : scrollIntoView suffit à la faire glisser
+  function scrollableX(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth > p.clientWidth + 4) return p;
+    }
+    return null;
+  }
+
+  const NEXT_RE = /(suivant|next|voir plus|plus de titres|see more|scroll right|droite|forward)/i;
+  const PREV_RE = /(précédent|precedent|previous|prev|scroll left|gauche|back)/i;
+  const ARROW_CLASS = { right: /handleNext|next|arrow-?right|right-?arrow|chevron-?right/i, left: /handlePrev|prev|arrow-?left|left-?arrow|chevron-?left/i };
+
+  function isArrow(el, dir) {
+    const lbl = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-testid') || '';
+    const cls = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
+    return (dir === 'right' ? NEXT_RE : PREV_RE).test(lbl) || ARROW_CLASS[dir].test(cls);
+  }
+
+  // Cherche la flèche de la rangée en remontant depuis la vignette courante
+  function findRowArrow(dir) {
+    if (!current) return null;
+    const cr = current.getBoundingClientRect();
+    for (let p = current.parentElement, depth = 0; p && p !== document.body && depth < 12; p = p.parentElement, depth++) {
+      const pr = p.getBoundingClientRect();
+      if (pr.height > innerHeight * 0.9) break; // on est sorti de la rangée
+      const arrow = [...p.querySelectorAll('button, [role="button"], span, div, a')].find((el) => {
+        if (el.contains(current) || !isArrow(el, dir)) return false;
+        const r = el.getBoundingClientRect();
+        // même bande horizontale que la vignette, et du bon côté
+        return r.height > 0 && r.bottom > cr.top - 20 && r.top < cr.bottom + 20 &&
+          (dir === 'right' ? r.left >= cr.left : r.right <= cr.right);
+      });
+      if (arrow) return arrow;
+    }
+    return null;
+  }
+
+  // Fait défiler la rangée d'une page puis sélectionne la première vignette visible
+  function pageRow(dir, target = null) {
+    const arrow = findRowArrow(dir);
+    if (!arrow) return false;
+    const from = current;
+    const before = current.getBoundingClientRect();
+    const rowY = before.top + before.height / 2;
+    // Survol de la flèche seulement : survoler la vignette ouvrirait l'aperçu Netflix
+    arrow.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    lastNav = 'page';
+    activate(arrow);
+    setTimeout(() => {
+      // Le titre visé est maintenant à l'écran : c'est lui qu'on sélectionne
+      if (target && target.isConnected && mostlyVisible(target)) return focusEl(target);
+      const row = candidates().filter((el) => {
+        if (el === from) return false; // ne jamais rester sur place
+        const r = el.getBoundingClientRect();
+        return Math.abs(r.top + r.height / 2 - rowY) < before.height / 2 && mostlyVisible(el) && !isArrow(el, 'left') && !isArrow(el, 'right');
+      });
+      if (!row.length) return;
+      row.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      focusEl(dir === 'right' ? row[0] : row[row.length - 1]);
+    }, 750);
+    return true;
   }
 
   function focusEl(el) {
     current = el;
     if (!ring.isConnected) document.documentElement.appendChild(ring);
     try { el.focus({ preventScroll: true }); } catch {}
-    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    el.scrollIntoView({ block: 'center', inline: scrollableX(el) ? 'center' : 'nearest', behavior: 'smooth' });
     showRing();
   }
 
@@ -489,6 +582,8 @@
       url: IS_TOP ? location.pathname + location.search.slice(0, 40) : undefined,
       modal: IS_TOP ? !!openModal() : undefined,
       focused: ring.style.display !== 'none' ? label(current) : '',
+      focusedVisible: current && current.isConnected ? mostlyVisible(current) : undefined,
+      lastNav,
       hasVideo: !!v,
       title: v ? title() : '',
       paused: v ? v.paused : true,
