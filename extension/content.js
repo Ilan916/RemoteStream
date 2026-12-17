@@ -557,7 +557,8 @@
     const img = el && imageOf(el);
     if (img) sessionStorage.setItem('stream-remote-art', img);
     // Le nom aussi : dans le lecteur, Netflix ne l'affiche que lorsque ses commandes sont visibles
-    const name = el && label(el);
+    // (pas celui d'un bouton « Lecture / Ép. suivant » : on garde le titre choisi avant)
+    const name = el && !isPlayButton(el) && label(el);
     if (name) sessionStorage.setItem('stream-remote-title', name);
   }
 
