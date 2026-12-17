@@ -218,7 +218,8 @@
     if (navigator.vibrate) navigator.vibrate(10);
     if (!ws || ws.readyState !== WebSocket.OPEN) return toast('Pas de connexion à l’ordinateur');
     if (!hostConnected) return toast('Chrome n’est pas connecté sur l’ordinateur');
-    ws.send(JSON.stringify({ type: 'cmd', cmd, ...extra }));
+    // type et cmd en dernier : un champ de la commande ne doit jamais les écraser
+    ws.send(JSON.stringify({ ...extra, type: 'cmd', cmd }));
     return true;
   }
 
@@ -1117,7 +1118,7 @@
   }
 
   function watchOn(service, t, kind) {
-    if (!send('watch', { service, title: t.title, year: t.year, kind, type: t.type })) return;
+    if (!send('watch', { service, title: t.title, year: t.year, kind, mediaType: t.type })) return;
     pendingService = service;
     showBrand(service);
     showTab('remote');
