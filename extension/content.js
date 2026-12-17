@@ -236,15 +236,43 @@
       .sort((a, b) => area(b) - area(a))[0] || null;
   }
 
+  // Crunchyroll pose « Lecture / Watchlist / Crunchylist » par-dessus chaque vignette
+  // (visibles au survol) : un seul arrêt par anime, la vignette elle-même.
+  const sameTitle = (a, b) => a.length > 2 && b.length > 2 && a.slice(0, 12).toLowerCase() === b.slice(0, 12).toLowerCase();
+  const CARD_ACTION = /^(lecture|lire|play|ajouter .*(watchlist|crunchylist|liste)|add .* to)\b/i;
+  function dropCardOverlays(list) {
+    const rects = list.map((el) => el.getBoundingClientRect());
+    const vp = innerWidth * innerHeight;
+    return list.filter((el, i) => {
+      const r = rects[i];
+      const a = r.width * r.height;
+      // Seulement les boutons d'action connus, ou un doublon du titre de la vignette :
+      // jamais une vignette elle-même
+      const lbl = label(el);
+      const isAction = CARD_ACTION.test(lbl);
+      return !rects.some((o, j) => {
+        if (!isAction && !sameTitle(lbl, label(list[j]))) return false;
+        if (j === i) return false;
+        const oa = o.width * o.height;
+        if (oa <= a * 2 || oa > vp * 0.4) return false; // l'autre doit être une vignette, nettement plus grande
+        const w = Math.min(r.right, o.right) - Math.max(r.left, o.left);
+        const h = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top);
+        return w > 0 && h > 0 && (w * h) / a > 0.8; // bouton posé à l'intérieur de la vignette
+      });
+    });
+  }
+
   function candidates() {
     const modal = openModal();
     const all = deepQueryAll(FOCUSABLE).filter((el) => el !== ring && !isRowHandle(el) && !inHoverPreview(el) && isVisible(el) && !isArrow(el, 'left') && !isArrow(el, 'right') && (!modal || modal.contains(el)));
     // On garde l'élément le plus externe (une carte entière plutôt que son icône)
     const set = new Set(all);
-    return all.filter((el) => {
+    let list = all.filter((el) => {
       for (let p = el.parentElement; p; p = p.parentElement) if (set.has(p)) return false;
       return true;
     });
+    if (SITE === 'crunchyroll') list = dropCardOverlays(list);
+    return list;
   }
 
   const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -328,7 +356,7 @@
   // Flèches de rangée : on les actionne nous-mêmes, elles ne doivent pas prendre la sélection
   function isRowHandle(el) {
     const al = el.getAttribute('aria-label') || '';
-    if (/^(passer au numéro|aller au titre|go to (slide|item|title)|diapositive)/i.test(al)) return true;
+    if (/^(passer au numéro|aller au titre|go to (slide|item|title)|diapositive|afficher la diapositive|show slide)/i.test(al)) return true;
     if (/^\d+\s+(de|sur|of)\s+\d+\s+(éléments|items)/i.test(al)) return true; // conteneur de carrousel Disney+
     // Badges d'âge (« 12+ », « Tous publics ») : focusables mais sans action
     const txt = (al || el.innerText || '').trim();
@@ -475,7 +503,7 @@
     }
     if (!current || !current.isConnected) return move('down');
     if (/^(INPUT|TEXTAREA)$/.test(current.tagName)) return current.focus();
-    const el = current;
+    const el = clickTarget(current);
     const before = location.href;
     const hadModal = !!openModal();
     activate(el);
@@ -495,6 +523,14 @@
         }
       }, 600);
     }, 500);
+  }
+
+  // Cadre de vignette (div) contenant le vrai lien : on clique le lien (Crunchyroll…)
+  function clickTarget(el) {
+    if (el.matches('a[href], button, input, [role="button"], [role="link"]')) return el;
+    const links = [...el.querySelectorAll('a[href]')];
+    if (!links.length) return el;
+    return links.sort((a, b) => area(b) - area(a))[0];
   }
 
   function pressKey(el, key) {
@@ -621,7 +657,10 @@
       why,
       hiders: [...hiders].slice(0, 5),
       candidates: cands.length,
-      sample: cands.slice(0, 8).map((el) => {
+      sample: cands
+        .filter((el) => inViewport(el.getBoundingClientRect()))
+        .sort((x, y) => { const a = x.getBoundingClientRect(), b = y.getBoundingClientRect(); return Math.round(a.top / 40) - Math.round(b.top / 40) || a.left - b.left; })
+        .slice(0, 30).map((el) => {
         const r = el.getBoundingClientRect();
         return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 30)} "${label(el).slice(0, 30)}" @${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
       }),
@@ -630,6 +669,11 @@
       modal: (() => { const m = openModal(); return m ? `${m.tagName}.${String(m.className).slice(0, 60)} role=${m.getAttribute("role")}` : null; })(),
       ring: ring.style.display,
       viewport: `${innerWidth}x${innerHeight}`,
+      iframes: deepQueryAll('iframe').map((f) => {
+        const r = f.getBoundingClientRect();
+        return `${(f.src || '(sans src)').slice(0, 90)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+      }),
+      videos: deepQueryAll('video').length,
       inputs: deepQueryAll('input, textarea').map((i) =>
         `${i.type}|${i.placeholder || i.getAttribute('aria-label') || i.name || i.id}|val=${i.value.slice(0, 20)}|vis=${isVisible(i)}`).slice(0, 10),
       buttons: deepQueryAll('button, [role="button"], [role="slider"]')
@@ -726,6 +770,7 @@
       // Disney+ & co : « Titre Classé 12+ Sortie : 2019… Sélectionnez… » → « Titre »
       // (pas de \b : en JS il ne reconnaît pas la fin d'un mot qui finit par « é »)
       .replace(/\s+(Classé|Rated|Sortie\s?:|Sélectionnez cette option|Select (this|to)|Ce badge indique|This badge)(?=[\s.:,]|$).*$/i, '')
+      .replace(/\.\s+(Disponible en|Available in|Sous-titres|Subtitled)\b.*$/i, '')
       .slice(0, 80);
   }
 
