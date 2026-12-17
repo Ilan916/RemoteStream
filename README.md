@@ -28,7 +28,7 @@ Prérequis : **Google Chrome** et **Node.js** ([nodejs.org](https://nodejs.org),
 
 1. **Récupérer le projet**
    ```bash
-   git clone <url-du-depot> stream-remote
+   git clone https://github.com/Ilan916/RemoteStream.git
    ```
    (ou *Code → Download ZIP* sur GitHub, puis dézipper)
 
