@@ -1,16 +1,42 @@
 {
   "manifest_version": 3,
   "name": "Stream Remote",
-  "version": "1.0.0",
-  "description": "Contrôle Netflix, Prime Video, Disney+ et Crunchyroll depuis ton téléphone.",
-  "permissions": ["tabs", "storage", "alarms", "scripting"],
+  "version": "1.1.0",
+  "description": "Contrôle Netflix, Prime Video, Disney+, Crunchyroll et d'autres plateformes depuis ton téléphone.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "scripting"
+  ],
   "host_permissions": [
     "*://*.netflix.com/*",
     "*://*.primevideo.com/*",
     "*://*.amazon.fr/*",
     "*://*.amazon.com/*",
     "*://*.disneyplus.com/*",
-    "*://*.crunchyroll.com/*"
+    "*://*.crunchyroll.com/*",
+    "*://*.youtube.com/*",
+    "*://*.hbomax.com/*",
+    "*://*.max.com/*",
+    "*://*.tv.apple.com/*",
+    "*://*.hulu.com/*",
+    "*://*.paramountplus.com/*",
+    "*://*.canalplus.com/*",
+    "*://*.france.tv/*",
+    "*://*.arte.tv/*",
+    "*://*.tf1.fr/*",
+    "*://*.m6.fr/*",
+    "*://*.6play.fr/*",
+    "*://*.animationdigitalnetwork.com/*",
+    "*://*.animationdigitalnetwork.fr/*",
+    "*://*.pluto.tv/*",
+    "*://*.rakuten.tv/*",
+    "*://*.mubi.com/*",
+    "*://*.twitch.tv/*",
+    "*://*.dazn.com/*",
+    "*://*.peacocktv.com/*",
+    "*://*.molotov.tv/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -27,15 +53,43 @@
         "*://*.amazon.fr/*",
         "*://*.amazon.com/*",
         "*://*.disneyplus.com/*",
-        "*://*.crunchyroll.com/*"
+        "*://*.crunchyroll.com/*",
+        "*://*.youtube.com/*",
+        "*://*.hbomax.com/*",
+        "*://*.max.com/*",
+        "*://*.tv.apple.com/*",
+        "*://*.hulu.com/*",
+        "*://*.paramountplus.com/*",
+        "*://*.canalplus.com/*",
+        "*://*.france.tv/*",
+        "*://*.arte.tv/*",
+        "*://*.tf1.fr/*",
+        "*://*.m6.fr/*",
+        "*://*.6play.fr/*",
+        "*://*.animationdigitalnetwork.com/*",
+        "*://*.animationdigitalnetwork.fr/*",
+        "*://*.pluto.tv/*",
+        "*://*.rakuten.tv/*",
+        "*://*.mubi.com/*",
+        "*://*.twitch.tv/*",
+        "*://*.dazn.com/*",
+        "*://*.peacocktv.com/*",
+        "*://*.molotov.tv/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "services.js",
+        "content.js"
+      ],
       "all_frames": true,
       "run_at": "document_idle"
     },
     {
-      "matches": ["*://*.netflix.com/*"],
-      "js": ["netflix-main.js"],
+      "matches": [
+        "*://*.netflix.com/*"
+      ],
+      "js": [
+        "netflix-main.js"
+      ],
       "world": "MAIN",
       "run_at": "document_idle"
     }

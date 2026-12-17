@@ -88,7 +88,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .round:active { background: var(--surface-2); }
 .round.sm { width: 38px; height: 38px; }
 .round.sm .ic { width: 20px; height: 20px; }
-.round.lg { width: 76px; height: 64px; border-radius: 32px; }
+.round.lg { width: 68px; height: 60px; border-radius: 30px; }
 .round.xl { width: 72px; height: 72px; }
 .round.xl .ic { width: 32px; height: 32px; stroke-width: 1.8; }
 
@@ -96,9 +96,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ============ Télécommande ============ */
 .remote-top { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-.remote-brand { height: 28px; display: grid; place-items: center; color: var(--muted); font-size: 14px; font-weight: 600; }
-.remote-brand img { height: 26px; max-width: 130px; object-fit: contain; }
-.remote-brand img.white { filter: brightness(0) invert(1); }
+.remote-brand { height: 34px; display: grid; place-items: center; }
+
 
 .dpad {
   position: relative; width: min(84vw, 330px); aspect-ratio: 1; margin: 30px auto 26px;
@@ -122,7 +121,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   font-size: 30px; font-weight: 600; letter-spacing: .02em;
 }
 
-.remote-row { display: flex; justify-content: center; gap: 22px; margin-bottom: 26px; }
+.remote-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 26px; }
 
 .remote-bottom { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .rocker {
@@ -154,8 +153,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .now-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .now-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .15) 0%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .85) 100%); }
-.now-logo { position: absolute; top: 16px; left: 18px; height: 34px; max-width: 120px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
-.now-logo.white { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+.now-logo { position: absolute; top: 14px; left: 16px; }
+.now-logo .badge { box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 .now-text { position: absolute; left: 20px; right: 20px; bottom: 16px; }
 .now-text h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -211,17 +210,41 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden;
   box-shadow: 0 8px 22px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
 }
-.app-tile img { width: 64%; height: 56px; object-fit: contain; }
-.app-tile.netflix { background: radial-gradient(circle at 50% 40%, #222 0%, #0b0b0b 80%); }
-.app-tile.netflix img { width: 40px; height: 72px; }
-.app-tile.prime { background: linear-gradient(145deg, #1a98ff, #0a6fd6); }
-.app-tile.prime img, .app-tile.disney img, .app-tile.crunchyroll img { filter: brightness(0) invert(1); }
-.app-tile.disney { background: radial-gradient(120% 120% at 30% 0%, #1f6bd6 0%, #0d2a85 55%, #08155a 100%); }
-.app-tile.disney img { width: 66%; height: 64px; }
-.app-tile.crunchyroll { background: linear-gradient(145deg, #ff8c2b, #f05a0e); }
-.app-tile.crunchyroll img { width: 40px; height: 40px; }
-.app-tile.crunchyroll span { font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: #fff; }
 .app-tile.active::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px #fff; }
+
+/* Vignette d'un service : logo (svgl / Simple Icons) ou nom écrit */
+.badge { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; flex: none; }
+.badge img { object-fit: contain; }
+.badge img.white { filter: brightness(0) invert(1); }
+.badge-text { font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.badge-caption { color: #fff; font-weight: 700; letter-spacing: -.01em; }
+.badge.lg { width: 100%; height: 100%; }
+.badge.lg img.mark { height: 54px; width: 54px; }
+.badge.lg img.word { width: 66%; height: 64px; }
+.badge.lg .badge-text { font-size: 26px; }
+.badge.lg .badge-caption { font-size: 17px; }
+.badge.lg img.mark + .badge-caption { margin-top: -2px; }
+.badge.md { width: 46px; height: 46px; border-radius: 13px; }
+.badge.md img.mark { width: 26px; height: 26px; }
+.badge.md img.word { width: 36px; height: 24px; }
+.badge.md .badge-text { font-size: 11px; }
+.badge.md .badge-caption { display: none; }
+.badge.sm { height: 34px; min-width: 52px; padding: 0 10px; border-radius: 10px; }
+.badge.sm img.mark { width: 20px; height: 20px; }
+.badge.sm img.word { width: 54px; height: 20px; }
+.badge.sm .badge-text { font-size: 13px; }
+
+.card-row { margin-top: 14px; background: var(--surface); border-radius: var(--radius); padding: 16px 18px; }
+.card-row:active { background: var(--surface-2); }
+.apps-list { margin-top: 14px; }
+.apps-list .badge.sm { width: 64px; }
+
+/* Résultats de recherche */
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.result { display: grid; gap: 6px; text-align: left; font-size: 14px; line-height: 1.3; }
+.result img, .result-ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--surface-2); display: block; }
+.result span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.results-state { color: var(--muted); font-size: 14px; margin: 0 4px 10px; }
 
 /* ============ Réglages ============ */
 .list { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
@@ -265,16 +288,6 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 @keyframes sheet-up { from { transform: translate(-50%, 40px); } }
 .sheet-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -10px; background: #141419; padding: 6px 0 10px; z-index: 1; }
 .sheet-head h2 { flex: 1; margin: 0; font-size: 21px; }
-.sheet-logo { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; overflow: hidden; }
-.sheet-logo img { width: 36px; height: 24px; object-fit: contain; }
-.sheet-logo.netflix { background: #0b0b0b; }
-.sheet-logo.netflix img { width: 16px; height: 28px; }
-.sheet-logo.prime { background: linear-gradient(145deg, #1a98ff, #0a6fd6); }
-.sheet-logo.disney { background: linear-gradient(145deg, #1f6bd6, #08155a); }
-.sheet-logo.crunchyroll { background: linear-gradient(145deg, #ff8c2b, #f05a0e); }
-.sheet-logo.prime img, .sheet-logo.disney img, .sheet-logo.crunchyroll img { filter: brightness(0) invert(1); }
-.sheet-logo.crunchyroll img { width: 26px; height: 26px; }
-
 .search { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 0 14px; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); }
 .search .ic { color: var(--muted); width: 20px; height: 20px; }
 .search input { flex: 1; min-width: 0; padding: 15px 0; font: inherit; font-size: 17px; color: var(--text); background: none; border: 0; outline: none; }

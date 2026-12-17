@@ -3,21 +3,10 @@
 
 const DEFAULT_SERVER = 'ws://localhost:8787/ws';
 
-const SITES = {
-  netflix: 'https://www.netflix.com/browse',
-  prime: 'https://www.primevideo.com/',
-  disney: 'https://www.disneyplus.com/home',
-  crunchyroll: 'https://www.crunchyroll.com/',
-};
+importScripts('services.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS
 
-const URL_PATTERNS = [
-  '*://*.netflix.com/*',
-  '*://*.primevideo.com/*',
-  '*://*.amazon.fr/*video*',
-  '*://*.amazon.com/*video*',
-  '*://*.disneyplus.com/*',
-  '*://*.crunchyroll.com/*',
-];
+const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) => [id, s.url]));
+const URL_PATTERNS = STREAM_URL_PATTERNS;
 
 let ws = null;
 let state = { connected: false, remotes: 0, pin: null, urls: [], error: null };
@@ -139,7 +128,7 @@ async function handleCommand(msg) {
 }
 
 async function injectInto(tab) {
-  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['content.js'] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'content.js'] });
   if (/netflix\.com/.test(tab.url || '')) {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['netflix-main.js'], world: 'MAIN' });
   }
@@ -180,7 +169,7 @@ async function toggleFullscreen(tab) {
 
 // ---------- Messages des content scripts et du popup ----------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === 'debug' || msg.type === 'error') {
+  if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results') {
     send(msg);
   } else if (msg.type === 'status' && sender.tab) {
     // Priorité à l'onglet actif ; sinon on garde le dernier onglet qui joue une vidéo

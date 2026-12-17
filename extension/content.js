@@ -8,10 +8,8 @@
 
   const IS_TOP = window === window.top;
   const HOST = location.hostname;
-  const SITE = HOST.includes('netflix') ? 'netflix'
-    : HOST.includes('primevideo') || HOST.includes('amazon') ? 'prime'
-    : HOST.includes('disneyplus') ? 'disney'
-    : HOST.includes('crunchyroll') ? 'crunchyroll' : 'other';
+  const SITE = serviceForHost(HOST); // services.js
+  const SERVICE = STREAM_SERVICES[SITE] || {};
 
   // ================= Utilitaires DOM (avec shadow DOM ouverts) =================
   function deepQueryAll(selector, root = document, out = []) {
@@ -217,13 +215,7 @@
   let current = null;
   let hideTimer = null;
   // Cadre de sélection aux couleurs de chaque service, épais et lumineux pour être vu du canapé
-  const BRAND = {
-    netflix: '#E50914',
-    prime: '#1A98FF',
-    disney: '#0BA5FF',
-    crunchyroll: '#F47521',
-    other: '#FFFFFF',
-  }[SITE];
+  const BRAND = SERVICE.brand || '#FFFFFF';
   const RING_PAD = 7; // écart entre la vignette et le cadre
   const ring = document.createElement('div');
   ring.id = 'stream-remote-ring';
@@ -542,6 +534,7 @@
     const el = clickTarget(current);
     const before = location.href;
     const hadModal = !!openModal();
+    rememberArtwork(current);
     activate(el);
     showRing();
     setTimeout(() => {
@@ -550,15 +543,33 @@
         // Le clic simulé n'a rien donné : on tente Entrée (gérée au clavier par Netflix & co)
         pressKey(el, 'Enter');
       }
-      // Une fiche vient de s'ouvrir : on place la sélection dedans
-      setTimeout(() => {
-        const m = openModal();
-        if (m && (!current || !m.contains(current))) {
-          const list = candidates();
-          if (list.length) focusEl(pickInitial(list));
-        }
-      }, 600);
+      focusAfterOpen(before);
     }, 500);
+  }
+
+  // Après ouverture d'un titre : sélection sur « Lecture / Reprendre » de la fiche ou de la nouvelle page
+  function focusAfterOpen(before, tries = 6) {
+    setTimeout(() => {
+      if (playerMode(getVideo())) return; // la lecture a démarré directement
+      const m = openModal();
+      const moved = location.href !== before;
+      if ((m && (!current || !m.contains(current))) || moved) {
+        if (moved) lastHref = location.href;
+        const list = candidates();
+        const play = list.find((el) => isPlayButton(el) && (!m || m.contains(el)));
+        if (play) return focusEl(play);
+        if (tries > 0) return focusAfterOpen(before, tries - 1); // page encore en chargement
+        if (list.length) focusEl(pickInitial(list));
+      } else if (tries > 0) {
+        focusAfterOpen(before, tries - 1);
+      }
+    }, 600);
+  }
+
+  // Image du titre choisi, réutilisée pendant la lecture si le site n'en fournit pas (Netflix)
+  function rememberArtwork(el) {
+    const img = el && imageOf(el);
+    if (img) sessionStorage.setItem('stream-remote-art', img);
   }
 
   // Cadre de vignette (div) contenant le vrai lien : on clique le lien (Crunchyroll…)
@@ -593,11 +604,6 @@
   }
 
   // ================= Recherche =================
-  const SEARCH_URLS = {
-    netflix: (q) => `https://www.netflix.com/search?q=${encodeURIComponent(q)}`,
-    prime: (q) => `https://www.primevideo.com/search/?phrase=${encodeURIComponent(q)}`,
-    crunchyroll: (q) => `https://www.crunchyroll.com/search?q=${encodeURIComponent(q)}`,
-  };
 
   function setNativeValue(input, value) {
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -607,9 +613,17 @@
   }
 
   function search(q) {
-    if (SEARCH_URLS[SITE]) {
-      location.href = SEARCH_URLS[SITE](q);
+    // Les résultats seront relevés et envoyés au téléphone, même après rechargement de la page
+    sessionStorage.setItem('stream-remote-results', q);
+    if (SERVICE.search) {
+      location.href = SERVICE.search + encodeURIComponent(q);
       return;
+    }
+    // Sites sans adresse de recherche : champ déjà visible, sinon lien « Recherche » du menu
+    if (SITE !== 'disney' && !searchInput()) {
+      const link = findSearchLink();
+      if (link) activate(link);
+      else chrome.runtime.sendMessage({ type: 'error', message: 'Recherche introuvable sur ce site : utilise les flèches' });
     }
     // Disney+ : pas d'adresse de recherche fiable → on clique le lien « Recherche » du menu
     if (SITE === 'disney' && !searchInput()) {
@@ -625,6 +639,68 @@
       return;
     }
     fillSearch(q);
+    collectResults(q);
+  }
+
+  // ---------- Résultats de recherche envoyés au téléphone ----------
+  let resultEls = [];
+
+  function imageOf(el) {
+    const img = el.querySelector('img');
+    if (img && (img.currentSrc || img.src)) return img.currentSrc || img.src;
+    for (const n of [el, ...el.querySelectorAll('*')].slice(0, 40)) {
+      const bg = getComputedStyle(n).backgroundImage;
+      const m = bg && bg.match(/url\(["']?([^"')]+)/);
+      if (m) return m[1];
+    }
+    return '';
+  }
+
+  function resultCards() {
+    const vh = innerHeight;
+    return candidates()
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        // vignettes avec image, dans les deux premiers écrans, hors menu du haut
+        return r.width >= 80 && r.height >= 60 && r.top > 70 && r.top < vh * 2.2 && !el.closest('header, nav') && imageOf(el);
+      })
+      .sort((a, b) => {
+        const x = a.getBoundingClientRect();
+        const y = b.getBoundingClientRect();
+        return Math.round(x.top / 60) - Math.round(y.top / 60) || x.left - y.left;
+      })
+      .slice(0, 24);
+  }
+
+  // Attend que les résultats se stabilisent, puis les envoie (titre + image)
+  function collectResults(q, tries = 14, lastCount = -1) {
+    const cards = resultCards();
+    const stable = cards.length > 0 && cards.length === lastCount;
+    if (!stable && tries > 0) return setTimeout(() => collectResults(q, tries - 1, cards.length), 700);
+    sessionStorage.removeItem('stream-remote-results');
+    resultEls = cards;
+    chrome.runtime.sendMessage({
+      type: 'results',
+      q,
+      items: cards.map((el, i) => ({ i, label: label(el) || 'Sans titre', img: imageOf(el) })),
+    }).catch(() => {});
+  }
+
+  // Le téléphone a choisi un résultat : on le sélectionne et on l'ouvre
+  function pickResult(i) {
+    const el = resultEls[i];
+    if (!el || !el.isConnected) return chrome.runtime.sendMessage({ type: 'error', message: 'Résultat introuvable, relance la recherche' });
+    const before = location.href;
+    focusEl(el);
+    rememberArtwork(el);
+    activate(clickTarget(el));
+    focusAfterOpen(before);
+  }
+
+  // Recherche lancée avant un rechargement de page (Netflix, Prime, YouTube…) : on reprend ici
+  if (IS_TOP) {
+    const pendingQ = sessionStorage.getItem('stream-remote-results');
+    if (pendingQ) setTimeout(() => collectResults(pendingQ), 1500);
   }
 
   const SEARCH_INPUT = 'input[type="search"], input[name*="search" i], input[id*="search" i], input[placeholder]';
@@ -750,6 +826,7 @@
         case 'ok': return void ok();
         case 'back': return void back();
         case 'search': return void search(msg.q);
+        case 'pick': return void pickResult(Number(msg.i));
         case 'skip': return void clickSkip();
         case 'next': return void clickNext();
         case 'setvolume': return void setVolumeTo(v, Number(msg.value));
@@ -774,7 +851,8 @@
       return arts.sort((a, b) => size(b) - size(a))[0].src;
     }
     const og = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
-    return og ? og.content : '';
+    if (og && og.content) return og.content;
+    return sessionStorage.getItem('stream-remote-art') || '';
   }
 
   // Vidéo en flux (Disney+…) : duration = Infinity, on lit la barre de progression du lecteur
@@ -848,6 +926,7 @@
         return r ? Math.max(0, v.currentTime - r.start) : v.currentTime;
       })(),
       duration: videoDuration(v),
+      inPlayer: playerMode(v),
       artwork: IS_TOP || v ? artwork() : '',
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,

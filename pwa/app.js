@@ -3,12 +3,92 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
+  // Catalogue (mêmes identifiants que extension/services.js).
+  // logo : fichier SVG (svgl.app / Simple Icons) ; sinon le nom est écrit dans la couleur du service.
+  // kind : 'mark' = logo carré, 'word' = logo en longueur ; white : logo passé en blanc.
   const SERVICES = {
-    netflix: { name: 'Netflix', logo: 'logos/netflix-icon.svg', white: false, accent: '#E50914' },
-    prime: { name: 'Prime Video', logo: 'logos/prime-video.svg', white: true, accent: '#1A98FF' },
-    disney: { name: 'Disney+', logo: 'logos/disneyplus.svg', white: true, accent: '#2F7BF5' },
-    crunchyroll: { name: 'Crunchyroll', logo: 'logos/crunchyroll.svg', white: true, accent: '#F47521' },
+    netflix: { name: 'Netflix', logo: 'logos/netflix-icon.svg', kind: 'mark', bg: 'radial-gradient(circle at 50% 40%, #222, #0b0b0b 80%)', accent: '#E50914', featured: true },
+    prime: { name: 'Prime Video', logo: 'logos/prime-video.svg', kind: 'word', white: true, bg: 'linear-gradient(145deg, #1a98ff, #0a6fd6)', accent: '#1A98FF', featured: true },
+    disney: { name: 'Disney+', logo: 'logos/disneyplus.svg', kind: 'word', white: true, bg: 'radial-gradient(120% 120% at 30% 0%, #1f6bd6, #0d2a85 55%, #08155a)', accent: '#2F7BF5', featured: true },
+    crunchyroll: { name: 'Crunchyroll', logo: 'logos/crunchyroll.svg', kind: 'mark', white: true, caption: 'Crunchyroll', bg: 'linear-gradient(145deg, #ff8c2b, #f05a0e)', accent: '#F47521', featured: true },
+    youtube: { name: 'YouTube', logo: 'logos/youtube.svg', kind: 'mark', bg: '#0f0f0f', accent: '#FF0000' },
+    max: { name: 'HBO Max', text: 'HBO max', bg: 'linear-gradient(145deg, #002be7, #6a2cf5)', accent: '#6A2CF5' },
+    appletv: { name: 'Apple TV', logo: 'logos/apple.svg', kind: 'mark', caption: 'tv', bg: '#111', accent: '#F5F5F7' },
+    hulu: { name: 'Hulu', logo: 'logos/hulu.svg', kind: 'word', bg: '#0b0c0f', accent: '#1CE783' },
+    paramount: { name: 'Paramount+', text: 'Paramount+', bg: 'linear-gradient(145deg, #0064ff, #0033a0)', accent: '#0064FF' },
+    canal: { name: 'Canal+', text: 'CANAL+', bg: '#000', accent: '#FFFFFF' },
+    francetv: { name: 'france.tv', text: 'france.tv', bg: 'linear-gradient(145deg, #2f5bff, #1a2f9e)', accent: '#2F5BFF' },
+    arte: { name: 'ARTE', text: 'ARTE', bg: '#fa481c', accent: '#FA481C' },
+    tf1: { name: 'TF1+', text: 'TF1+', bg: 'linear-gradient(145deg, #0b5bff, #0036a8)', accent: '#0B5BFF' },
+    m6: { name: 'M6+', text: 'M6+', bg: 'linear-gradient(145deg, #7b2ff7, #4a12b5)', accent: '#7B2FF7' },
+    adn: { name: 'ADN', text: 'ADN', bg: 'linear-gradient(145deg, #1fa2ff, #0b5fb8)', accent: '#1FA2FF' },
+    pluto: { name: 'Pluto TV', text: 'pluto tv', fg: '#fff200', bg: '#000', accent: '#FFF200' },
+    rakuten: { name: 'Rakuten TV', text: 'Rakuten TV', bg: '#bf0000', accent: '#BF0000' },
+    mubi: { name: 'MUBI', text: 'MUBI', bg: '#001489', accent: '#FFFFFF' },
+    twitch: { name: 'Twitch', logo: 'logos/twitch.svg', kind: 'mark', bg: '#18181b', accent: '#9146FF' },
+    dazn: { name: 'DAZN', text: 'DAZN', fg: '#f7ff1a', bg: '#0c161c', accent: '#F7FF1A' },
+    peacock: { name: 'Peacock', text: 'Peacock', bg: '#000', accent: '#FFFFFF' },
+    molotov: { name: 'Molotov', text: 'Molotov', bg: '#ff2e63', accent: '#FF2E63' },
   };
+
+  // Vignette d'un service (logo ou nom écrit) : taille 'lg' (tuile), 'md' (fenêtre) ou 'sm' (liste / en-tête)
+  function badge(id, size) {
+    const s = SERVICES[id];
+    const el = document.createElement('span');
+    el.className = `badge ${size}`;
+    el.style.background = s.bg;
+    if (s.logo) {
+      const img = document.createElement('img');
+      img.src = s.logo;
+      img.alt = '';
+      img.className = `${s.kind}${s.white ? ' white' : ''}`;
+      el.append(img);
+      if (s.caption && size !== 'sm') {
+        const c = document.createElement('span');
+        c.className = 'badge-caption';
+        c.textContent = s.caption;
+        el.append(c);
+      }
+    } else {
+      const t = document.createElement('span');
+      t.className = 'badge-text';
+      t.textContent = s.text;
+      t.style.color = s.fg || '#fff';
+      // Noms longs (Paramount+, Rakuten TV…) : texte plus petit dans les petites vignettes
+      if (size !== 'lg' && s.text.length > 7) t.style.fontSize = size === 'md' ? '8px' : '10px';
+      el.append(t);
+    }
+    return el;
+  }
+
+  // Tuiles mises en avant + liste complète
+  for (const [id, s] of Object.entries(SERVICES)) {
+    if (s.featured) {
+      const tile = document.createElement('button');
+      tile.className = 'app-tile';
+      tile.dataset.service = id;
+      tile.setAttribute('aria-label', s.name);
+      tile.append(badge(id, 'lg'));
+      $('#featured-apps').append(tile);
+    }
+    const row = document.createElement('button');
+    row.className = 'list-row';
+    row.dataset.service = id;
+    row.append(badge(id, 'sm'));
+    const name = document.createElement('span');
+    name.className = 'row-main';
+    name.innerHTML = '<strong></strong>';
+    name.firstChild.textContent = s.name;
+    row.append(name);
+    row.insertAdjacentHTML('beforeend', '<svg class="ic chevron"><use href="#i-right"/></svg>');
+    $('#all-apps').append(row);
+  }
+
+  $('#apps-filter').addEventListener('input', () => {
+    const q = $('#apps-filter').value.trim().toLowerCase();
+    $$('#all-apps .list-row').forEach((r) => (r.hidden = q && !SERVICES[r.dataset.service].name.toLowerCase().includes(q)));
+  });
+  $('#apps-filter-form').addEventListener('submit', (e) => e.preventDefault());
 
   // ---------- PIN (depuis le QR code ?pin=1234, ou mémorisé) ----------
   const params = new URLSearchParams(location.search);
@@ -45,6 +125,8 @@
       } else if (msg.type === 'status') {
         last = msg;
         render(msg);
+      } else if (msg.type === 'results') {
+        renderResults(msg);
       } else if (msg.type === 'error') {
         toast(msg.message);
       }
@@ -125,10 +207,12 @@
     if (b.dataset.sheet) return openSheet(b.dataset.sheet);
     if (b.hasAttribute('data-close')) return closeSheet();
     if (b.dataset.service) return openService(b.dataset.service);
+    if (b.dataset.action === 'search') return openSearch();
     if (b.dataset.nav) return send('nav', { dir: b.dataset.nav });
     if (b.dataset.cmd === 'home') {
       // Accueil du service en cours ; sans service connu, on propose d'en choisir un
-      if (SERVICES[last.site]) return send('open', { service: last.site });
+      const cur = SERVICES[last.site] ? last.site : pendingService;
+      if (cur) return send('open', { service: cur });
       toast('Choisis d’abord une application');
       return showTab('apps');
     }
@@ -172,15 +256,30 @@
 
   // ---------- Applications et recherche ----------
   let searchService = null;
+  let pendingService = null;
 
   function openService(service) {
     send('open', { service });
+    closeSheet();
+    $('#apps-filter').value = '';
+    $$('#all-apps .list-row').forEach((r) => (r.hidden = false));
+    pendingService = service; // affiché tout de suite, avant le premier état de l'onglet
+    showBrand(service);
+    showTab('remote');
+  }
+
+  // Loupe de la télécommande : recherche sur le service en cours
+  function openSearch() {
+    const service = SERVICES[last.site] ? last.site : pendingService;
+    if (!service) {
+      toast('Choisis d’abord une application');
+      return showTab('apps');
+    }
     searchService = service;
-    const s = SERVICES[service];
-    $('#search-title').textContent = `Rechercher sur ${s.name}`;
-    $('#search-logo').className = `sheet-logo ${service}`;
-    $('#search-logo').innerHTML = `<img src="${s.logo}" alt="">`;
+    $('#search-title').textContent = `Rechercher sur ${SERVICES[service].name}`;
+    $('#search-logo').replaceChildren(badge(service, 'md'));
     $('#search-input').value = '';
+    $('#results-wrap').hidden = true;
     renderRecent();
     openSheet('search');
   }
@@ -208,10 +307,43 @@
     send('search', { q });
     const list = [q, ...getRecent().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
     localStorage.setItem(recentKey(), JSON.stringify(list));
+    $('#search-input').value = q;
     $('#search-input').blur();
-    closeSheet();
-    toast(`Recherche « ${q} » envoyée`);
-    showTab('remote'); // on enchaîne avec les flèches pour choisir un résultat
+    $('#recent-wrap').hidden = true;
+    $('#results-wrap').hidden = false;
+    $('#results-title').textContent = `Résultats pour « ${q} »`;
+    $('#results-state').textContent = 'Recherche sur l’ordinateur…';
+    $('#results-state').hidden = false;
+    $('#results').replaceChildren();
+  }
+
+  // Résultats relevés par l'extension sur la page de recherche
+  function renderResults(msg) {
+    if ($('#sheet-search').hidden) return;
+    const box = $('#results');
+    box.replaceChildren();
+    $('#results-state').hidden = !!msg.items.length;
+    $('#results-state').textContent = 'Aucun résultat lisible : choisis avec les flèches de la télécommande.';
+    for (const it of msg.items) {
+      const b = document.createElement('button');
+      b.className = 'result';
+      const img = document.createElement('img');
+      img.src = it.img;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'result-ph' }));
+      const t = document.createElement('span');
+      t.textContent = it.label;
+      b.append(img, t);
+      b.addEventListener('click', () => {
+        send('pick', { i: it.i });
+        closeSheet();
+        showTab('remote');
+        toast(`Ouverture de « ${it.label} »`);
+      });
+      box.append(b);
+    }
   }
 
   $('#search-form').addEventListener('submit', (e) => {
@@ -255,23 +387,31 @@
 
   let lastLogo = '';
   let lastArt = '';
+  let wasInPlayer = false;
+
+  // Logo du service en cours (télécommande, carte de lecture, tuile active)
+  function showBrand(id) {
+    if (id === lastLogo) return;
+    lastLogo = id;
+    const svc = SERVICES[id];
+    document.documentElement.style.setProperty('--accent', svc ? svc.accent : '#E50914');
+    $('#remote-brand').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
+    $('#now-logo').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
+    $('#now-logo').hidden = !svc;
+    $$('.app-tile').forEach((t) => t.classList.toggle('active', t.dataset.service === id));
+  }
+
   function render(s) {
     const svc = SERVICES[s.site];
-    document.documentElement.style.setProperty('--accent', svc ? svc.accent : '#E50914');
-
-    // Logo du service (télécommande et carte de lecture)
-    const logoKey = svc ? s.site : '';
-    if (logoKey !== lastLogo) {
-      lastLogo = logoKey;
-      $('#remote-brand').innerHTML = svc ? `<img src="${svc.logo}" alt="${svc.name}" class="${svc.white ? 'white' : ''}">` : '';
-      const nl = $('#now-logo');
-      nl.hidden = !svc;
-      if (svc) {
-        nl.src = svc.logo;
-        nl.className = 'now-logo' + (svc.white ? ' white' : '');
-      }
-      $$('.app-tile').forEach((t) => t.classList.toggle('active', t.dataset.service === s.site));
+    if (svc) {
+      pendingService = null;
+      showBrand(s.site);
     }
+
+    // Une vidéo démarre dans le lecteur : on passe sur « Lecture » ; on revient à la télécommande en sortant
+    if (s.inPlayer && !wasInPlayer) showTab('play');
+    else if (!s.inPlayer && wasInPlayer && localStorage.getItem('tab') === 'play') showTab('remote');
+    wasInPlayer = !!s.inPlayer;
 
     // Titre
     let title, sub;
@@ -283,7 +423,7 @@
     $('#now-sub').textContent = sub || (svc ? svc.name : '');
 
     // Image du programme
-    const art = s.artwork || '';
+    const art = (s.hasVideo && s.artwork) || ''; // pas d'image d'un ancien titre pendant la navigation
     if (art !== lastArt) {
       lastArt = art;
       const img = $('#now-art');

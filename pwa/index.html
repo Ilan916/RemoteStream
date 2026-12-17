@@ -92,6 +92,7 @@
         <button class="round lg" data-cmd="home" aria-label="Accueil du service"><svg class="ic"><use href="#i-home"/></svg></button>
         <button class="round lg" data-cmd="mute" aria-label="Couper le son"><svg class="ic"><use href="#i-mute"/></svg></button>
         <button class="round lg" data-cmd="fullscreen" aria-label="Plein écran"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
+        <button class="round lg" data-action="search" aria-label="Rechercher"><svg class="ic"><use href="#i-search"/></svg></button>
       </div>
 
       <div class="remote-bottom">
@@ -122,7 +123,7 @@
       <article class="now-card" id="now-card">
         <img class="now-art" id="now-art" alt="" referrerpolicy="no-referrer" hidden />
         <div class="now-shade"></div>
-        <img class="now-logo" id="now-logo" alt="" hidden />
+        <span class="now-logo" id="now-logo" hidden></span>
         <div class="now-text">
           <h2 id="now-title">Rien en lecture</h2>
           <p id="now-sub">Choisis un programme depuis l'onglet Apps ou la télécommande.</p>
@@ -168,13 +169,14 @@
       </button>
 
       <h3 class="section-label">Applications</h3>
-      <div class="apps-grid">
-        <button class="app-tile netflix" data-service="netflix" aria-label="Netflix"><img src="logos/netflix-icon.svg" alt="" /></button>
-        <button class="app-tile prime" data-service="prime" aria-label="Prime Video"><img src="logos/prime-video.svg" alt="" /></button>
-        <button class="app-tile disney" data-service="disney" aria-label="Disney+"><img src="logos/disneyplus.svg" alt="" /></button>
-        <button class="app-tile crunchyroll" data-service="crunchyroll" aria-label="Crunchyroll"><img src="logos/crunchyroll.svg" alt="" /><span>Crunchyroll</span></button>
-      </div>
-      <p class="hint">Touche une application pour l'ouvrir sur l'ordinateur et y faire une recherche.</p>
+      <div class="apps-grid" id="featured-apps"></div>
+
+      <button class="list-row card-row" data-sheet="apps">
+        <span class="row-ic"><svg class="ic"><use href="#i-grid"/></svg></span>
+        <span class="row-main"><strong>Toutes les applications</strong></span>
+        <svg class="ic chevron"><use href="#i-right"/></svg>
+      </button>
+      <p class="hint">Touche une application pour l'ouvrir sur l'ordinateur, puis pilote-la avec la télécommande.</p>
     </section>
 
     <!-- ---------- Réglages ---------- -->
@@ -237,7 +239,24 @@
       <h3 class="section-label">Recherches récentes</h3>
       <div class="chips" id="recent"></div>
     </div>
-    <p class="hint" id="search-hint">Le service s'ouvre sur l'ordinateur ; les résultats s'affichent sur l'écran.</p>
+    <div id="results-wrap" hidden>
+      <h3 class="section-label" id="results-title">Résultats</h3>
+      <p class="results-state" id="results-state"></p>
+      <div class="results" id="results"></div>
+    </div>
+  </section>
+
+  <!-- Toutes les applications -->
+  <section class="sheet tall" id="sheet-apps" role="dialog" aria-modal="true" aria-labelledby="apps-title" hidden>
+    <header class="sheet-head">
+      <h2 id="apps-title">Toutes les applications</h2>
+      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="search" id="apps-filter-form">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="apps-filter" type="search" placeholder="Filtrer les applications" autocomplete="off" />
+    </form>
+    <div class="list apps-list" id="all-apps"></div>
   </section>
 
   <!-- Mode d'emploi -->
@@ -263,6 +282,8 @@
         <dd>Coupe ou remet le son.</dd>
         <dt><svg class="ic"><use href="#i-fullscreen"/></svg> Plein écran</dt>
         <dd>Met la fenêtre Chrome en plein écran ; appuie encore pour en sortir.</dd>
+        <dt><svg class="ic"><use href="#i-search"/></svg> Recherche</dt>
+        <dd>Cherche un titre sur le service ouvert. Les résultats s'affichent sur le téléphone : touche-en un pour l'ouvrir sur l'ordinateur.</dd>
         <dt><svg class="ic"><use href="#i-plus"/></svg> VOL · 10 s</dt>
         <dd>Volume plus / moins, et avance / recul de 10 secondes.</dd>
       </dl>
@@ -280,7 +301,7 @@
       <h3 class="section-label">Apps</h3>
       <dl class="guide">
         <dt><svg class="ic"><use href="#i-grid"/></svg> Applications</dt>
-        <dd>Ouvre le service sur l'ordinateur, puis propose une recherche et tes recherches récentes.</dd>
+        <dd>Ouvre le service sur l'ordinateur et bascule sur la télécommande. « Toutes les applications » liste tous les services disponibles. Quand une vidéo démarre, l'appli passe toute seule sur l'onglet Lecture.</dd>
         <dt><span class="dot on"></span> État</dt>
         <dd><b>Connecté</b> : tout est prêt. <b>Chrome non connecté</b> : ouvre Chrome sur l'ordinateur. <b>Hors ligne</b> : vérifie que l'ordinateur est allumé, le serveur lancé et que tu es sur le même Wi-Fi.</dd>
       </dl>
