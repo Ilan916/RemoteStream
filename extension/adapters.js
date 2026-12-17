@@ -14,23 +14,27 @@ var STREAM_ADAPTERS = {
     credits: ['[data-uia="next-episode-seamless-button"]'],
     next: ['[data-uia="next-episode-seamless-button"]', '[data-uia="next-episode-seamless-button-draining"]', '[data-uia="control-next"]'],
     continue: ['[data-uia="interrupt-autoplay-continue"]'],
+    fullscreen: ['[data-uia="control-fullscreen-enter"]', '[data-uia*="fullscreen"]'],
   },
   prime: {
     intro: [{ sel: '.atvwebplayersdk-skipelement-button', text: /intro|générique|opening/i }],
     recap: [{ sel: '.atvwebplayersdk-skipelement-button', text: /r[ée]cap/i }],
     credits: ['.atvwebplayersdk-nextupcard-button'],
     next: ['.atvwebplayersdk-nexttitle-button', '.atvwebplayersdk-nextupcard-button'],
+    fullscreen: ['.atvwebplayersdk-fullscreen-button'],
   },
   disney: {
     intro: ['[data-testid="skip-intro-button"]', { sel: '.skip__button', text: /intro|générique/i }],
     recap: ['[data-testid="skip-recap-button"]', { sel: '.skip__button', text: /r[ée]cap/i }],
     credits: ['[data-testid="up-next-play-button"]', '[data-gv2elementkey="playNext"]'],
     next: ['[data-testid="up-next-play-button"]', '[data-gv2elementkey="playNext"]'],
+    fullscreen: ['[data-testid="fullscreen-button"]', '.fullscreen-icon'],
   },
   crunchyroll: {
     intro: ['[data-testid="skipIntroText"]', { sel: '[data-testid="skipButton"]', text: /intro|opening|générique de début/i }],
     credits: [{ sel: '[data-testid="skipButton"]', text: /credits|ending|générique de fin/i }],
     next: ['[data-testid="vilos-next_episode_button"]', '[data-t="next-episode"] a', 'a[data-t="next-episode"]'],
+    fullscreen: ['[data-testid="vilos-fullscreen_button"]'],
   },
 };
 

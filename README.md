@@ -90,7 +90,7 @@ chrome.storage.local.set({ debug: true })
 ```
 
 ## Limites connues
-- **Plein écran sur Mac** : Chrome garde sa barre d'onglets visible en plein écran par défaut. Pour n'afficher que la vidéo, dans Chrome : menu **Affichage** → décocher **« Toujours afficher la barre d'outils en mode plein écran »** (⌘⇧F).
+- **Plein écran** : Chrome n'accepte le plein écran d'un site qu'après un vrai clic. L'extension clique donc le bouton plein écran du lecteur par le débogueur de Chrome (autorisation « débogueur ») : une barre « Stream Remote a commencé à déboguer ce navigateur » apparaît brièvement. Impossible si les outils de développement sont ouverts sur l'onglet.
 - Servie en HTTP sur le réseau local, la PWA s'installe sur l'écran d'accueil mais sans mode hors ligne (il demande HTTPS).
 - Les sites changent régulièrement leur HTML : les sélecteurs de `content.js` (boutons « Passer », titres) peuvent devoir être mis à jour.
 - Disney+ ne donne pas la durée totale de ses vidéos : seule la position s'affiche.

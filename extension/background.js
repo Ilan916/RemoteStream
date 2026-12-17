@@ -190,26 +190,38 @@ async function openService(service) {
   }
 }
 
-// Fenêtre en plein écran (demandé par la page, qui agrandit son lecteur) ou remise dans
-// son état d'avant. Le plein écran HTML5 exige un vrai geste de l'utilisateur.
-async function setWindowFullscreen(windowId, on) {
-  const win = await chrome.windows.get(windowId);
-  if (!on && win.state === 'fullscreen') {
-    // On remet l'état ET la position / taille d'avant : sur macOS, revenir à « normal »
-    // seul laissait la fenêtre rétrécie
-    const { prevWindow } = await chrome.storage.session.get('prevWindow');
-    const prev = prevWindow && prevWindow.id === win.id ? prevWindow : { state: 'normal' };
-    await chrome.windows.update(win.id, { state: prev.state === 'maximized' ? 'maximized' : 'normal' });
-    if (prev.state !== 'maximized' && prev.width) {
-      // laisser l'animation de sortie du plein écran se terminer avant de replacer la fenêtre
-      setTimeout(() => chrome.windows.update(win.id, { left: prev.left, top: prev.top, width: prev.width, height: prev.height }).catch(() => {}), 800);
-    }
-  } else if (on && win.state !== 'fullscreen') {
-    const state = win.state === 'minimized' ? 'normal' : win.state;
-    await chrome.storage.session.set({ prevWindow: { id: win.id, state, left: win.left, top: win.top, width: win.width, height: win.height } });
-    await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
+// Vrai clic ou vraie touche dans un onglet, par le protocole de débogage de Chrome.
+// Sert au plein écran : Chrome refuse requestFullscreen() après un clic simulé.
+// L'extension se détache aussitôt (la barre « débogage » de Chrome disparaît).
+async function withDebugger(tabId, run) {
+  const target = { tabId };
+  try {
+    await chrome.debugger.attach(target, '1.3');
+  } catch (e) {
+    // Ex. : outils de développement ouverts sur cet onglet
+    return { error: 'Plein écran impossible : ferme les outils de développement de l’onglet' };
+  }
+  try {
+    await run((method, params) => chrome.debugger.sendCommand(target, method, params));
+    return { ok: true };
+  } catch (e) {
+    return { error: `Plein écran impossible : ${e.message}` };
+  } finally {
+    await chrome.debugger.detach(target).catch(() => {});
   }
 }
+
+const trustedClick = (tabId, x, y) => withDebugger(tabId, async (cmd) => {
+  await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+  await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+});
+
+const trustedKey = (tabId, key) => withDebugger(tabId, async (cmd) => {
+  const code = `Key${key.toUpperCase()}`;
+  await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) });
+  await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) });
+});
 
 // ---------- Messages des content scripts et du popup ----------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -222,8 +234,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.hasVideo) lastVideoAt[sender.tab.id] = Date.now();
     else if (Date.now() - (lastVideoAt[sender.tab.id] || 0) < 3000) return;
     send(msg);
-  } else if (msg.type === 'windowFullscreen' && sender.tab) {
-    setWindowFullscreen(sender.tab.windowId, !!msg.on).catch(() => {});
+  } else if ((msg.type === 'trustedClick' || msg.type === 'trustedKey') && sender.tab && sender.frameId === 0) {
+    // Seulement le cadre principal d'un onglet de streaming (là où tourne notre script de page)
+    const run = msg.type === 'trustedClick'
+      ? trustedClick(sender.tab.id, Number(msg.x), Number(msg.y))
+      : trustedKey(sender.tab.id, String(msg.key).slice(0, 1));
+    run.then(sendResponse);
+    return true; // réponse asynchrone
   } else if (msg.type === 'getRemotes') {
     sendResponse(state.remotes);
   } else if (msg.type === 'getState') {

@@ -598,7 +598,6 @@
   }
 
   function back() {
-    if (fsPlayer) return setVideoFullscreen(false);
     if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
     current = null;
     ring.style.display = 'none';
@@ -823,10 +822,10 @@
   }
 
   // ================= Plein écran de la vidéo =================
-  // Chrome refuse requestFullscreen() sans vrai geste de l'utilisateur : on agrandit le
-  // lecteur sur toute la page (commandes du site comprises) et on passe la fenêtre en plein écran.
-  let fsPlayer = null;
-  let fsWatch = null;
+  // Chrome refuse requestFullscreen() après un clic simulé : on repère le bouton plein écran
+  // du lecteur et on demande au script de fond un VRAI clic à ses coordonnées (débogueur).
+  // Pour sortir, aucun geste n'est exigé : document.exitFullscreen() suffit.
+  const FULLSCREEN_TEXT = /(plein écran|plein-écran|full ?screen)/i;
 
   // Plus haut ancêtre de la vidéo qui a encore sa taille (à 15 % près) : le lecteur et ses commandes
   function playerContainer(v) {
@@ -840,34 +839,29 @@
     return best;
   }
 
-  function setVideoFullscreen(on) {
-    if (on) {
-      const v = getVideo();
-      if (!playerMode(v)) return chrome.runtime.sendMessage({ type: 'error', message: 'Lance une vidéo d’abord' }).catch(() => {});
-      if (!document.getElementById('stream-remote-fs')) {
-        const style = document.createElement('style');
-        style.id = 'stream-remote-fs';
-        style.textContent = `[data-sr-fullscreen]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483646!important;background:#000!important}
-          html[data-sr-fs],html[data-sr-fs] body{overflow:hidden!important}`;
-        document.documentElement.appendChild(style);
-      }
-      fsPlayer = playerContainer(v);
-      fsPlayer.setAttribute('data-sr-fullscreen', '');
-      document.documentElement.setAttribute('data-sr-fs', '');
-      // Sortie automatique quand le lecteur se ferme
-      clearInterval(fsWatch);
-      fsWatch = setInterval(() => {
-        if (!chrome.runtime?.id) return clearInterval(fsWatch);
-        if (!fsPlayer || !fsPlayer.isConnected || !playerMode(getVideo())) setVideoFullscreen(false);
-      }, 1000);
-    } else {
-      clearInterval(fsWatch);
-      fsPlayer?.removeAttribute('data-sr-fullscreen');
-      document.documentElement.removeAttribute('data-sr-fs');
-      fsPlayer = null;
-    }
-    chrome.runtime.sendMessage({ type: 'windowFullscreen', on }).catch(() => {});
+  async function toggleVideoFullscreen() {
+    if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+    const v = getVideo();
+    if (!playerMode(v)) return chrome.runtime.sendMessage({ type: 'error', message: 'Lance une vidéo d’abord' }).catch(() => {});
+    // Le bouton n'est visible qu'avec les commandes du lecteur
+    revealControls(v);
+    await new Promise((r) => setTimeout(r, 400));
+    const btn = actionButton('fullscreen', true) || deepQueryAll('button, [role="button"]').find((b) =>
+      isVisible(b) && FULLSCREEN_TEXT.test(b.getAttribute('aria-label') || b.getAttribute('title') || ''));
+    const res = btn
+      ? await chrome.runtime.sendMessage({ type: 'trustedClick', ...centerOf(btn) })
+      : await chrome.runtime.sendMessage({ type: 'trustedKey', key: 'f' }); // raccourci des lecteurs
+    if (res && res.error) return chrome.runtime.sendMessage({ type: 'error', message: res.error }).catch(() => {});
+    // Vérification : le site est-il vraiment passé en plein écran ?
+    setTimeout(() => {
+      if (!document.fullscreenElement) chrome.runtime.sendMessage({ type: 'error', message: 'Plein écran refusé par le site' }).catch(() => {});
+    }, 1200);
   }
+
+  const centerOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  };
 
   // Fait apparaître les commandes du lecteur (Netflix, Prime, Disney+ masquent « Épisode
   // suivant » tant que la souris ne bouge pas)
@@ -1057,7 +1051,7 @@
         case 'seek': return void seek(v, msg.delta || 10);
         case 'volume': return void setVolume(v, msg.delta || 0.1);
         case 'mute': return void toggleMute(v);
-        case 'fullscreen': return void setVideoFullscreen(!fsPlayer);
+        case 'fullscreen': return void toggleVideoFullscreen();
       }
     } catch (err) {
       // Remonte l'erreur jusqu'au téléphone (et à send.js) au lieu d'échouer en silence
