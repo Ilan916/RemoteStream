@@ -73,10 +73,15 @@
   }
 
   // Mode lecteur : vidéo plein cadre ou page de lecture → les flèches pilotent la vidéo
-  const PLAYER_URL = /\/(watch|video|play)(\/|$)/;
+  // Pages de lecture. Prime Video n'en a pas : son lecteur s'ouvre par-dessus la fiche
+  // (et amazon.fr/gp/video/… contient « /video/ », d'où un test à part).
+  const PLAYER_URL = SITE === 'prime' ? /^$/ : SITE === 'disney' ? /\/(video|play)(\/|$)/ : /\/(watch|play)(\/|$)/;
+  const PRIME_PLAYER = '#dv-web-player, .webPlayerSDKContainer, .webPlayerContainer, [class*="atvwebplayersdk-overlays"]';
   function playerMode(v) {
     if (!v || openModal()) return false;
-    return area(v) > innerWidth * innerHeight * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
+    const vp = innerWidth * innerHeight;
+    if (SITE === 'prime') return deepQueryAll(PRIME_PLAYER).some((el) => area(el) > vp * 0.6) && area(v) > vp * 0.5;
+    return area(v) > vp * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
   }
 
   // Boutons spécifiques à chaque plateforme
@@ -126,13 +131,37 @@
 
   let current = null;
   let hideTimer = null;
+  // Cadre de sélection aux couleurs de chaque service, épais et lumineux pour être vu du canapé
+  const BRAND = {
+    netflix: '#E50914',
+    prime: '#1A98FF',
+    disney: '#0BA5FF',
+    crunchyroll: '#F47521',
+    other: '#FFFFFF',
+  }[SITE];
+  const RING_PAD = 7; // écart entre la vignette et le cadre
   const ring = document.createElement('div');
   ring.id = 'stream-remote-ring';
   Object.assign(ring.style, {
-    position: 'fixed', zIndex: 2147483647, pointerEvents: 'none', borderRadius: '8px',
-    border: '3px solid #fff', boxShadow: '0 0 0 3px #e50914, 0 0 24px 6px rgba(229,9,20,.6)',
-    transition: 'all .15s ease-out', display: 'none',
+    position: 'fixed', zIndex: 2147483647, pointerEvents: 'none', boxSizing: 'border-box',
+    borderRadius: '12px', border: `6px solid ${BRAND}`,
+    // liseré blanc intérieur + liseré sombre extérieur : lisible sur fond clair comme foncé
+    boxShadow: `inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(0,0,0,.55), 0 0 32px 10px ${BRAND}B3`,
+    transition: 'left .16s ease-out, top .16s ease-out, width .16s ease-out, height .16s ease-out',
+    display: 'none',
   });
+  // Pulsation douce du halo : attire l'œil sans gêner
+  let pulse = null;
+  function startPulse() {
+    if (pulse || !ring.animate) return;
+    pulse = ring.animate(
+      [
+        { boxShadow: `inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(0,0,0,.55), 0 0 22px 6px ${BRAND}99` },
+        { boxShadow: `inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(0,0,0,.55), 0 0 44px 16px ${BRAND}E6` },
+      ],
+      { duration: 1100, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }
+    );
+  }
 
   // Fiche / fenêtre ouverte (ex. fiche détail Netflix ?jbv=…) : on navigue dedans
   const MODAL_SEL = '[role="dialog"], [aria-modal="true"], .previewModal--container.detail-modal';
@@ -177,14 +206,16 @@
 
   // Dans une fiche, on démarre sur le bouton de lecture plutôt que sur « Fermer »
   const PLAY_LABEL = /^(lecture|lire|play|reprendre|resume|regarder|watch|continuer)\b/i;
+  const NOT_PLAY = /(bande[- ]annonce|trailer|aperçu|preview)/i;
+  const isPlayButton = (el) => el.matches(PLAY_SEL) || !!el.querySelector(PLAY_SEL) ||
+    (PLAY_LABEL.test(label(el)) && !NOT_PLAY.test(label(el)));
   const PLAY_SEL = '[data-uia="play-button"], [data-uia*="play-button"], [data-testid*="play-button" i]';
 
   function pickInitial(list) {
     const visible = list.filter((el) => inViewport(el.getBoundingClientRect()));
-    if (openModal()) {
-      const play = list.find((el) => el.matches(PLAY_SEL) || el.querySelector(PLAY_SEL) || PLAY_LABEL.test(label(el)));
-      if (play) return play;
-    }
+    // Dans une fiche (fenêtre ou page) : on démarre sur « Lecture / Regarder »
+    const play = (openModal() ? list : visible).find(isPlayButton);
+    if (play) return play;
     const pool = (visible.length ? visible : list).filter((el) => !/^(close|fermer)$/i.test(label(el)));
     if (!pool.length) return list[0];
     // Premier élément "de contenu" en haut à gauche, en évitant le header
@@ -196,11 +227,16 @@
   }
 
   let lastNav = '';
+  let lastHref = location.href;
   function move(dir) {
     closeHoverPreviews();
     lastNav = 'focus';
     const list = candidates();
     if (!list.length) return;
+    if (location.href !== lastHref) {
+      lastHref = location.href;
+      current = null;
+    }
     const modal = openModal();
     if (!current || !current.isConnected || !isVisible(current) || (modal && !modal.contains(current))) {
       return focusEl(pickInitial(list));
@@ -242,6 +278,7 @@
   // ---------- Carrousels ----------
   // Flèches de rangée : on les actionne nous-mêmes, elles ne doivent pas prendre la sélection
   function isRowHandle(el) {
+    if (/^(passer au numéro|aller au titre|go to (slide|item|title)|diapositive)/i.test(el.getAttribute('aria-label') || '')) return true;
     return /handle(Next|Prev)/.test(String(el.className)) ||
       /(plus de titres|titres précédents|more titles|previous titles)/i.test(el.getAttribute('aria-label') || '');
   }
@@ -335,6 +372,7 @@
 
   function showRing() {
     ring.style.display = 'block';
+    startPulse();
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => (ring.style.display = 'none'), 8000);
     trackRing();
@@ -350,8 +388,8 @@
       }
       const r = current.getBoundingClientRect();
       Object.assign(ring.style, {
-        left: `${r.left - 4}px`, top: `${r.top - 4}px`,
-        width: `${r.width + 8}px`, height: `${r.height + 8}px`,
+        left: `${r.left - RING_PAD}px`, top: `${r.top - RING_PAD}px`,
+        width: `${r.width + RING_PAD * 2}px`, height: `${r.height + RING_PAD * 2}px`,
       });
       rafId = requestAnimationFrame(tick);
     };
@@ -548,6 +586,12 @@
 
   // ================= Remontée d'état vers le téléphone =================
   function title() {
+    // Lecteur Prime : « Série · S3, ép. 1 Titre de l'épisode »
+    if (SITE === 'prime') {
+      const t = deepQueryAll('.atvwebplayersdk-title-text').find((e) => e.innerText.trim());
+      const sub = deepQueryAll('.atvwebplayersdk-subtitle-text').find((e) => e.innerText.trim());
+      if (t) return [t.innerText, sub && sub.innerText].filter(Boolean).map((x) => x.trim().replace(/\s+/g, ' ')).join(' · ');
+    }
     const md = navigator.mediaSession && navigator.mediaSession.metadata;
     if (md && md.title) return [md.title, md.artist].filter(Boolean).join(' — ');
     const sel = {
@@ -562,7 +606,9 @@
       const parts = el.children.length ? [...el.children].map((c) => c.innerText.trim()).filter(Boolean) : [el.innerText.trim()];
       return parts.join(' · ').replace(/\s+/g, ' ');
     }
-    return document.title.replace(/\s*[|–-]\s*(Netflix|Prime Video|Disney\+|Crunchyroll).*$/i, '');
+    return document.title
+      .replace(/^\s*(Netflix|Prime Video|Amazon\.\w+|Disney\+|Crunchyroll)\s*:\s*/i, '')
+      .replace(/\s*[|–-]\s*(Netflix|Prime Video|Disney\+|Crunchyroll).*$/i, '');
   }
 
   function label(el) {
