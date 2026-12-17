@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Stream Remote",
+  "version": "1.0.0",
+  "description": "Contrôle Netflix, Prime Video, Disney+ et Crunchyroll depuis ton téléphone.",
+  "permissions": ["tabs", "storage", "alarms", "scripting"],
+  "host_permissions": [
+    "*://*.netflix.com/*",
+    "*://*.primevideo.com/*",
+    "*://*.amazon.fr/*",
+    "*://*.amazon.com/*",
+    "*://*.disneyplus.com/*",
+    "*://*.crunchyroll.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Stream Remote",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.netflix.com/*",
+        "*://*.primevideo.com/*",
+        "*://*.amazon.fr/*",
+        "*://*.amazon.com/*",
+        "*://*.disneyplus.com/*",
+        "*://*.crunchyroll.com/*"
+      ],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.netflix.com/*"],
+      "js": ["netflix-main.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0b0b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Remote" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <title>Stream Remote</title>
+</head>
+<body>
+  <!-- Écran PIN -->
+  <section id="pin-screen" class="screen" hidden>
+    <h1>Stream Remote</h1>
+    <p>Entre le code PIN affiché dans le terminal du serveur ou dans l'extension.</p>
+    <form id="pin-form">
+      <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" />
+      <button type="submit">Connexion</button>
+    </form>
+    <p id="pin-error" class="error" hidden>Code incorrect</p>
+  </section>
+
+  <!-- Télécommande -->
+  <main id="remote" class="screen" hidden>
+    <header class="status">
+      <span id="dot" class="dot"></span>
+      <span id="status-text">Connexion…</span>
+    </header>
+
+    <nav class="services">
+      <button data-open="netflix" class="svc netflix">Netflix</button>
+      <button data-open="prime" class="svc prime">Prime</button>
+      <button data-open="disney" class="svc disney">Disney+</button>
+      <button data-open="crunchyroll" class="svc crunchy">Crunchy</button>
+    </nav>
+
+    <section class="now" id="now">
+      <div class="now-title" id="now-title">Rien en lecture</div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+    </section>
+
+    <section class="pad" id="pad" aria-label="Navigation (boutons ou glisser)">
+      <button class="arrow up" data-nav="up" aria-label="Haut">▲</button>
+      <button class="arrow left" data-nav="left" aria-label="Gauche">◀</button>
+      <button class="ok" data-cmd="ok" aria-label="OK">OK</button>
+      <button class="arrow right" data-nav="right" aria-label="Droite">▶</button>
+      <button class="arrow down" data-nav="down" aria-label="Bas">▼</button>
+    </section>
+
+    <section class="row">
+      <button data-cmd="back" class="pill">↩ Retour</button>
+      <button data-cmd="skip" class="pill accent">⏭ Passer</button>
+      <button data-cmd="fullscreen" class="pill">⛶ Plein écran</button>
+    </section>
+
+    <section class="media">
+      <button data-cmd="seek" data-delta="-10" aria-label="Reculer 10 s">⟲10</button>
+      <button data-cmd="playpause" class="play" aria-label="Lecture / Pause" id="play-btn">⏯</button>
+      <button data-cmd="seek" data-delta="10" aria-label="Avancer 10 s">10⟳</button>
+    </section>
+
+    <section class="row">
+      <button data-cmd="volume" data-delta="-0.1" class="pill">🔉 −</button>
+      <button data-cmd="mute" class="pill">🔇</button>
+      <button data-cmd="volume" data-delta="0.1" class="pill">🔊 +</button>
+    </section>
+
+    <form class="search" id="search-form">
+      <input id="search-input" type="search" placeholder="Rechercher un titre…" enterkeyhint="search" />
+      <button type="submit">🔍</button>
+    </form>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

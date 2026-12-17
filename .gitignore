@@ -1,0 +1,4 @@
+node_modules/
+server/.pin
+.DS_Store
+*.log

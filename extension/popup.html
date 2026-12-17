@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 300px; margin: 0; padding: 16px; font: 14px -apple-system, system-ui, sans-serif; background: #0b0b10; color: #f2f2f7; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    .row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #e74c3c; }
+    .dot.on { background: #2ecc71; }
+    .pin { font-size: 28px; letter-spacing: 8px; font-weight: 700; text-align: center; background: #17171f; border-radius: 12px; padding: 10px; margin: 8px 0; }
+    .muted { color: #8b8b99; font-size: 12px; }
+    a { color: #6aa5ff; word-break: break-all; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 0; background: #17171f; color: #fff; margin: 4px 0; }
+    button { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: #e50914; color: #fff; font-weight: 600; cursor: pointer; }
+    details { margin-top: 12px; }
+    #qr { display: block; width: 200px; height: 200px; margin: 8px auto 12px; background: #fff; border-radius: 12px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h1>📺 Stream Remote</h1>
+  <div class="row"><span id="dot" class="dot"></span><span id="status">…</span></div>
+  <div id="pair" hidden>
+    <div class="muted">Scanne avec ton téléphone (même Wi-Fi) :</div>
+    <img id="qr" alt="QR code de la télécommande" />
+    <div class="muted">Code PIN</div>
+    <div class="pin" id="pin">----</div>
+    <div class="muted">Sur ton téléphone (même Wi-Fi) :</div>
+    <div id="urls"></div>
+  </div>
+  <div id="help" class="muted" hidden>Lance le serveur : <code>cd server &amp;&amp; npm start</code></div>
+  <details>
+    <summary class="muted">Paramètres</summary>
+    <input id="server" placeholder="ws://localhost:8787/ws" />
+    <button id="save">Enregistrer</button>
+  </details>
+  <script src="popup.js"></script>
+</body>
+</html>
