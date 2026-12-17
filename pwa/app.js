@@ -139,7 +139,7 @@
     $('#now-title').textContent = s.focused ? `Sélection : ${s.focused}`
       : s.title || (s.hasVideo ? 'Lecture' : label ? `${label} — navigation` : 'Rien en lecture');
     $('#t-cur').textContent = fmt(s.currentTime);
-    $('#t-dur').textContent = fmt(s.duration);
+    $('#t-dur').textContent = s.duration ? fmt(s.duration) : ''; // durée inconnue (Disney+) : position seule
     $('#progress-bar').style.width = s.duration ? `${(s.currentTime / s.duration) * 100}%` : '0';
     $('#play-btn').textContent = s.hasVideo ? (s.paused ? '▶' : '❚❚') : '⏯';
   }

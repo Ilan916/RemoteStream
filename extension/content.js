@@ -55,14 +55,60 @@
     else v.pause();
   }
 
+  // Boutons ±10 s du lecteur du site (Disney+ ne laisse pas déplacer la vidéo au-delà
+  // de ce qu'il a déjà chargé : il faut passer par ses propres commandes)
+  const FWD_RE = /(avancer|avance rapide|fast.?forward|skip.?forward|forward|\+\s?10)/i;
+  const BACK_RE = /(reculer|retour rapide|rewind|skip.?back|replay|-\s?10)/i;
+  function playerButton(re) {
+    return deepQueryAll('button, [role="button"]').find((b) => {
+      const l = (b.getAttribute('aria-label') || b.getAttribute('title') || '').trim();
+      return l && l.length < 50 && re.test(l);
+    });
+  }
+
+  // Barre de progression du lecteur (role="slider") : position et durée réelles
+  function playerSlider() {
+    return deepQueryAll('[role="slider"]').find((s) => Number(s.getAttribute('aria-valuemax')) > 60 &&
+      !/volume/i.test(s.getAttribute('aria-label') || ''));
+  }
+
   function seek(v, delta) {
     if (SITE === 'netflix') return netflixCall('seek', delta);
+    if (SITE === 'disney') {
+      const btn = playerButton(delta > 0 ? FWD_RE : BACK_RE);
+      if (btn) return activate(btn);
+      // Sinon on déplace la vidéo, sans dépasser ce que Disney+ a déjà chargé
+      // (au-delà, la vidéo se bloque). Les raccourcis ← / → ne marchent pas ici.
+      const r = seekableRange(v);
+      if (r) {
+        v.currentTime = Math.max(r.start, Math.min(r.end - 0.5, v.currentTime + delta));
+        return;
+      }
+    }
     const target = Math.max(0, Math.min((v.duration || Infinity) - 1, v.currentTime + delta));
     v.currentTime = target;
   }
 
+  function seekableRange(v) {
+    try {
+      if (v.seekable && v.seekable.length) return { start: v.seekable.start(0), end: v.seekable.end(v.seekable.length - 1) };
+    } catch {}
+    return null;
+  }
+
+  // Raccourci clavier envoyé au lecteur (élément actif, sinon la vidéo)
+  const KEY_CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+  function pressPlayerKey(key, v) {
+    const opts = { key, code: key, keyCode: KEY_CODES[key], which: KEY_CODES[key], bubbles: true, cancelable: true, composed: true };
+    const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : v;
+    target.dispatchEvent(new KeyboardEvent('keydown', opts));
+    target.dispatchEvent(new KeyboardEvent('keyup', opts));
+  }
+
   function setVolume(v, delta) {
     if (SITE === 'netflix') return netflixCall('volume', delta);
+    // Disney+ impose son propre volume à la vidéo : on passe par ses raccourcis ↑ / ↓
+    if (SITE === 'disney') return pressPlayerKey(delta > 0 ? 'ArrowUp' : 'ArrowDown', v);
     v.muted = false;
     v.volume = Math.max(0, Math.min(1, Math.round((v.volume + delta) * 100) / 100));
   }
@@ -78,7 +124,10 @@
   const PLAYER_URL = SITE === 'prime' ? /^$/ : SITE === 'disney' ? /\/(video|play)(\/|$)/ : /\/(watch|play)(\/|$)/;
   const PRIME_PLAYER = '#dv-web-player, .webPlayerSDKContainer, .webPlayerContainer, [class*="atvwebplayersdk-overlays"]';
   function playerMode(v) {
-    if (!v || openModal()) return false;
+    if (!v) return false;
+    // Sur une page de lecture, le lecteur lui-même peut se déclarer « dialog » (Disney+) :
+    // on ne laisse une fenêtre prendre la main que hors page de lecture.
+    if (!(IS_TOP && PLAYER_URL.test(location.pathname)) && openModal()) return false;
     const vp = innerWidth * innerHeight;
     if (SITE === 'prime') return deepQueryAll(PRIME_PLAYER).some((el) => area(el) > vp * 0.6) && area(v) > vp * 0.5;
     return area(v) > vp * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
@@ -189,7 +238,7 @@
 
   function candidates() {
     const modal = openModal();
-    const all = deepQueryAll(FOCUSABLE).filter((el) => el !== ring && !isRowHandle(el) && !inHoverPreview(el) && isVisible(el) && (!modal || modal.contains(el)));
+    const all = deepQueryAll(FOCUSABLE).filter((el) => el !== ring && !isRowHandle(el) && !inHoverPreview(el) && isVisible(el) && !isArrow(el, 'left') && !isArrow(el, 'right') && (!modal || modal.contains(el)));
     // On garde l'élément le plus externe (une carte entière plutôt que son icône)
     const set = new Set(all);
     return all.filter((el) => {
@@ -278,7 +327,12 @@
   // ---------- Carrousels ----------
   // Flèches de rangée : on les actionne nous-mêmes, elles ne doivent pas prendre la sélection
   function isRowHandle(el) {
-    if (/^(passer au numéro|aller au titre|go to (slide|item|title)|diapositive)/i.test(el.getAttribute('aria-label') || '')) return true;
+    const al = el.getAttribute('aria-label') || '';
+    if (/^(passer au numéro|aller au titre|go to (slide|item|title)|diapositive)/i.test(al)) return true;
+    if (/^\d+\s+(de|sur|of)\s+\d+\s+(éléments|items)/i.test(al)) return true; // conteneur de carrousel Disney+
+    // Badges d'âge (« 12+ », « Tous publics ») : focusables mais sans action
+    const txt = (al || el.innerText || '').trim();
+    if (/^(\d{1,2}\s?\+|tous publics|TP|all ages|PG(-13)?|NR)$/i.test(txt)) return true;
     return /handle(Next|Prev)/.test(String(el.className)) ||
       /(plus de titres|titres précédents|more titles|previous titles)/i.test(el.getAttribute('aria-label') || '');
   }
@@ -312,8 +366,14 @@
   const ARROW_CLASS = { right: /handleNext|next|arrow-?right|right-?arrow|chevron-?right/i, left: /handlePrev|prev|arrow-?left|left-?arrow|chevron-?left/i };
 
   function isArrow(el, dir) {
-    const lbl = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-testid') || '';
+    // Une flèche de rangée est un petit bouton : jamais un lien vers un titre,
+    // jamais une vignette (Disney+ met « en voir plus » dans la description des vignettes).
+    if (el.matches('a[href]') || el.querySelector('img, picture')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width > 160 || r.width < 8) return false;
+    const lbl = (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-testid') || '').trim();
     const cls = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
+    if (lbl.length > 40) return false;
     return (dir === 'right' ? NEXT_RE : PREV_RE).test(lbl) || ARROW_CLASS[dir].test(cls);
   }
 
@@ -447,9 +507,11 @@
 
   function back() {
     if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
-    const modal = openModal();
     current = null;
     ring.style.display = 'none';
+    // Dans le lecteur, Retour quitte la lecture (même si le lecteur se déclare « dialog »)
+    if (playerMode(getVideo())) return history.back();
+    const modal = openModal();
     if (modal) {
       const close = modal.querySelector('[data-uia="previewModal-closebtn"], [aria-label*="fermer" i], [aria-label*="close" i]');
       if (close) return activate(close);
@@ -477,30 +539,59 @@
       location.href = SEARCH_URLS[SITE](q);
       return;
     }
-    // Disney+ : on ouvre la page de recherche puis on remplit le champ
-    if (SITE === 'disney' && !location.pathname.includes('/search')) {
+    // Disney+ : pas d'adresse de recherche fiable → on clique le lien « Recherche » du menu
+    if (SITE === 'disney' && !searchInput()) {
+      const link = findSearchLink();
+      if (link) {
+        activate(link);
+        return fillSearch(q);
+      }
+      // Pas de menu (ex. dans le lecteur) : on repasse par l'accueil, qui reprendra la recherche
+      const locale = (location.pathname.match(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/i) || [''])[0];
       sessionStorage.setItem('stream-remote-q', q);
-      location.href = 'https://www.disneyplus.com/search';
+      location.href = `${location.origin}${locale}/home`;
       return;
     }
     fillSearch(q);
   }
 
+  const SEARCH_INPUT = 'input[type="search"], input[name*="search" i], input[id*="search" i], input[placeholder]';
+  const searchInput = () => {
+    const all = deepQueryAll(SEARCH_INPUT).filter(isVisible);
+    return all.find((i) => i.type === 'search' || /search|recherch/i.test(`${i.placeholder} ${i.name} ${i.id} ${i.getAttribute('aria-label')}`)) || all[0];
+  };
+
+  function findSearchLink() {
+    return deepQueryAll('a[href], button, [role="link"], [role="button"]').find((el) =>
+      /\/(search|explore)(\/|\?|$)/.test(el.getAttribute('href') || '') ||
+      /^(recherche|rechercher|search)\b/i.test(label(el)));
+  }
+
   function fillSearch(q, tries = 20) {
-    const input = deepQueryAll('input[type="search"], input[name*="search" i], input[id*="search" i], input[placeholder]').find(isVisible);
+    const input = searchInput();
     if (!input) {
       if (tries > 0) setTimeout(() => fillSearch(q, tries - 1), 300);
       return;
     }
     input.focus();
-    setNativeValue(input, q);
+    input.select();
+    // Saisie « comme au clavier » : les champs React (Disney+) ignorent une simple valeur posée
+    const typed = document.execCommand && document.execCommand('insertText', false, q);
+    if (!typed || input.value !== q) setNativeValue(input, q);
+    // Valider (certains sites ne cherchent qu'à l'appui sur Entrée)
+    setTimeout(() => pressKey(input, 'Enter'), 300);
   }
 
   if (IS_TOP && SITE === 'disney') {
     const pending = sessionStorage.getItem('stream-remote-q');
     if (pending) {
-      sessionStorage.removeItem('stream-remote-q');
-      fillSearch(pending);
+      sessionStorage.removeItem('stream-remote-q'); // une seule tentative : pas de boucle
+      // On laisse l'accueil se charger, puis on clique « Recherche » et on remplit
+      setTimeout(() => {
+        const link = findSearchLink();
+        if (link) activate(link);
+        fillSearch(pending);
+      }, 2500);
     }
   }
 
@@ -539,6 +630,13 @@
       modal: (() => { const m = openModal(); return m ? `${m.tagName}.${String(m.className).slice(0, 60)} role=${m.getAttribute("role")}` : null; })(),
       ring: ring.style.display,
       viewport: `${innerWidth}x${innerHeight}`,
+      inputs: deepQueryAll('input, textarea').map((i) =>
+        `${i.type}|${i.placeholder || i.getAttribute('aria-label') || i.name || i.id}|val=${i.value.slice(0, 20)}|vis=${isVisible(i)}`).slice(0, 10),
+      buttons: deepQueryAll('button, [role="button"], [role="slider"]')
+        .map((b) => `${b.getAttribute('role') || b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') || b.innerText || '').trim().slice(0, 40)}` +
+          (b.getAttribute('aria-valuemax') ? ` [${b.getAttribute('aria-valuenow')}/${b.getAttribute('aria-valuemax')}]` : ''))
+        .filter((x) => !/:$/.test(x))
+        .slice(0, 60),
     });
   }
 
@@ -585,6 +683,15 @@
   });
 
   // ================= Remontée d'état vers le téléphone =================
+  // Vidéo en flux (Disney+…) : duration = Infinity, on lit la barre de progression du lecteur
+  function videoDuration(v) {
+    if (!v) return 0;
+    const sl = SITE === 'disney' && playerSlider();
+    if (sl) return Number(sl.getAttribute('aria-valuemax'));
+    if (isFinite(v.duration) && v.duration > 0) return v.duration;
+    return 0;
+  }
+
   function title() {
     // Lecteur Prime : « Série · S3, ép. 1 Titre de l'épisode »
     if (SITE === 'prime') {
@@ -615,7 +722,11 @@
     if (!el || !el.isConnected) return '';
     const txt = el.getAttribute('aria-label') || el.querySelector('[aria-label]')?.getAttribute('aria-label')
       || el.querySelector('img[alt]')?.alt || el.innerText || el.title || '';
-    return txt.trim().replace(/\s+/g, ' ').slice(0, 80);
+    return txt.trim().replace(/\s+/g, ' ')
+      // Disney+ & co : « Titre Classé 12+ Sortie : 2019… Sélectionnez… » → « Titre »
+      // (pas de \b : en JS il ne reconnaît pas la fin d'un mot qui finit par « é »)
+      .replace(/\s+(Classé|Rated|Sortie\s?:|Sélectionnez cette option|Select (this|to)|Ce badge indique|This badge)(?=[\s.:,]|$).*$/i, '')
+      .slice(0, 80);
   }
 
   const statusTimer = setInterval(() => {
@@ -633,8 +744,15 @@
       hasVideo: !!v,
       title: v ? title() : '',
       paused: v ? v.paused : true,
-      currentTime: v ? v.currentTime : 0,
-      duration: v && isFinite(v.duration) ? v.duration : 0,
+      currentTime: (() => {
+        const sl = SITE === 'disney' && playerSlider();
+        if (sl) return Number(sl.getAttribute('aria-valuenow'));
+        if (!v) return 0;
+        // Disney+ : la vidéo démarre vers 20 s, on affiche la position depuis le vrai début
+        const r = SITE === 'disney' && seekableRange(v);
+        return r ? Math.max(0, v.currentTime - r.start) : v.currentTime;
+      })(),
+      duration: videoDuration(v),
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,
     }).catch(() => {});
