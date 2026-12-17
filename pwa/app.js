@@ -112,6 +112,8 @@
       let msg;
       try { msg = JSON.parse(e.data); } catch { return; }
       if (msg.type === 'host') {
+        // Chrome vient de se connecter : on récupère les réglages Smart Skip
+        if (msg.connected && !hostConnected) ws.send(JSON.stringify({ type: 'cmd', cmd: 'getSkipPrefs' }));
         hostConnected = msg.connected;
         if (msg.name) setDeviceName(msg.name);
         setDevice(msg.connected ? 'on' : 'warn', msg.connected ? 'Connecté' : 'Chrome non connecté');
@@ -120,6 +122,12 @@
         render(msg);
       } else if (msg.type === 'results') {
         renderResults(msg);
+      } else if (msg.type === 'skipPrefs') {
+        skip = { prefs: msg.prefs, support: msg.support };
+        localStorage.setItem('skipPrefs', JSON.stringify(skip));
+        renderSkip();
+      } else if (msg.type === 'skipEvent') {
+        skipToast(msg);
       } else if (msg.type === 'error') {
         toast(msg.message);
       }
@@ -184,9 +192,15 @@
   });
 
   // ---------- Onglets ----------
+  // Pages rattachées à un onglet (l'onglet reste allumé dans la barre)
+  const PARENT_TAB = { smartskip: 'settings' };
+
   function showTab(name) {
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name));
-    $$('.tabbar-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    const tab = PARENT_TAB[name] || name;
+    $$('.tabbar-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    // Différé : au démarrage, showTab() est appelée avant la déclaration des variables Smart Skip
+    if (name === 'smartskip') queueMicrotask(openSmartSkip);
     localStorage.setItem('tab', name);
     scrollTo(0, 0);
   }
@@ -463,6 +477,107 @@
       paintVolume();
     }
     $('#vol-icon use').setAttribute('href', s.muted || s.volume === 0 ? '#i-mute' : '#i-vol-low');
+  }
+
+  // ---------- Smart Skip ----------
+  // Les réglages font foi dans l'extension (chrome.storage) ; le téléphone en garde une
+  // copie pour s'afficher tout de suite, et envoie l'objet complet à chaque bascule.
+  const SKIP_ITEMS = [
+    { key: 'intro', icon: 'i-next', title: 'Passer les introductions', sub: 'Ignorer automatiquement les génériques de début', done: 'Intro passée' },
+    { key: 'recap', icon: 'i-rewind', title: 'Passer les récapitulatifs', sub: 'Ignorer les résumés des épisodes précédents', done: 'Récap passé' },
+    { key: 'credits', icon: 'i-film', title: 'Passer les génériques de fin', sub: 'Ignorer les crédits lorsque possible', done: 'Générique passé' },
+    { key: 'next', icon: 'i-play', title: 'Épisode suivant', sub: 'Enchaîner automatiquement les épisodes', done: 'Épisode suivant' },
+    { key: 'continue', icon: 'i-loop', title: 'Lecture continue', sub: 'Confirmer la poursuite du visionnage', done: 'Lecture poursuivie' },
+    { key: 'previews', icon: 'i-ff', title: 'Passer les aperçus', sub: 'Ignorer les extraits du prochain épisode', done: 'Aperçu passé' },
+  ];
+  const SKIP_DEFAULT = {
+    prefs: { enabled: true, general: { intro: true, recap: true, credits: false, next: false, continue: false, previews: false }, platforms: {} },
+    support: null, // inconnu tant que Chrome n'a pas répondu
+  };
+  let skip = SKIP_DEFAULT;
+  try {
+    skip = JSON.parse(localStorage.getItem('skipPrefs')) || SKIP_DEFAULT;
+  } catch {}
+  let skipPlatform = 'all';
+
+  const platformName = (id) => (SERVICES[id] ? SERVICES[id].name : id);
+  // Prise en charge : une plateforme précise, ou au moins une plateforme en mode « Toutes »
+  function skipSupported(key, platform) {
+    if (!skip.support) return key !== 'previews';
+    if (platform === 'all') return Object.values(skip.support).some((list) => list.includes(key));
+    return (skip.support[platform] || []).includes(key);
+  }
+
+  function openSmartSkip() {
+    // Présélection du service en cours s'il a des automatisations
+    const cur = last.site || pendingService;
+    skipPlatform = $(`#skip-platform option[value="${cur}"]`) ? cur : 'all';
+    $('#skip-platform').value = skipPlatform;
+    renderSkip();
+  }
+
+  function renderSkip() {
+    const { prefs } = skip;
+    const over = skipPlatform === 'all' ? {} : prefs.platforms[skipPlatform] || {};
+    const activeCount = SKIP_ITEMS.filter((it) => prefs.general[it.key] && skipSupported(it.key, 'all')).length;
+
+    $('#skip-summary').textContent = prefs.enabled ? `Activé · ${activeCount} automatisation${activeCount > 1 ? 's' : ''}` : 'Désactivé';
+    $('#skip-enabled').checked = prefs.enabled;
+    $('#skip-hero-state').textContent = prefs.enabled ? 'Automatisations actives' : 'Automatisations désactivées';
+    $('#skip-list').classList.toggle('disabled', !prefs.enabled);
+    $('#skip-reset').hidden = !Object.keys(over).length;
+
+    $('#skip-list').replaceChildren(...SKIP_ITEMS.map((it) => {
+      const supported = skipSupported(it.key, skipPlatform);
+      const value = it.key in over ? over[it.key] : prefs.general[it.key];
+      const row = document.createElement('label');
+      row.className = 'list-row' + (supported ? '' : ' off');
+      row.innerHTML = `<span class="row-ic"><svg class="ic"><use href="#${it.icon}"/></svg></span>
+        <span class="row-main"><strong></strong><span class="muted"></span></span>
+        <span class="switch"><input type="checkbox" /><span></span></span>`;
+      row.querySelector('strong').textContent = it.title;
+      if (it.key in over) row.querySelector('strong').insertAdjacentHTML('beforeend', '<span class="tag-custom">Personnalisé</span>');
+      row.querySelector('.muted').textContent = supported ? it.sub
+        : skipPlatform === 'all' ? 'Pas encore disponible' : `Non disponible sur ${platformName(skipPlatform)}`;
+      const input = row.querySelector('input');
+      input.checked = supported && value;
+      input.disabled = !supported || !prefs.enabled;
+      input.setAttribute('aria-label', it.title);
+      input.addEventListener('change', () => updateSkip((p) => {
+        if (skipPlatform === 'all') p.general[it.key] = input.checked;
+        else p.platforms[skipPlatform] = { ...p.platforms[skipPlatform], [it.key]: input.checked };
+      }));
+      return row;
+    }));
+  }
+
+  // Modification : affichage immédiat, puis envoi à l'extension (qui rediffuse à tous)
+  function updateSkip(change) {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !hostConnected) {
+      toast('Chrome n’est pas connecté : réglage non enregistré');
+      return renderSkip(); // on remet l'affichage dans l'état réel
+    }
+    const prefs = JSON.parse(JSON.stringify(skip.prefs));
+    change(prefs);
+    skip = { ...skip, prefs };
+    localStorage.setItem('skipPrefs', JSON.stringify(skip));
+    renderSkip();
+    send('setSkipPrefs', { prefs });
+  }
+
+  $('#skip-enabled').addEventListener('change', (e) => updateSkip((p) => (p.enabled = e.target.checked)));
+  $('#skip-platform').addEventListener('change', (e) => {
+    skipPlatform = e.target.value;
+    renderSkip();
+  });
+  $('#skip-reset').addEventListener('click', () => updateSkip((p) => delete p.platforms[skipPlatform]));
+  renderSkip();
+
+  // Compte rendu d'une action : succès automatique, ou bouton manuel introuvable
+  function skipToast({ action, source, ok }) {
+    const it = SKIP_ITEMS.find((x) => x.key === action);
+    if (source === 'auto' && ok && it) toast(`${it.done} automatiquement`);
+    else if (source === 'manual' && !ok) toast('Aucun bouton à l’écran');
   }
 
   let toastTimer;

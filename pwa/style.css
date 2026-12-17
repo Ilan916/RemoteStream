@@ -340,3 +340,59 @@ button.list-row:active { background: var(--surface-2); transform: none; }
   .now-card { aspect-ratio: 2 / 1; }
   .play-hero { width: 96px; height: 96px; }
 }
+
+/* ============ Smart Skip ============ */
+.ic.bolt { color: #4da3ff; }
+.page-head { display: flex; align-items: center; gap: 10px; margin: 8px 0 22px; }
+.page-head h1 { flex: 1; margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.page-head .ic.bolt { width: 28px; height: 28px; }
+.page-back { width: 40px; height: 40px; display: grid; place-items: center; margin-left: -8px; border-radius: 50%; }
+.page-back .ic { width: 26px; height: 26px; }
+
+.skip-hero {
+  display: flex; align-items: center; gap: 16px; padding: 18px;
+  background: var(--surface); border-radius: var(--radius); cursor: pointer;
+}
+.skip-hero .row-main strong { font-size: 19px; }
+.skip-hero .row-main .muted { font-size: 15px; }
+.row-ic.big { width: 56px; height: 56px; border-radius: 16px; }
+.row-ic.big .ic { width: 28px; height: 28px; }
+
+.caps-label { font-size: 14px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #c9c9d4; margin: 26px 4px 12px; }
+
+.pill-select { position: relative; }
+.pill-select select {
+  width: 100%; -webkit-appearance: none; appearance: none; cursor: pointer;
+  font: inherit; font-size: 17px; color: var(--text);
+  background: transparent; border: 1.5px solid var(--surface-3); border-radius: 999px; padding: 15px 48px 15px 20px;
+}
+.pill-select select:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+.pill-select .ic { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #c9c9d4; }
+
+.skip-list { margin-top: 16px; }
+.skip-list .list-row { align-items: flex-start; padding: 16px; cursor: pointer; }
+.skip-list .row-ic { background: none; width: 28px; height: 28px; margin-top: 2px; color: #c9c9d4; }
+.skip-list .row-main strong { font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skip-list .row-main .muted { font-size: 15px; line-height: 1.35; }
+.skip-list .list-row.off { cursor: default; }
+.skip-list .list-row.off .row-ic, .skip-list .list-row.off .row-main { opacity: .45; }
+.skip-list.disabled .list-row { opacity: .45; }
+.tag-custom { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: #4da3ff; background: rgba(77, 163, 255, .14); padding: 2px 8px; border-radius: 999px; }
+
+.reset-link { display: block; margin: 12px auto 0; padding: 8px 12px; color: #4da3ff; font-size: 15px; font-weight: 500; }
+.skip-foot { display: flex; gap: 10px; align-items: flex-start; color: #c9c9d4; font-size: 15px; line-height: 1.45; margin: 18px 4px 0; }
+.skip-foot .ic { width: 20px; height: 20px; margin-top: 1px; color: var(--muted); }
+
+/* Interrupteur (vraie case à cocher, piste façon iOS) */
+.switch { position: relative; flex: none; width: 58px; height: 34px; margin-top: 2px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch input:disabled { cursor: not-allowed; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-3); transition: background-color .2s ease; }
+.switch span::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); transition: transform .2s ease;
+}
+.switch input:checked + span { background: #4da3ff; }
+.switch input:checked + span::after { transform: translateX(24px); }
+.switch input:disabled + span { opacity: .4; }
+.switch input:focus-visible + span { outline: 2px solid #4da3ff; outline-offset: 2px; }
