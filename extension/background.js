@@ -16,7 +16,9 @@ let keepAlive = null;
 const RETRY_MIN = 3000;
 const RETRY_MAX = 30000;
 let retryDelay = RETRY_MIN;
-let lastStatusTabId = null;
+// Onglet piloté : le seul dont l'état est envoyé au téléphone (sinon plusieurs onglets
+// de streaming ouverts faisaient alterner l'affichage chaque seconde)
+let targetTabId = null;
 const lastVideoAt = {};
 
 // ---------- Connexion WebSocket ----------
@@ -97,11 +99,17 @@ async function findTargetTab() {
   );
 }
 
+async function refreshTarget() {
+  const tab = await findTargetTab();
+  targetTabId = tab ? tab.id : null;
+  return tab;
+}
+
 // ---------- Commandes ----------
 async function handleCommand(msg) {
   if (msg.cmd === 'open') return openService(msg.service);
 
-  const tab = await findTargetTab();
+  const tab = await refreshTarget();
   if (!tab) {
     send({ type: 'error', message: 'Aucun onglet de streaming ouvert' });
     return;
@@ -146,10 +154,12 @@ async function openService(service) {
   if (!url) return;
   const tab = await findTargetTab();
   if (tab) {
+    targetTabId = tab.id;
     await chrome.tabs.update(tab.id, { url, active: true });
     await chrome.windows.update(tab.windowId, { focused: true });
   } else {
     const t = await chrome.tabs.create({ url, active: true });
+    targetTabId = t.id;
     await chrome.windows.update(t.windowId, { focused: true });
   }
 }
@@ -172,13 +182,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results') {
     send(msg);
   } else if (msg.type === 'status' && sender.tab) {
-    // Priorité à l'onglet actif ; sinon on garde le dernier onglet qui joue une vidéo
-    if (!sender.tab.active && !(msg.hasVideo && !msg.paused) && sender.tab.id !== lastStatusTabId) return;
-    // Crunchyroll : la vidéo peut être dans une iframe, on ignore la page parente sans vidéo
+    if (targetTabId === null) refreshTarget();
+    if (sender.tab.id !== targetTabId) return;
+    // Lecteur dans une iframe : on ignore la page parente sans vidéo du même onglet
     if (msg.hasVideo) lastVideoAt[sender.tab.id] = Date.now();
     else if (Date.now() - (lastVideoAt[sender.tab.id] || 0) < 3000) return;
-    lastStatusTabId = sender.tab.id;
-    send({ ...msg, tabId: sender.tab.id });
+    send(msg);
   } else if (msg.type === 'getState') {
     connect();
     sendResponse(state);
@@ -188,6 +197,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       else connect();
     });
   }
+});
+
+// L'onglet cible suit l'onglet que l'utilisateur affiche ; on oublie les onglets fermés
+chrome.tabs.onActivated.addListener(() => refreshTarget());
+chrome.tabs.onRemoved.addListener((tabId) => {
+  delete lastVideoAt[tabId];
+  if (tabId === targetTabId) refreshTarget();
 });
 
 // ---------- Démarrage / reconnexion ----------

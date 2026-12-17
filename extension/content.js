@@ -523,12 +523,8 @@
     el.click();
   }
 
+  // OK hors lecteur (dans le lecteur, le récepteur fait lecture/pause via playerMode())
   function ok() {
-    // Pendant la lecture sans sélection : OK = lecture/pause
-    const v = getVideo();
-    if ((!current || ring.style.display === 'none') && v && area(v) > innerWidth * innerHeight * 0.5) {
-      return playPause(v);
-    }
     if (!current || !current.isConnected) return move('down');
     if (/^(INPUT|TEXTAREA)$/.test(current.tagName)) return current.focus();
     const el = clickTarget(current);
@@ -613,33 +609,32 @@
   }
 
   function search(q) {
-    // Les résultats seront relevés et envoyés au téléphone, même après rechargement de la page
-    sessionStorage.setItem('stream-remote-results', q);
+    // Mémorisé pour relever les résultats même si la page se recharge (Netflix, Prime, YouTube…)
+    sessionStorage.setItem('stream-remote-results', JSON.stringify({ q, at: Date.now() }));
     if (SERVICE.search) {
       location.href = SERVICE.search + encodeURIComponent(q);
       return;
     }
-    // Sites sans adresse de recherche : champ déjà visible, sinon lien « Recherche » du menu
-    if (SITE !== 'disney' && !searchInput()) {
-      const link = findSearchLink();
-      if (link) activate(link);
-      else chrome.runtime.sendMessage({ type: 'error', message: 'Recherche introuvable sur ce site : utilise les flèches' });
-    }
-    // Disney+ : pas d'adresse de recherche fiable → on clique le lien « Recherche » du menu
-    if (SITE === 'disney' && !searchInput()) {
+    const before = cardSignature();
+    // Champ de recherche déjà visible, sinon lien « Recherche » du menu
+    if (!searchInput()) {
       const link = findSearchLink();
       if (link) {
         activate(link);
-        return fillSearch(q);
+      } else if (SITE === 'disney') {
+        // Disney+ dans le lecteur (pas de menu) : on repasse par l'accueil, qui reprendra la recherche
+        const locale = (location.pathname.match(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/i) || [''])[0];
+        sessionStorage.setItem('stream-remote-q', q);
+        location.href = `${location.origin}${locale}/home`;
+        return;
+      } else {
+        sessionStorage.removeItem('stream-remote-results');
+        chrome.runtime.sendMessage({ type: 'error', message: 'Recherche introuvable sur ce site : utilise les flèches' });
+        return;
       }
-      // Pas de menu (ex. dans le lecteur) : on repasse par l'accueil, qui reprendra la recherche
-      const locale = (location.pathname.match(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/i) || [''])[0];
-      sessionStorage.setItem('stream-remote-q', q);
-      location.href = `${location.origin}${locale}/home`;
-      return;
     }
     fillSearch(q);
-    collectResults(q);
+    collectResults(q, before);
   }
 
   // ---------- Résultats de recherche envoyés au téléphone ----------
@@ -672,17 +667,24 @@
       .slice(0, 24);
   }
 
-  // Attend que les résultats se stabilisent, puis les envoie (titre + image)
-  function collectResults(q, tries = 14, lastCount = -1) {
+  // Empreinte des vignettes affichées : sert à savoir si la page a vraiment changé
+  const signature = (cards) => cards.map(label).join('|');
+  const cardSignature = () => signature(resultCards());
+
+  // Attend des vignettes différentes de celles d'avant la recherche (« before », null après
+  // un rechargement), stables sur deux relevés, puis les envoie au téléphone (titre + image)
+  function collectResults(q, before = null, tries = 14, lastSig = null) {
     const cards = resultCards();
-    const stable = cards.length > 0 && cards.length === lastCount;
-    if (!stable && tries > 0) return setTimeout(() => collectResults(q, tries - 1, cards.length), 700);
+    const sig = signature(cards);
+    const changed = before === null || sig !== before;
+    const stable = cards.length > 0 && changed && sig === lastSig;
+    if (!stable && tries > 0) return setTimeout(() => collectResults(q, before, tries - 1, sig), 700);
     sessionStorage.removeItem('stream-remote-results');
-    resultEls = cards;
+    resultEls = changed ? cards : [];
     chrome.runtime.sendMessage({
       type: 'results',
       q,
-      items: cards.map((el, i) => ({ i, label: label(el) || 'Sans titre', img: imageOf(el) })),
+      items: resultEls.map((el, i) => ({ i, label: label(el) || 'Sans titre', img: imageOf(el) })),
     }).catch(() => {});
   }
 
@@ -697,11 +699,6 @@
     focusAfterOpen(before);
   }
 
-  // Recherche lancée avant un rechargement de page (Netflix, Prime, YouTube…) : on reprend ici
-  if (IS_TOP) {
-    const pendingQ = sessionStorage.getItem('stream-remote-results');
-    if (pendingQ) setTimeout(() => collectResults(pendingQ), 1500);
-  }
 
   const SEARCH_INPUT = 'input[type="search"], input[name*="search" i], input[id*="search" i], input[placeholder]';
   const searchInput = () => {
@@ -730,16 +727,26 @@
     setTimeout(() => pressKey(input, 'Enter'), 300);
   }
 
-  if (IS_TOP && SITE === 'disney') {
-    const pending = sessionStorage.getItem('stream-remote-q');
-    if (pending) {
+  // Recherche lancée avant un rechargement de page : on la reprend ici (20 s maximum,
+  // pour ne pas relever les vignettes d'une page visitée bien plus tard)
+  if (IS_TOP) {
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem('stream-remote-results')); } catch {}
+    const disneyQ = SITE === 'disney' && sessionStorage.getItem('stream-remote-q');
+    if (disneyQ) {
+      // Disney+ revenu à l'accueil : clic sur « Recherche », saisie, puis relevé des résultats
       sessionStorage.removeItem('stream-remote-q'); // une seule tentative : pas de boucle
-      // On laisse l'accueil se charger, puis on clique « Recherche » et on remplit
       setTimeout(() => {
+        const before = cardSignature();
         const link = findSearchLink();
         if (link) activate(link);
-        fillSearch(pending);
+        fillSearch(disneyQ);
+        collectResults(disneyQ, before);
       }, 2500);
+    } else if (pending && Date.now() - pending.at < 20000) {
+      setTimeout(() => collectResults(pending.q), 1500);
+    } else if (pending) {
+      sessionStorage.removeItem('stream-remote-results');
     }
   }
 

@@ -99,11 +99,16 @@
 
   let ws;
   let retry = 0;
+  let retryTimer = null;
   let hostConnected = false;
   let last = {}; // dernier état reçu de l'extension
 
   // ---------- Connexion ----------
   function connect() {
+    // Une seule connexion à la fois : le retour dans l'appli et le délai de reconnexion
+    // pouvaient chacun en ouvrir une (rendus en double, connexions qui s'accumulent)
+    clearTimeout(retryTimer);
+    if (ws && ws.readyState <= WebSocket.OPEN) return;
     const pin = localStorage.getItem('pin');
     if (!pin) return showPin();
     showApp();
@@ -143,7 +148,7 @@
       }
       hostConnected = false;
       setDevice('off', 'Hors ligne');
-      setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
+      retryTimer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
     };
   }
 
@@ -181,9 +186,11 @@
 
   $('#change-pin').addEventListener('click', () => {
     localStorage.removeItem('pin');
+    clearTimeout(retryTimer);
     if (ws) {
       ws.onclose = null;
       ws.close();
+      ws = null;
     }
     showPin();
   });
@@ -291,7 +298,14 @@
   }
 
   const recentKey = () => `recent:${searchService}`;
-  const getRecent = () => JSON.parse(localStorage.getItem(recentKey()) || '[]');
+  const getRecent = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(recentKey()) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return []; // valeur abîmée : on repart d'une liste vide plutôt que de planter
+    }
+  };
 
   function renderRecent() {
     const list = getRecent();
@@ -509,7 +523,7 @@
 
   // Reconnexion rapide au retour dans l'app
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (!ws || ws.readyState > 1)) connect();
+    if (document.visibilityState === 'visible') connect(); // sans effet si déjà connecté
   });
 
   connect();
