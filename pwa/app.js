@@ -467,6 +467,14 @@
     $('#t-cur').textContent = s.hasVideo ? fmt(s.currentTime) : '0:00';
     $('#t-dur').textContent = known ? fmt(s.duration) : '';
 
+    // Tuile « Passer » : active seulement s'il y a une intro ou un récap à passer
+    const canSkip = s.inPlayer && s.can && s.can.skip;
+    $('#tile-skip').disabled = !canSkip;
+    $('#tile-skip-label').innerHTML = canSkip === 'recap' ? 'Passer<br>le récap' : 'Passer<br>l’intro';
+    // Mention AUTO : Smart Skip s'en occupe sur ce service
+    $('#tile-skip .tile-auto').hidden = !skipEffective(s.site, canSkip || 'intro');
+    $('#tile-next .tile-auto').hidden = !(skipEffective(s.site, 'next') || skipEffective(s.site, 'credits'));
+
     // Lecture / pause
     const icon = s.hasVideo && !s.paused ? '#i-pause' : '#i-play';
     $$('.play-ic use').forEach((u) => u.setAttribute('href', icon));
@@ -506,6 +514,14 @@
     if (!skip.support) return key !== 'previews';
     if (platform === 'all') return Object.values(skip.support).some((list) => list.includes(key));
     return (skip.support[platform] || []).includes(key);
+  }
+
+  // Même règle que skipEnabled() de l'extension : activé, pris en charge, surcharge sinon général
+  function skipEffective(site, key) {
+    const { prefs, support } = skip;
+    if (!prefs.enabled || !support || !(support[site] || []).includes(key)) return false;
+    const over = prefs.platforms[site] || {};
+    return key in over ? over[key] : !!prefs.general[key];
   }
 
   function openSmartSkip() {
@@ -577,7 +593,7 @@
   function skipToast({ action, source, ok }) {
     const it = SKIP_ITEMS.find((x) => x.key === action);
     if (source === 'auto' && ok && it) toast(`${it.done} automatiquement`);
-    else if (source === 'manual' && !ok) toast('Aucun bouton à l’écran');
+    else if (source === 'manual' && !ok) toast(action === 'next' ? 'Aucun épisode suivant trouvé' : 'Aucun bouton à l’écran');
   }
 
   let toastTimer;

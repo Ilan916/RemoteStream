@@ -143,8 +143,6 @@ async function handleCommand(msg) {
     return;
   }
 
-  if (msg.cmd === 'fullscreen') return toggleFullscreen(tab);
-
   // S'assurer que l'onglet est au premier plan (lecture, focus clavier…)
   if (!tab.active) await chrome.tabs.update(tab.id, { active: true });
 
@@ -192,14 +190,14 @@ async function openService(service) {
   }
 }
 
-// Le plein écran HTML5 exige un geste utilisateur : on passe donc la fenêtre
-// Chrome en plein écran (le lecteur occupe déjà toute la page).
-async function toggleFullscreen(tab) {
-  const win = await chrome.windows.get(tab.windowId);
-  if (win.state === 'fullscreen') {
+// Fenêtre en plein écran (demandé par la page, qui agrandit son lecteur) ou remise dans
+// son état d'avant. Le plein écran HTML5 exige un vrai geste de l'utilisateur.
+async function setWindowFullscreen(windowId, on) {
+  const win = await chrome.windows.get(windowId);
+  if (!on && win.state === 'fullscreen') {
     const { prevState } = await chrome.storage.session.get('prevState');
     await chrome.windows.update(win.id, { state: prevState || 'normal' });
-  } else {
+  } else if (on && win.state !== 'fullscreen') {
     await chrome.storage.session.set({ prevState: win.state === 'minimized' ? 'normal' : win.state });
     await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
   }
@@ -216,6 +214,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.hasVideo) lastVideoAt[sender.tab.id] = Date.now();
     else if (Date.now() - (lastVideoAt[sender.tab.id] || 0) < 3000) return;
     send(msg);
+  } else if (msg.type === 'windowFullscreen' && sender.tab) {
+    setWindowFullscreen(sender.tab.windowId, !!msg.on).catch(() => {});
   } else if (msg.type === 'getRemotes') {
     sendResponse(state.remotes);
   } else if (msg.type === 'getState') {

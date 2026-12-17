@@ -598,6 +598,7 @@
   }
 
   function back() {
+    if (fsPlayer) return setVideoFullscreen(false);
     if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
     current = null;
     ring.style.display = 'none';
@@ -821,6 +822,66 @@
     });
   }
 
+  // ================= Plein écran de la vidéo =================
+  // Chrome refuse requestFullscreen() sans vrai geste de l'utilisateur : on agrandit le
+  // lecteur sur toute la page (commandes du site comprises) et on passe la fenêtre en plein écran.
+  let fsPlayer = null;
+  let fsWatch = null;
+
+  // Plus haut ancêtre de la vidéo qui a encore sa taille (à 15 % près) : le lecteur et ses commandes
+  function playerContainer(v) {
+    const vr = v.getBoundingClientRect();
+    let best = v;
+    for (let p = v.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const r = p.getBoundingClientRect();
+      if (r.width > vr.width * 1.15 + 2 || r.height > vr.height * 1.15 + 2) break;
+      best = p;
+    }
+    return best;
+  }
+
+  function setVideoFullscreen(on) {
+    if (on) {
+      const v = getVideo();
+      if (!playerMode(v)) return chrome.runtime.sendMessage({ type: 'error', message: 'Lance une vidéo d’abord' }).catch(() => {});
+      if (!document.getElementById('stream-remote-fs')) {
+        const style = document.createElement('style');
+        style.id = 'stream-remote-fs';
+        style.textContent = `[data-sr-fullscreen]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483646!important;background:#000!important}
+          html[data-sr-fs],html[data-sr-fs] body{overflow:hidden!important}`;
+        document.documentElement.appendChild(style);
+      }
+      fsPlayer = playerContainer(v);
+      fsPlayer.setAttribute('data-sr-fullscreen', '');
+      document.documentElement.setAttribute('data-sr-fs', '');
+      // Sortie automatique quand le lecteur se ferme
+      clearInterval(fsWatch);
+      fsWatch = setInterval(() => {
+        if (!chrome.runtime?.id) return clearInterval(fsWatch);
+        if (!fsPlayer || !fsPlayer.isConnected || !playerMode(getVideo())) setVideoFullscreen(false);
+      }, 1000);
+    } else {
+      clearInterval(fsWatch);
+      fsPlayer?.removeAttribute('data-sr-fullscreen');
+      document.documentElement.removeAttribute('data-sr-fs');
+      fsPlayer = null;
+    }
+    chrome.runtime.sendMessage({ type: 'windowFullscreen', on }).catch(() => {});
+  }
+
+  // Fait apparaître les commandes du lecteur (Netflix, Prime, Disney+ masquent « Épisode
+  // suivant » tant que la souris ne bouge pas)
+  function revealControls(v) {
+    const box = v ? playerContainer(v) : document.body;
+    const r = (v || box).getBoundingClientRect();
+    const opts = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    for (const el of [v, box].filter(Boolean)) {
+      el.dispatchEvent(new PointerEvent('pointermove', opts));
+      el.dispatchEvent(new MouseEvent('mousemove', opts));
+      el.dispatchEvent(new MouseEvent('mouseover', opts));
+    }
+  }
+
   // ================= Smart Skip =================
   // Exécution d'une action (manuelle ou automatique) : clic sur le bouton de la plateforme,
   // puis vérification de l'effet réel ; une seule nouvelle tentative si rien ne s'est passé.
@@ -873,9 +934,23 @@
     return ok;
   }
 
+  // Ce que « Passer » ferait maintenant : intro, récap, ou rien (tuile grisée sur le téléphone)
+  function skipAvailable() {
+    if (actionButton('intro')) return 'intro';
+    if (actionButton('recap')) return 'recap';
+    if (actionButton('intro', true) || actionButton('recap', true) || SKIP_FALLBACK.some((sel) => deepQueryAll(sel).some(isVisible))) return 'intro';
+    return null;
+  }
+
   // Commandes manuelles « Passer » et « Épisode suivant » : adaptateur d'abord, puis secours
   async function manualAction(actions, fallbackSelectors, textRe) {
-    const action = actions.find((a) => actionButton(a, true));
+    let action = actions.find((a) => actionButton(a, true));
+    if (!action) {
+      // Bouton caché avec les commandes du lecteur : on les fait apparaître, puis on recherche
+      revealControls(getVideo());
+      await new Promise((r) => setTimeout(r, 400));
+      action = actions.find((a) => actionButton(a, true));
+    }
     if (action) return runAction(action, 'manual');
     const ok = clickFirst(fallbackSelectors, textRe);
     reportSkip(actions[0], 'manual', ok);
@@ -982,6 +1057,7 @@
         case 'seek': return void seek(v, msg.delta || 10);
         case 'volume': return void setVolume(v, msg.delta || 0.1);
         case 'mute': return void toggleMute(v);
+        case 'fullscreen': return void setVideoFullscreen(!fsPlayer);
       }
     } catch (err) {
       // Remonte l'erreur jusqu'au téléphone (et à send.js) au lieu d'échouer en silence
@@ -1073,6 +1149,7 @@
     // Onglet masqué sans lecture en cours : un relevé toutes les 5 s suffit
     if (document.hidden && !(v && !v.paused) && tick % 5) return;
     const modal = openModal();
+    const inPlayer = playerMode(v, modal);
     chrome.runtime.sendMessage({
       type: 'status',
       site: SITE,
@@ -1081,7 +1158,8 @@
       title: v ? title() : '',
       paused: v ? v.paused : true,
       ...playback(v),
-      inPlayer: playerMode(v, modal),
+      inPlayer,
+      can: inPlayer ? { skip: skipAvailable() } : null,
       artwork: IS_TOP || v ? artwork() : '',
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,
