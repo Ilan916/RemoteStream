@@ -33,6 +33,7 @@
     <header class="status">
       <span id="dot" class="dot"></span>
       <span id="status-text">Connexion…</span>
+      <button id="help-btn" class="help-btn" aria-label="Aide et instructions">?</button>
     </header>
 
     <nav class="services">
@@ -79,6 +80,99 @@
       <button type="submit">🔍</button>
     </form>
   </main>
+
+  <!-- Aide -->
+  <section id="help" class="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-inner">
+      <header class="help-head">
+        <h2 id="help-title">Mode d'emploi</h2>
+        <button id="help-close" class="help-close" aria-label="Fermer">✕</button>
+      </header>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-tab="buttons" aria-selected="true">Les boutons</button>
+        <button role="tab" class="tab" data-tab="install" aria-selected="false">Installer l'app</button>
+      </nav>
+
+      <div class="tab-panel" data-panel="buttons">
+        <p class="lead">La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.</p>
+
+        <h3>En haut</h3>
+        <dl>
+          <dt><span class="dot on"></span> Point vert</dt><dd>Connecté à Chrome, tout est prêt.</dd>
+          <dt><span class="dot warn"></span> Point orange</dt><dd>Serveur trouvé, mais l'extension Chrome n'est pas connectée : ouvre Chrome sur l'ordinateur.</dd>
+          <dt><span class="dot"></span> Point gris</dt><dd>Serveur injoignable : vérifie que l'ordinateur est allumé, le serveur lancé, et que tu es sur le même Wi-Fi.</dd>
+          <dt><span class="k">Netflix · Prime · Disney+ · Crunchy</span></dt><dd>Ouvre ce service dans Chrome.</dd>
+          <dt><span class="k">Bandeau du titre</span></dt><dd>Ce qui est sélectionné ou en lecture, avec la progression.</dd>
+        </dl>
+
+        <h3>Le rond de navigation</h3>
+        <dl>
+          <dt><span class="k">▲ ▼ ◀ ▶</span></dt><dd><b>Dans le catalogue</b> : déplace le cadre rouge d'un titre à l'autre.<br><b>Pendant une vidéo</b> : ◀ ▶ reculent ou avancent de 10 s, ▲ ▼ montent ou baissent le volume.</dd>
+          <dt><span class="k">Glisser</span></dt><dd>Tu peux aussi glisser le doigt sur le rond dans la direction voulue.</dd>
+          <dt><span class="k">OK</span></dt><dd>Ouvre le titre ou le bouton sélectionné. Pendant une vidéo : pause / lecture.</dd>
+        </dl>
+
+        <h3>Les boutons</h3>
+        <dl>
+          <dt><span class="k">↩ Retour</span></dt><dd>Ferme la fiche ouverte, sinon revient à la page précédente.</dd>
+          <dt><span class="k">⏭ Passer</span></dt><dd>Passe l'intro, le récap ou lance l'épisode suivant quand le bouton est affiché à l'écran.</dd>
+          <dt><span class="k">⛶ Plein écran</span></dt><dd>Met la fenêtre Chrome en plein écran (appuie encore pour en sortir).</dd>
+          <dt><span class="k">⟲10 · 10⟳</span></dt><dd>Recule ou avance de 10 secondes.</dd>
+          <dt><span class="k">⏯</span></dt><dd>Pause / lecture.</dd>
+          <dt><span class="k">🔉 − · 🔊 +</span></dt><dd>Baisse ou monte le volume.</dd>
+          <dt><span class="k">🔇</span></dt><dd>Coupe ou remet le son.</dd>
+          <dt><span class="k">🔍 Rechercher</span></dt><dd>Cherche un titre sur le service ouvert.</dd>
+        </dl>
+      </div>
+
+      <div class="tab-panel" data-panel="install" hidden>
+        <p class="lead" id="install-lead">Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.</p>
+
+        <div class="os" data-os="ios-safari">
+          <h3>iPhone · Safari</h3>
+          <ol>
+            <li>Touche le bouton <b>Partager</b> <span class="k">⬆︎</span> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).</li>
+            <li>Fais défiler la liste vers le bas et choisis <b>Sur l'écran d'accueil</b>.</li>
+            <li>Touche <b>Ajouter</b>.</li>
+          </ol>
+          <p class="note">Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.</p>
+        </div>
+
+        <div class="os" data-os="ios-chrome">
+          <h3>iPhone · Chrome</h3>
+          <ol>
+            <li>Touche l'icône <b>Partager</b> <span class="k">⬆︎</span> dans la barre d'adresse.</li>
+            <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+          </ol>
+          <p class="note">Option absente ? Ouvre cette page dans Safari.</p>
+        </div>
+
+        <div class="os" data-os="android-chrome">
+          <h3>Android · Chrome</h3>
+          <ol>
+            <li>Touche <b>⋮</b> en haut à droite.</li>
+            <li>Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.</li>
+          </ol>
+        </div>
+
+        <div class="os" data-os="android-samsung">
+          <h3>Android · Samsung Internet</h3>
+          <ol>
+            <li>Touche <b>☰</b> en bas à droite.</li>
+            <li>Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.</li>
+          </ol>
+        </div>
+
+        <h3>Bon à savoir</h3>
+        <ul class="tips">
+          <li>Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).</li>
+          <li>Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.</li>
+          <li>Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <script src="app.js"></script>
 </body>

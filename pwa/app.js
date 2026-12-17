@@ -152,6 +152,61 @@
     toastTimer = setTimeout(() => (statusText.textContent = prev), 1800);
   }
 
+  // ---------- Aide ----------
+  const help = $('#help');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  function detectOS() {
+    const ua = navigator.userAgent;
+    if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? 'android-samsung' : 'android-chrome';
+    // iPadOS se présente comme un Mac : on le reconnaît à son écran tactile
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios) return /CriOS/.test(ua) ? 'ios-chrome' : 'ios-safari';
+    return null;
+  }
+
+  // Met les instructions du téléphone utilisé en premier, et signale si l'app est déjà installée
+  (() => {
+    const os = detectOS();
+    const mine = os && document.querySelector(`.os[data-os="${os}"]`);
+    if (mine) {
+      mine.classList.add('mine');
+      mine.parentElement.insertBefore(mine, $('#install-lead').nextSibling);
+    }
+    if (standalone) {
+      const ok = document.createElement('p');
+      ok.className = 'installed';
+      ok.textContent = '✅ C’est fait : la télécommande est déjà installée sur ton écran d’accueil.';
+      $('#install-lead').after(ok);
+    }
+  })();
+
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach((t) => {
+      const on = t.dataset.tab === name;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on);
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => (p.hidden = p.dataset.panel !== name));
+    help.querySelector('.help-inner').scrollTop = 0;
+  }
+  function openHelp(tab = 'buttons') {
+    showTab(tab);
+    help.hidden = false;
+  }
+  const closeHelp = () => (help.hidden = true);
+
+  $('#help-btn').addEventListener('click', () => openHelp());
+  $('#help-close').addEventListener('click', closeHelp);
+  help.addEventListener('click', (e) => e.target === help && closeHelp()); // clic sur le fond
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // Première visite dans le navigateur : on propose directement l'installation
+  if (!standalone && detectOS() && !localStorage.getItem('helpSeen')) {
+    localStorage.setItem('helpSeen', '1');
+    setTimeout(() => !remote.hidden && openHelp('install'), 600);
+  }
+
   // Service worker (uniquement en contexte sécurisé : https ou localhost)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

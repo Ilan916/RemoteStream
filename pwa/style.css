@@ -118,3 +118,47 @@ button:active { transform: scale(.94); background: var(--card-2); }
   flex: 1; min-width: 0; font: inherit; color: var(--text);
   background: var(--card); border: 0; border-radius: var(--radius); padding: 14px;
 }
+
+/* ---------- Aide ---------- */
+.status { position: relative; }
+.help-btn {
+  margin-left: auto; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  font-weight: 700; font-size: 16px; color: var(--text); background: var(--card-2);
+}
+
+.help {
+  position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .6);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.help[hidden] { display: none; }
+.help-inner {
+  width: 100%; max-width: 460px; max-height: 92%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--bg); border-radius: 22px 22px 0 0;
+  padding: 16px 18px calc(env(safe-area-inset-bottom) + 24px);
+  user-select: text; -webkit-user-select: text;
+  animation: slide-up .22s ease-out;
+}
+@keyframes slide-up { from { transform: translateY(40px); } }
+.help-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -16px; background: var(--bg); padding: 4px 0 8px; }
+.help-head h2 { margin: 0; font-size: 20px; }
+.help-close { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
+.tab { padding: 10px; font-size: 14px; border-radius: 10px; background: transparent; color: var(--muted); }
+.tab.active { background: var(--card-2); color: var(--text); font-weight: 600; }
+
+.help h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+.help .lead { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+.help dl { margin: 0; display: grid; gap: 2px; }
+.help dt { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.help dd { margin: 2px 0 0; color: #c9c9d6; font-size: 14px; line-height: 1.45; }
+.help .k { background: var(--card-2); border-radius: 6px; padding: 2px 7px; font-weight: 600; font-size: 13px; }
+.help ol, .help ul { margin: 0; padding-left: 20px; color: #c9c9d6; font-size: 14px; line-height: 1.55; }
+.help li { margin: 4px 0; }
+.help .note { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+
+.os { background: var(--card); border-radius: 14px; padding: 2px 14px 12px; margin-top: 12px; }
+.os h3 { color: var(--text); text-transform: none; letter-spacing: 0; font-size: 15px; }
+.os.mine { outline: 2px solid var(--accent); }
+.os.mine h3::after { content: ' — ton téléphone'; color: var(--accent); font-weight: 500; }
+.installed { background: #12301f; color: #8ee6b0; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
