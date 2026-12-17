@@ -90,6 +90,7 @@ chrome.storage.local.set({ debug: true })
 ```
 
 ## Limites connues
+- **Plein écran sur Mac** : Chrome garde sa barre d'onglets visible en plein écran par défaut. Pour n'afficher que la vidéo, dans Chrome : menu **Affichage** → décocher **« Toujours afficher la barre d'outils en mode plein écran »** (⌘⇧F).
 - Servie en HTTP sur le réseau local, la PWA s'installe sur l'écran d'accueil mais sans mode hors ligne (il demande HTTPS).
 - Les sites changent régulièrement leur HTML : les sélecteurs de `content.js` (boutons « Passer », titres) peuvent devoir être mis à jour.
 - Disney+ ne donne pas la durée totale de ses vidéos : seule la position s'affiche.
