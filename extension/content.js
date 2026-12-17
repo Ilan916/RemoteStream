@@ -562,6 +562,9 @@
   function rememberArtwork(el) {
     const img = el && imageOf(el);
     if (img) sessionStorage.setItem('stream-remote-art', img);
+    // Le nom aussi : dans le lecteur, Netflix ne l'affiche que lorsque ses commandes sont visibles
+    const name = el && label(el);
+    if (name) sessionStorage.setItem('stream-remote-title', name);
   }
 
   // Plus grande image visible d'une fiche (aperçu Netflix, bannière Prime…)
@@ -915,9 +918,12 @@
       const parts = el.children.length ? [...el.children].map((c) => c.innerText.trim()).filter(Boolean) : [el.innerText.trim()];
       return parts.join(' · ').replace(/\s+/g, ' ');
     }
-    return document.title
+    const fromTab = document.title
       .replace(/^\s*(Netflix|Prime Video|Amazon\.\w+|Disney\+|Crunchyroll)\s*:\s*/i, '')
       .replace(/\s*[|–-]\s*(Netflix|Prime Video|Disney\+|Crunchyroll).*$/i, '');
+    // Titre d'onglet générique (« Netflix ») : on reprend le nom du titre choisi
+    const generic = !fromTab.trim() || /^(netflix|prime video|disney\+|crunchyroll)$/i.test(fromTab.trim());
+    return generic ? sessionStorage.getItem('stream-remote-title') || fromTab : fromTab;
   }
 
   function label(el) {
