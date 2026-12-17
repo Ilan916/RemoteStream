@@ -6,7 +6,7 @@
   "description": "Relais WebSocket entre la PWA (téléphone) et l'extension Chrome, sert aussi la PWA.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "sync-catalog": "node sync-catalog.mjs"
   },
   "dependencies": {

@@ -9,6 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 
+// Recherche universelle (TMDB) : chargée à part, une erreur ici n'arrête pas le relais
+let catalog = null;
+let catalogHttp = null;
+Promise.all([import('./catalog/tmdb.js'), import('./catalog/http.js')])
+  .then(([tmdb, http]) => {
+    catalog = tmdb;
+    catalogHttp = http;
+  })
+  .catch((err) => console.error('Recherche universelle indisponible :', err.message));
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PWA_DIR = path.resolve(__dirname, '..', 'pwa');
 const PORT = Number(process.env.PORT) || 8787;
@@ -58,6 +68,8 @@ const server = http.createServer(async (req, res) => {
 
   // QR code de l'URL de la télécommande (PIN inclus) : réservé à cet ordinateur,
   // sinon n'importe qui sur le Wi-Fi pourrait lire le PIN.
+  if (url.pathname.startsWith('/api/catalog/')) return handleCatalog(req, res, url);
+
   if (url.pathname === '/qr.svg') {
     if (!LOOPBACK.has(req.socket.remoteAddress)) return res.writeHead(403).end('Forbidden');
     const target = lanUrls()[Number(url.searchParams.get('i')) || 0];
@@ -105,8 +117,8 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 // Seuls ces messages circulent : commandes du téléphone vers l'extension, états et
 // résultats de l'extension vers le téléphone. Le reste est ignoré.
 const REMOTE_CMDS = new Set(['nav', 'ok', 'back', 'open', 'search', 'pick', 'skip', 'next',
-  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs']);
-const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent']);
+  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch']);
+const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus']);
 
 // Essais de PIN : 5 erreurs, puis blocage de 30 s qui double à chaque nouvel échec
 const MAX_FAILS = 5;
@@ -210,6 +222,91 @@ setInterval(() => {
     ws.ping();
   }
 }, 15000);
+
+// ---------- API catalogue (recherche universelle) ----------
+// PIN obligatoire (en-tête X-Pin), même compteur d'échecs que la télécommande,
+// 30 requêtes par 10 s et par appareil ; statistiques réservées à l'ordinateur.
+const RATE_WINDOW = 10000;
+const RATE_MAX = 30;
+const rate = new Map(); // ip → { start, count }
+
+function tooManyRequests(ip) {
+  const now = Date.now();
+  const r = rate.get(ip);
+  if (!r || now - r.start > RATE_WINDOW) {
+    rate.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  return ++r.count > RATE_MAX;
+}
+
+const ERROR_STATUS = { no_key: 503, bad_key: 503, quota: 429, timeout: 504, provider_down: 502, not_found: 404, rate_limited: 429 };
+const REGION = /^[A-Z]{2}$/;
+const LANG = /^[a-z]{2}-[A-Z]{2}$/;
+
+function json(res, status, body, extra = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  res.end(JSON.stringify(body));
+}
+
+async function handleCatalog(req, res, url) {
+  const ip = req.socket.remoteAddress;
+  const route = url.pathname.slice('/api/catalog/'.length);
+  try {
+    if (!catalog) return json(res, 503, { error: 'provider_down' });
+
+    // Statistiques : ordinateur seulement (popup de l'extension), sans PIN
+    if (route === 'stats') {
+      if (!LOOPBACK.has(ip)) return json(res, 403, { error: 'forbidden' });
+      return json(res, 200, { tmdb: catalog.hasKey(), ...catalogHttp.statsSnapshot() }, { 'Access-Control-Allow-Origin': '*' });
+    }
+
+    const wait = blockedFor(ip);
+    if (wait) return json(res, 429, { error: 'rate_limited', retryAfter: wait });
+    if (req.headers['x-pin'] !== PIN) {
+      recordFail(ip);
+      return json(res, 401, { error: 'bad_pin' });
+    }
+    if (tooManyRequests(ip)) return json(res, 429, { error: 'rate_limited', retryAfter: 10 });
+
+    const region = REGION.test(url.searchParams.get('region') || '') ? url.searchParams.get('region') : 'FR';
+    const lang = LANG.test(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : 'fr-FR';
+
+    if (route === 'status') return json(res, 200, { tmdb: catalog.hasKey(), quotaLeft: catalogHttp.quotaLeft() });
+
+    if (route === 'search') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
+      if (q.length < 2) return json(res, 200, { results: [] });
+      return json(res, 200, { results: await catalog.search(q, url.searchParams.get('type'), lang) });
+    }
+
+    if (route === 'providers') {
+      const ids = (url.searchParams.get('ids') || '').split(',').filter((x) => /^(movie|tv):\d+$/.test(x));
+      return json(res, 200, { providers: await catalog.providersBatch(ids, region) });
+    }
+
+    const m = route.match(/^title\/(movie|tv)\/(\d+)$/);
+    if (m) return json(res, 200, await catalog.title(m[1], Number(m[2]), region, lang));
+
+    return json(res, 404, { error: 'not_found' });
+  } catch (err) {
+    const code = err.code && ERROR_STATUS[err.code] ? err.code : 'provider_down';
+    if (!err.code) log('Erreur catalogue :', err.message);
+    return json(res, ERROR_STATUS[code], { error: code, retryAfter: err.retryAfter || undefined });
+  }
+}
+
+// Suivi de la consommation : un résumé toutes les 5 minutes s'il y a eu de l'activité
+let lastCalls = -1;
+setInterval(() => {
+  if (!catalogHttp) return;
+  const st = catalogHttp.statsSnapshot();
+  const total = st.providerCalls + st.cacheHits;
+  if (total === lastCalls) return;
+  lastCalls = total;
+  log(`Catalogue : ${st.providerCalls} appels TMDB, ${st.cacheHits} servis par le cache, ${st.deduped} dédupliqués, ` +
+    `${st.errors} erreurs, ${st.rateLimited} quotas — reste ${st.quotaLeft}/${st.dailyLimit} aujourd'hui`);
+}, 5 * 60 * 1000);
 
 function log(...a) {
   console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
