@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stream Remote",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Contrôle Netflix, Prime Video, Disney+, Crunchyroll et d'autres plateformes depuis ton téléphone.",
   "permissions": [
     "tabs",
@@ -78,6 +78,7 @@
       ],
       "js": [
         "services.js",
+        "adapters.js",
         "content.js"
       ],
       "all_frames": true,

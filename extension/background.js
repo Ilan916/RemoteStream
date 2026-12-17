@@ -3,7 +3,7 @@
 
 const DEFAULT_SERVER = 'ws://localhost:8787/ws';
 
-importScripts('services.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS
+importScripts('services.js', 'adapters.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
 
 const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) => [id, s.url]));
 const URL_PATTERNS = STREAM_URL_PATTERNS;
@@ -56,7 +56,11 @@ async function connect() {
     let msg;
     try { msg = JSON.parse(e.data); } catch { return; }
     if (msg.type === 'info') setState({ pin: msg.pin, urls: msg.urls, remotes: msg.remotes });
-    else if (msg.type === 'remotes') setState({ remotes: msg.count });
+    else if (msg.type === 'remotes') {
+      // Un téléphone de plus : il reçoit tout de suite les réglages Smart Skip
+      if (msg.count > state.remotes) sendSkipPrefs();
+      setState({ remotes: msg.count });
+    }
     else if (msg.type === 'cmd') handleCommand(msg).catch((err) => send({ type: 'error', message: err.message }));
   };
   ws.onclose = (e) => {
@@ -115,7 +119,22 @@ async function refreshTarget() {
 }
 
 // ---------- Commandes ----------
+// ---------- Smart Skip : préférences (chrome.storage fait foi, lu aussi par les onglets) ----------
+async function getSkipPrefs() {
+  const { smartSkip } = await chrome.storage.local.get('smartSkip');
+  return sanitizeSkipPrefs(smartSkip);
+}
+async function sendSkipPrefs() {
+  send({ type: 'skipPrefs', prefs: await getSkipPrefs(), support: skipSupport() });
+}
+// Toute modification (téléphone ou autre) est rediffusée aux téléphones
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.smartSkip) sendSkipPrefs();
+});
+
 async function handleCommand(msg) {
+  if (msg.cmd === 'getSkipPrefs') return sendSkipPrefs();
+  if (msg.cmd === 'setSkipPrefs') return chrome.storage.local.set({ smartSkip: sanitizeSkipPrefs(msg.prefs) });
   if (msg.cmd === 'open') return openService(msg.service);
 
   const tab = await refreshTarget();
@@ -145,7 +164,7 @@ async function handleCommand(msg) {
 }
 
 async function injectInto(tab) {
-  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'content.js'] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'adapters.js', 'content.js'] });
   if (/netflix\.com/.test(tab.url || '')) {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['netflix-main.js'], world: 'MAIN' });
   }
@@ -188,7 +207,7 @@ async function toggleFullscreen(tab) {
 
 // ---------- Messages des content scripts et du popup ----------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results') {
+  if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results' || msg.type === 'skipEvent') {
     send(msg);
   } else if (msg.type === 'status' && sender.tab) {
     if (targetTabId === null) refreshTarget();

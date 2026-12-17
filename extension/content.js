@@ -158,31 +158,25 @@
     return area(v) > vp * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
   }
 
-  // Boutons spécifiques à chaque plateforme. « Passer » = intro / récap ;
-  // « Épisode suivant » a son propre bouton sur la télécommande.
-  const SKIP_SELECTORS = [
-    // Netflix
-    '[data-uia="player-skip-intro"]', '[data-uia="player-skip-recap"]', '[data-uia="player-skip-preplay"]',
-    // Prime Video
-    '.atvwebplayersdk-skipelement-button',
-    // Disney+
-    '.skip__button', '[data-testid="skip-intro-button"]', '[data-testid="skip-recap-button"]',
-    // Crunchyroll
-    '[data-testid="skipIntroText"]', '[data-testid="skipButton"]', '[class*="skipButton"]',
-  ];
+  // Boutons du lecteur de ce site, par action (adapters.js) : partagés par les commandes
+  // manuelles et Smart Skip. Le texte de secours ne sert qu'aux commandes manuelles.
+  const ADAPTER = STREAM_ADAPTERS[SITE] || {};
   const SKIP_TEXT = /(passer|ignorer|skip|recap|récap|générique)/i;
-
-  const NEXT_SELECTORS = [
-    // Netflix
-    '[data-uia="control-next"]', '[data-uia="next-episode-seamless-button"]', '[data-uia="next-episode-seamless-button-draining"]',
-    // Prime Video
-    '.atvwebplayersdk-nexttitle-button', '.atvwebplayersdk-nextupcard-button',
-    // Disney+
-    '[data-testid="up-next-play-button"]', '[data-gv2elementkey="playNext"]',
-    // Crunchyroll
-    '[data-t="next-episode"] a', 'a[data-t="next-episode"]', '[data-testid="vilos-next_episode_button"]',
-  ];
   const NEXT_TEXT = /(épisode suivant|episode suivant|prochain épisode|next episode|play next|lire la suite)/i;
+  const SKIP_FALLBACK = ['[class*="skipButton"]'];
+
+  // Bouton visible d'une action. « loose » ignore la contrainte de libellé (commande manuelle :
+  // « Passer » doit marcher même si on ne sait pas dire s'il s'agit d'une intro ou d'un récap).
+  function actionButton(action, loose = false) {
+    for (const entry of ADAPTER[action] || []) {
+      const sel = typeof entry === 'string' ? entry : entry.sel;
+      const text = !loose && typeof entry === 'object' ? entry.text : null;
+      const el = deepQueryAll(sel).find((b) => isVisible(b) &&
+        (!text || text.test(`${b.getAttribute('aria-label') || ''} ${b.innerText || ''}`)));
+      if (el) return el;
+    }
+    return null;
+  }
 
   // Bouton de lecture du lecteur, si play() est refusé par le navigateur
   const PLAY_SELECTORS = ['[data-uia="control-play-pause-play"]', '.atvwebplayersdk-playpause-button', '.play-button', '[data-testid="vilos-play_pause_button"]'];
@@ -826,6 +820,129 @@
     });
   }
 
+  // ================= Smart Skip =================
+  // Exécution d'une action (manuelle ou automatique) : clic sur le bouton de la plateforme,
+  // puis vérification de l'effet réel ; une seule nouvelle tentative si rien ne s'est passé.
+  const actionBusy = new Set();          // action en cours de vérification
+  const clickedButtons = new WeakSet();  // un bouton n'est jamais recliqué automatiquement
+  const doneByEpisode = new Map();       // épisode → actions automatiques déjà faites
+
+  const episodeKey = (v) => `${location.pathname}|${(v && v.currentSrc) || ''}`;
+  const reportSkip = (action, source, ok) =>
+    chrome.runtime.sendMessage({ type: 'skipEvent', action, source, ok }).catch(() => {});
+
+  function verifyAction(action, el, before) {
+    return new Promise((resolve) => {
+      const started = performance.now();
+      const check = () => {
+        const v = getVideo();
+        const gone = !el.isConnected || !isVisible(el);
+        const moved = location.href !== before.href || (v && v.currentSrc !== before.src);
+        let ok;
+        if (action === 'intro' || action === 'recap') ok = gone && v && v.currentTime > before.t + 1;
+        else if (action === 'continue') ok = gone && v && !v.paused;
+        else ok = moved || (gone && v && !v.paused && v.currentTime < before.t); // credits / next
+        if (ok) return resolve(true);
+        if (performance.now() - started > 3000) return resolve(false);
+        setTimeout(check, 250);
+      };
+      setTimeout(check, 250);
+    });
+  }
+
+  async function runAction(action, source, el = actionButton(action, source === 'manual'), retry = true) {
+    if (!el || actionBusy.has(action)) return false;
+    const v = getVideo();
+    const key = episodeKey(v);
+    if (source === 'auto') {
+      if (clickedButtons.has(el) || doneByEpisode.get(key)?.has(action)) return false;
+      clickedButtons.add(el);
+    }
+    actionBusy.add(action);
+    const before = { href: location.href, src: v && v.currentSrc, t: v ? v.currentTime : 0 };
+    activate(el);
+    const ok = await verifyAction(action, el, before);
+    actionBusy.delete(action);
+    if (!ok && retry && el.isConnected && isVisible(el)) return runAction(action, source, el, false);
+    if (ok && source === 'auto') {
+      if (!doneByEpisode.has(key)) doneByEpisode.set(key, new Set());
+      doneByEpisode.get(key).add(action);
+    }
+    reportSkip(action, source, ok);
+    return ok;
+  }
+
+  // Commandes manuelles « Passer » et « Épisode suivant » : adaptateur d'abord, puis secours
+  async function manualAction(actions, fallbackSelectors, textRe) {
+    const action = actions.find((a) => actionButton(a, true));
+    if (action) return runAction(action, 'manual');
+    const ok = clickFirst(fallbackSelectors, textRe);
+    reportSkip(actions[0], 'manual', ok);
+    return ok;
+  }
+
+  // Préférences : lues dans chrome.storage, suivies en direct (sans téléphone)
+  let skipPrefs = sanitizeSkipPrefs(null);
+  const AUTO_ON_BUTTON = ['intro', 'recap', 'credits', 'continue']; // « next » : fin de vidéo
+  let skipObserver = null;
+  let skipPoll = null;
+  let scanQueued = false;
+  let endedVideo = null;
+
+  chrome.storage.local.get('smartSkip').then(({ smartSkip }) => {
+    skipPrefs = sanitizeSkipPrefs(smartSkip);
+    updateSkipEngine();
+  }).catch(() => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.smartSkip) return;
+    skipPrefs = sanitizeSkipPrefs(changes.smartSkip.newValue);
+    updateSkipEngine();
+  });
+
+  // Moteur actif seulement si au moins une action est activée ET prise en charge ici
+  function updateSkipEngine() {
+    const active = SKIP_ACTIONS.some((a) => skipEnabled(skipPrefs, SITE, a));
+    if (active && !skipPoll) {
+      skipObserver = new MutationObserver(queueSkipScan);
+      skipObserver.observe(document.documentElement, { childList: true, subtree: true });
+      skipPoll = setInterval(skipScan, 2000); // boutons affichés sans changement du DOM
+    } else if (!active && skipPoll) {
+      skipObserver.disconnect();
+      clearInterval(skipPoll);
+      skipObserver = skipPoll = null;
+    }
+  }
+
+  function queueSkipScan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    setTimeout(() => {
+      scanQueued = false;
+      skipScan();
+    }, 400);
+  }
+
+  function skipScan() {
+    if (!chrome.runtime?.id) return; // extension rechargée : copie orpheline
+    const v = getVideo();
+    if (!playerMode(v)) return;
+    watchEnded(v);
+    for (const action of AUTO_ON_BUTTON) {
+      if (!skipEnabled(skipPrefs, SITE, action)) continue;
+      const el = actionButton(action);
+      if (el) runAction(action, 'auto', el);
+    }
+  }
+
+  // Épisode suivant : seulement quand la vidéo est vraiment terminée (événement « ended »)
+  function watchEnded(v) {
+    if (v === endedVideo) return;
+    endedVideo = v;
+    v.addEventListener('ended', () => {
+      if (skipEnabled(skipPrefs, SITE, 'next')) runAction('next', 'auto');
+    });
+  }
+
   // ================= Réception des commandes =================
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type !== 'remote') return;
@@ -857,8 +974,8 @@
         case 'back': return void back();
         case 'search': return void search(msg.q);
         case 'pick': return void pickResult(Number(msg.i));
-        case 'skip': return void clickFirst(SKIP_SELECTORS, SKIP_TEXT);
-        case 'next': return void clickFirst(NEXT_SELECTORS, NEXT_TEXT);
+        case 'skip': return void manualAction(['intro', 'recap'], SKIP_FALLBACK, SKIP_TEXT);
+        case 'next': return void manualAction(['next', 'credits'], [], NEXT_TEXT);
         case 'setvolume': return void setVolumeTo(v, Number(msg.value));
         case 'playpause': return void playPause(v);
         case 'seek': return void seek(v, msg.delta || 10);
