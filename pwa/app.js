@@ -134,7 +134,12 @@
     ws.onclose = (e) => {
       if (e.code === 4001) {
         localStorage.removeItem('pin');
-        return showPin(true);
+        return showPin('Code incorrect, réessaie.');
+      }
+      if (e.code === 4029) {
+        // Trop d'essais : le serveur bloque ce téléphone quelques secondes
+        localStorage.removeItem('pin');
+        return showPin(`Trop d’essais. Réessaie dans ${e.reason || 30} s.`);
       }
       hostConnected = false;
       setDevice('off', 'Hors ligne');
@@ -153,10 +158,11 @@
   }
   if (localStorage.getItem('deviceName')) setDeviceName(localStorage.getItem('deviceName'));
 
-  function showPin(error = false) {
+  function showPin(error = '') {
     $('#app').hidden = true;
     $('#pin-screen').hidden = false;
     $('#pin-error').hidden = !error;
+    $('#pin-error').textContent = error;
     $('#pin-input').value = '';
     $('#pin-input').focus();
   }
@@ -168,7 +174,7 @@
   $('#pin-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const pin = $('#pin-input').value.trim();
-    if (!/^\d{4}$/.test(pin)) return;
+    if (!/^\d{6}$/.test(pin)) return;
     localStorage.setItem('pin', pin);
     connect();
   });

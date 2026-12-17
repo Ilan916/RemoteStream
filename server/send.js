@@ -1,10 +1,14 @@
 // Outil de test : envoie une commande comme le ferait le téléphone.
-// Usage : PIN=4242 node send.js nav down | ok | playpause | seek 10 | volume -0.1 | search "stranger things"
+// Usage : node send.js nav down | ok | playpause | seek 10 | volume -0.1 | search "stranger things"
+import fs from 'node:fs';
 import WebSocket from 'ws';
+
+// PIN : variable PIN, sinon celui du serveur (server/.pin)
+const PIN = process.env.PIN || fs.readFileSync(new URL('.pin', import.meta.url), 'utf8').trim();
 
 const [cmd, arg] = process.argv.slice(2);
 const PORT = process.env.PORT || 8787;
-const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?role=remote&pin=${process.env.PIN}`);
+const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?role=remote&pin=${PIN}`);
 
 const msg = { type: 'cmd', cmd };
 if (cmd === 'nav') msg.dir = arg;

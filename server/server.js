@@ -12,15 +12,15 @@ import QRCode from 'qrcode';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PWA_DIR = path.resolve(__dirname, '..', 'pwa');
 const PORT = Number(process.env.PORT) || 8787;
-// PIN conservé entre deux lancements (fichier .pin, ignoré par git) : le téléphone
-// reste appairé. Supprimer le fichier pour en générer un nouveau.
+// PIN à 6 chiffres conservé entre deux lancements (fichier .pin, ignoré par git) :
+// le téléphone reste appairé. Supprimer le fichier pour en générer un nouveau.
 const PIN_FILE = path.join(__dirname, '.pin');
 const PIN = process.env.PIN || (() => {
   try {
     const saved = fs.readFileSync(PIN_FILE, 'utf8').trim();
-    if (/^\d{4}$/.test(saved)) return saved;
+    if (/^\d{6}$/.test(saved)) return saved;
   } catch {}
-  const pin = String(crypto.randomInt(0, 10000)).padStart(4, '0');
+  const pin = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   fs.writeFileSync(PIN_FILE, pin);
   return pin;
 })();
@@ -36,14 +36,20 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+// Adresses joignables depuis le téléphone : réseaux privés d'abord, VPN et ponts
+// virtuels (utun, bridge, docker, vmnet…) en dernier, pour que le QR code vise le Wi-Fi.
+const VIRTUAL_IFACE = /^(utun|bridge|docker|vmnet|vboxnet|llw|awdl|tun|tap|veth|br-)/i;
+const PRIVATE_IP = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/;
 function lanUrls() {
-  const urls = [];
-  for (const ifaces of Object.values(os.networkInterfaces())) {
+  const found = [];
+  for (const [name, ifaces] of Object.entries(os.networkInterfaces())) {
     for (const i of ifaces || []) {
-      if (i.family === 'IPv4' && !i.internal) urls.push(`http://${i.address}:${PORT}/?pin=${PIN}`);
+      if (i.family !== 'IPv4' || i.internal) continue;
+      const rank = (VIRTUAL_IFACE.test(name) ? 2 : 0) + (PRIVATE_IP.test(i.address) ? 0 : 1);
+      found.push({ rank, url: `http://${i.address}:${PORT}/?pin=${PIN}` });
     }
   }
-  return urls;
+  return found.sort((a, b) => a.rank - b.rank).map((f) => f.url);
 }
 
 // ---------- HTTP : fichiers statiques de la PWA ----------
@@ -56,11 +62,20 @@ const server = http.createServer(async (req, res) => {
     if (!LOOPBACK.has(req.socket.remoteAddress)) return res.writeHead(403).end('Forbidden');
     const target = lanUrls()[Number(url.searchParams.get('i')) || 0];
     if (!target) return res.writeHead(404).end('Pas de réseau local');
-    const svg = await QRCode.toString(target, { type: 'svg', margin: 1, color: { dark: '#000', light: '#fff' } });
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
-    return res.end(svg);
+    try {
+      const svg = await QRCode.toString(target, { type: 'svg', margin: 1, color: { dark: '#000', light: '#fff' } });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      return res.end(svg);
+    } catch {
+      return res.writeHead(500).end('QR code indisponible');
+    }
   }
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try {
+    rel = decodeURIComponent(url.pathname);
+  } catch {
+    return res.writeHead(400).end('Bad request'); // ex. « /% » : sans ça, le serveur s'arrêtait
+  }
   if (rel === '/') rel = '/index.html';
   const file = path.resolve(PWA_DIR, '.' + rel);
   if (!file.startsWith(PWA_DIR + path.sep)) {
@@ -81,11 +96,32 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---------- WebSocket : relais ----------
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 const hosts = new Set();   // extensions Chrome
 const remotes = new Set(); // téléphones
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+// Seuls ces messages circulent : commandes du téléphone vers l'extension, états et
+// résultats de l'extension vers le téléphone. Le reste est ignoré.
+const REMOTE_CMDS = new Set(['nav', 'ok', 'back', 'open', 'search', 'pick', 'skip', 'next',
+  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug']);
+const HOST_TYPES = new Set(['status', 'results', 'error', 'debug']);
+
+// Essais de PIN : 5 erreurs, puis blocage de 30 s qui double à chaque nouvel échec
+const MAX_FAILS = 5;
+const attempts = new Map(); // ip → { fails, until }
+function blockedFor(ip) {
+  const a = attempts.get(ip);
+  return a && a.until > Date.now() ? Math.ceil((a.until - Date.now()) / 1000) : 0;
+}
+function recordFail(ip) {
+  const a = attempts.get(ip) || { fails: 0, until: 0 };
+  a.fails++;
+  if (a.fails >= MAX_FAILS) a.until = Date.now() + 30000 * 2 ** (a.fails - MAX_FAILS);
+  attempts.set(ip, a);
+  log(`PIN incorrect depuis ${ip} (${a.fails} essai(s))${a.until ? ` — bloqué ${blockedFor(ip)} s` : ''}`);
+}
 
 function send(ws, obj) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
@@ -107,14 +143,22 @@ wss.on('connection', (ws, req) => {
   const addr = req.socket.remoteAddress;
 
   if (role === 'host') {
-    // Seule une extension tournant sur cette machine peut être "host".
-    if (!LOOPBACK.has(addr)) return ws.close(4003, 'host must be local');
+    // Seule l'extension Chrome de cette machine peut être « host » : une page web ouverte
+    // dans le navigateur se connecte aussi depuis 127.0.0.1, mais avec son origine http(s).
+    const origin = req.headers.origin || '';
+    if (!LOOPBACK.has(addr) || !origin.startsWith('chrome-extension://')) return ws.close(4003, 'host must be the extension');
     hosts.add(ws);
     send(ws, { type: 'info', pin: PIN, urls: lanUrls(), remotes: remotes.size });
     broadcast(remotes, hostState());
     log(`Extension connectée (${hosts.size})`);
   } else if (role === 'remote') {
-    if (url.searchParams.get('pin') !== PIN) return ws.close(4001, 'bad pin');
+    const wait = blockedFor(addr);
+    if (wait) return ws.close(4029, String(wait));
+    if (url.searchParams.get('pin') !== PIN) {
+      recordFail(addr);
+      return ws.close(4001, 'bad pin');
+    }
+    attempts.delete(addr);
     remotes.add(ws);
     send(ws, hostState());
     broadcast(hosts, { type: 'remotes', count: remotes.size });
@@ -133,9 +177,13 @@ wss.on('connection', (ws, req) => {
     } catch {
       return;
     }
+    if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'ping') return send(ws, { type: 'pong' });
-    if (role === 'remote') broadcast(hosts, msg);
-    else broadcast(remotes, msg);
+    if (role === 'remote') {
+      if (msg.type === 'cmd' && REMOTE_CMDS.has(msg.cmd)) broadcast(hosts, msg);
+    } else if (HOST_TYPES.has(msg.type)) {
+      broadcast(remotes, msg);
+    }
   });
 
   ws.on('close', () => {
@@ -166,6 +214,13 @@ setInterval(() => {
 function log(...a) {
   console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 }
+
+// Une erreur imprévue ne doit jamais arrêter le serveur (la télécommande deviendrait muette)
+process.on('unhandledRejection', (err) => log('Erreur non gérée :', err));
+process.on('uncaughtException', (err) => {
+  log('Exception non gérée :', err);
+  if (err && err.code === 'EADDRINUSE') process.exit(1); // port pris : inutile de rester en vie
+});
 
 server.listen(PORT, '0.0.0.0', async () => {
   const urls = lanUrls();
