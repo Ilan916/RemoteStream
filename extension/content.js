@@ -541,10 +541,12 @@
         const play = list.find((el) => isPlayButton(el) && (!m || m.contains(el)));
         if (play) {
           captureHero(m || document);
-          return focusEl(play);
+          focusEl(play);
+          return watchOpened(play);
         }
         if (tries > 0) return focusAfterOpen(before, tries - 1); // page encore en chargement
         if (list.length) focusEl(pickInitial(list));
+        watchOpened(null);
       } else if (tries > 0) {
         focusAfterOpen(before, tries - 1);
       }
@@ -621,9 +623,12 @@
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function search(q) {
+  // autoPick (recherche universelle) : { title, year, kind } du titre à ouvrir seul
+  function search(q, autoPick = null) {
     // Mémorisé pour relever les résultats même si la page se recharge (Netflix, Prime, YouTube…)
-    sessionStorage.setItem('stream-remote-results', JSON.stringify({ q, at: Date.now() }));
+    sessionStorage.setItem('stream-remote-results', JSON.stringify(autoPick ? { q, at: Date.now(), autoPick } : { q, at: Date.now() }));
+    if (autoPick) startWatch(autoPick);
+    else sessionStorage.removeItem(WATCH_KEY); // recherche manuelle : la recherche universelle s'arrête
     if (SERVICE.search) {
       location.href = SERVICE.search + encodeURIComponent(q);
       return;
@@ -647,7 +652,7 @@
       }
     }
     fillSearch(q);
-    collectResults(q, before);
+    collectResults(q, before, 14, null, autoPick);
   }
 
   // ---------- Résultats de recherche envoyés au téléphone ----------
@@ -686,25 +691,39 @@
 
   // Attend des vignettes différentes de celles d'avant la recherche (« before », null après
   // un rechargement), stables sur deux relevés, puis les envoie au téléphone (titre + image)
-  function collectResults(q, before = null, tries = 14, lastSig = null) {
+  function collectResults(q, before = null, tries = 14, lastSig = null, autoPick = null) {
     const cards = resultCards();
     const sig = signature(cards);
     const changed = before === null || sig !== before;
     const stable = cards.length > 0 && changed && sig === lastSig;
-    if (!stable && tries > 0) return setTimeout(() => collectResults(q, before, tries - 1, sig), 700);
+    if (!stable && tries > 0) return setTimeout(() => collectResults(q, before, tries - 1, sig, autoPick), 700);
     sessionStorage.removeItem('stream-remote-results');
     resultEls = changed ? cards : [];
+    // Recherche universelle : le bon titre est ouvert sans passer par le téléphone
+    const auto = autoPick ? matchResult(resultEls, autoPick) : -1;
+    if (auto >= 0) {
+      reportWatch('on_title');
+      return pickResult(auto);
+    }
     chrome.runtime.sendMessage({
       type: 'results',
       q,
       items: resultEls.map((el, i) => ({ i, label: label(el) || 'Sans titre', img: imageOf(el) })),
     }).catch(() => {});
+    if (autoPick) {
+      updateWatch({ phase: 'choose' });
+      reportWatch('choose_result');
+    }
   }
 
   // Le téléphone a choisi un résultat : on le sélectionne et on l'ouvre
   function pickResult(i) {
     const el = resultEls[i];
     if (!el || !el.isConnected) return chrome.runtime.sendMessage({ type: 'error', message: 'Résultat introuvable, relance la recherche' });
+    // Recherche universelle en cours (choix automatique ou fait sur le téléphone) : la fiche
+    // ouverte décidera de la lecture (focusAfterOpen → watchOpened)
+    const w = watchState();
+    if (w && (w.phase === 'search' || w.phase === 'choose')) updateWatch({ phase: 'opened' });
     const before = location.href;
     focusEl(el);
     rememberArtwork(el);
@@ -740,6 +759,130 @@
     setTimeout(() => pressKey(input, 'Enter'), 300);
   }
 
+  // ================= Recherche universelle (commande « watch ») =================
+  // Suivi d'un titre demandé depuis le téléphone, gardé dans sessionStorage pour survivre aux
+  // rechargements (page de recherche Netflix / Prime, fiche Prime, page de lecture…).
+  // phase : search → (choose) → opened → shown. Jamais d'achat : seuls les titres inclus
+  // dans l'abonnement ou gratuits sont lancés, et « playing » n'est envoyé qu'une fois la
+  // vidéo réellement en lecture.
+  const WATCH_KEY = 'stream-remote-watch';
+  const WATCH_TTL = 3 * 60 * 1000;
+  const PLAY_KINDS = ['abonnement', 'gratuit'];
+  const PAID_KINDS = ['location', 'achat', 'abonnement_supplementaire'];
+  const WATCH_END = ['playing', 'purchase_required', 'login_required', 'subscription_required'];
+  const SUBSCRIBE_TEXT = /(s['’]abonner|choisir une offre|subscribe|choose a plan)/i;
+
+  function watchState() {
+    let w = null;
+    try { w = JSON.parse(sessionStorage.getItem(WATCH_KEY)); } catch {}
+    if (w && Date.now() - w.at < WATCH_TTL) return w;
+    if (w) sessionStorage.removeItem(WATCH_KEY); // trop ancien : abandonné
+    return null;
+  }
+
+  // Chaque étape repousse l'expiration (le choix sur le téléphone peut prendre du temps)
+  function updateWatch(patch) {
+    const w = watchState();
+    if (w) sessionStorage.setItem(WATCH_KEY, JSON.stringify({ ...w, ...patch, at: Date.now() }));
+  }
+
+  function startWatch(autoPick) {
+    sessionStorage.setItem(WATCH_KEY, JSON.stringify({
+      title: String(autoPick.title || ''), year: autoPick.year || null, kind: String(autoPick.kind || ''),
+      phase: 'search', sent: [], at: Date.now(),
+    }));
+    startWatchMonitor();
+  }
+
+  // Chaque état n'est envoyé qu'une fois ; un état final termine le suivi
+  function reportWatch(state) {
+    const w = watchState();
+    if (!w || w.sent.includes(state)) return;
+    if (WATCH_END.includes(state)) {
+      sessionStorage.removeItem(WATCH_KEY);
+      stopWatchMonitor();
+    } else {
+      updateWatch({ sent: [...w.sent, state] });
+    }
+    chrome.runtime.sendMessage({ type: 'watchStatus', state, service: SITE, title: w.title }).catch(() => {});
+  }
+
+  // Libellé comparable : sans accents, casse, ponctuation ni espaces multiples
+  const normTitle = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+
+  // Index du résultat correspondant au titre demandé : égalité d'abord, sinon début du libellé
+  // (à la frontière d'un mot). À égalité, l'année présente dans le libellé départage.
+  function matchResult(els, pick) {
+    const t = normTitle(pick.title);
+    if (!t) return -1;
+    const labels = els.map((el) => normTitle(label(el)));
+    const year = pick.year ? String(pick.year) : '';
+    const best = (idx) => (year ? idx.find((i) => labels[i].includes(year)) : undefined) ?? idx[0] ?? -1;
+    const all = labels.map((_, i) => i);
+    const exact = all.filter((i) => labels[i] === t);
+    if (exact.length) return best(exact);
+    return best(all.filter((i) => labels[i].startsWith(`${t} `)));
+  }
+
+  // Fiche du titre ouverte (focusAfterOpen) : lecture si incluse, jamais de clic si payante
+  function watchOpened(play) {
+    const w = watchState();
+    if (!w || w.phase !== 'opened') return;
+    updateWatch({ phase: 'shown' });
+    if (PAID_KINDS.includes(w.kind)) return reportWatch('purchase_required');
+    if (play && PLAY_KINDS.includes(w.kind)) activate(play);
+  }
+
+  // Contrôles réguliers tant qu'un suivi est en cours : connexion, abonnement, lecture
+  let watchTimer = null;
+  function startWatchMonitor() {
+    if (!IS_TOP || watchTimer) return;
+    watchTimer = setInterval(watchCheck, 1000);
+  }
+  function stopWatchMonitor() {
+    clearInterval(watchTimer);
+    watchTimer = null;
+  }
+
+  function watchCheck() {
+    if (!chrome.runtime?.id) return stopWatchMonitor(); // extension rechargée
+    const w = watchState();
+    if (!w) return stopWatchMonitor();
+    if (/login|signin/i.test(location.href) || deepQueryAll('input[type="password"]').some(isVisible)) {
+      return reportWatch('login_required');
+    }
+    const subscribe = deepQueryAll('button, [role="button"], h1, h2, h3, [role="heading"]').some((el) => {
+      const txt = (el.getAttribute('aria-label') || el.innerText || '').trim();
+      return txt.length < 60 && SUBSCRIBE_TEXT.test(txt) && isVisible(el);
+    });
+    if (subscribe) return reportWatch('subscription_required');
+    // Lecture confirmée seulement après ouverture du titre (pas une bande-annonce d'accueil)
+    const v = getVideo();
+    if ((w.phase === 'opened' || w.phase === 'shown') && v && !v.paused && playerMode(v)) reportWatch('playing');
+  }
+
+  if (IS_TOP && watchState()) {
+    startWatchMonitor();
+    // Fiche ouverte par un rechargement complet (Prime) : on reprend la recherche du bouton de lecture
+    if (watchState().phase === 'opened') setTimeout(() => focusAfterOpen('', 10), 1500);
+  }
+
+  // Lecteur en iframe (Crunchyroll) : il n'a pas accès au suivi de la page principale. Il signale
+  // sa lecture et le script de fond ne la transmet que si une recherche universelle est en cours.
+  if (!IS_TOP) {
+    let framePlaying = false;
+    document.addEventListener('playing', () => {
+      if (framePlaying) return;
+      setTimeout(() => {
+        const v = getVideo();
+        if (framePlaying || !chrome.runtime?.id || !v || v.paused || !playerMode(v)) return;
+        framePlaying = true;
+        chrome.runtime.sendMessage({ type: 'watchStatus', state: 'playing', service: SITE, title: '' }).catch(() => {});
+      }, 500);
+    }, true);
+  }
+
   // Recherche lancée avant un rechargement de page : on la reprend ici (20 s maximum,
   // pour ne pas relever les vignettes d'une page visitée bien plus tard)
   if (IS_TOP) {
@@ -754,10 +897,10 @@
         const link = findSearchLink();
         if (link) activate(link);
         fillSearch(disneyQ);
-        collectResults(disneyQ, before);
+        collectResults(disneyQ, before, 14, null, pending && pending.autoPick);
       }, 2500);
     } else if (pending && Date.now() - pending.at < 20000) {
-      setTimeout(() => collectResults(pending.q), 1500);
+      setTimeout(() => collectResults(pending.q, null, 14, null, pending.autoPick), 1500);
     } else if (pending) {
       sessionStorage.removeItem('stream-remote-results');
     }
@@ -1051,7 +1194,7 @@
         case 'nav': return void move(msg.dir);
         case 'ok': return void ok();
         case 'back': return void back();
-        case 'search': return void search(msg.q);
+        case 'search': return void search(msg.q, msg.autoPick || null);
         case 'pick': return void pickResult(Number(msg.i));
         case 'skip': return void manualAction(['intro', 'recap'], SKIP_FALLBACK, SKIP_TEXT);
         case 'next': return void manualAction(['next', 'credits'], [], NEXT_TEXT);

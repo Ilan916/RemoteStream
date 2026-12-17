@@ -132,10 +132,79 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.smartSkip) sendSkipPrefs();
 });
 
+// ---------- Recherche universelle : commande « watch » ----------
+// Onglet → titre demandé, gardé jusqu'à un état final. Sert à attribuer la confirmation
+// de lecture envoyée par un lecteur en iframe (Crunchyroll), qui ignore la recherche en cours.
+const watchTabs = new Map();
+const WATCH_END = ['playing', 'purchase_required', 'login_required', 'subscription_required'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Attend la fin du chargement de l'onglet (15 s maximum, puis on tente quand même)
+function waitTabComplete(tabId, timeout = 15000) {
+  return new Promise((resolve) => {
+    let timer = null;
+    const done = () => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      resolve();
+    };
+    const onUpdated = (id, info) => {
+      if (id === tabId && info.status === 'complete') done();
+    };
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    timer = setTimeout(done, timeout);
+    // Chargement peut-être déjà terminé avant la mise en place de l'écoute
+    chrome.tabs.get(tabId).then((t) => {
+      if (t.status === 'complete' && !t.pendingUrl) done();
+    }).catch(done);
+  });
+}
+
+// Ouvre la plateforme puis y lance la recherche contextuelle, avec choix automatique du titre.
+// Jamais d'achat : la page décide seule de lancer la lecture selon « kind » (content.js).
+async function watchTitle(msg) {
+  const service = String(msg.service || '');
+  const title = String(msg.title || '').trim().slice(0, 200);
+  if (!SITES[service] || !title) {
+    send({ type: 'error', message: 'Recherche universelle : plateforme ou titre manquant' });
+    return;
+  }
+  await openService(service);
+  const tabId = targetTabId;
+  if (tabId === null) return;
+  watchTabs.set(tabId, { service, title });
+  send({ type: 'watchStatus', state: 'opening', service, title });
+
+  await waitTabComplete(tabId);
+  const payload = {
+    type: 'remote',
+    cmd: 'search',
+    q: title,
+    autoPick: { title, year: Number(msg.year) || null, kind: String(msg.kind || '') },
+  };
+  // Le content script peut arriver juste après « complete » : un second essai, puis injection
+  for (let i = 0; i < 2; i++) {
+    try {
+      await chrome.tabs.sendMessage(tabId, payload);
+      return;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    await injectInto(tab);
+    await chrome.tabs.sendMessage(tabId, payload);
+  } catch (err) {
+    send({ type: 'error', message: `Recherche universelle : ${err.message}` });
+  }
+}
+
 async function handleCommand(msg) {
   if (msg.cmd === 'getSkipPrefs') return sendSkipPrefs();
   if (msg.cmd === 'setSkipPrefs') return chrome.storage.local.set({ smartSkip: sanitizeSkipPrefs(msg.prefs) });
   if (msg.cmd === 'open') return openService(msg.service);
+  if (msg.cmd === 'watch') return watchTitle(msg);
 
   const tab = await refreshTarget();
   if (!tab) {
@@ -249,6 +318,12 @@ const trustedKey = (tabId, key) => withDebugger(tabId, async (cmd) => {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results' || msg.type === 'skipEvent') {
     send(msg);
+  } else if (msg.type === 'watchStatus' && sender.tab) {
+    const w = watchTabs.get(sender.tab.id);
+    // Lecteur en iframe : sa lecture ne compte que pour une recherche universelle en cours
+    if (sender.frameId !== 0 && (!w || msg.state !== 'playing')) return;
+    if (WATCH_END.includes(msg.state)) watchTabs.delete(sender.tab.id);
+    send({ type: 'watchStatus', state: msg.state, service: msg.service || w?.service, title: msg.title || w?.title || '' });
   } else if (msg.type === 'status' && sender.tab) {
     if (targetTabId === null) refreshTarget();
     if (sender.tab.id !== targetTabId) return;
@@ -282,6 +357,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 chrome.tabs.onActivated.addListener(() => refreshTarget());
 chrome.tabs.onRemoved.addListener((tabId) => {
   delete lastVideoAt[tabId];
+  watchTabs.delete(tabId);
   if (tabId === targetTabId) refreshTarget();
 });
 
