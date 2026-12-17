@@ -68,6 +68,7 @@
     .then((catalog) => {
       SERVICES = catalog;
       buildApps();
+      buildCatalogSettings();
       if (pendingService || last.site) showBrand(pendingService || last.site);
     })
     .catch(() => toast('Catalogue des applications introuvable'));
@@ -121,7 +122,10 @@
         last = msg;
         render(msg);
       } else if (msg.type === 'results') {
+        lastResults = { msg, at: Date.now() };
         renderResults(msg);
+      } else if (msg.type === 'watchStatus') {
+        watchStatus(msg);
       } else if (msg.type === 'skipPrefs') {
         skip = { prefs: msg.prefs, support: msg.support };
         localStorage.setItem('skipPrefs', JSON.stringify(skip));
@@ -193,7 +197,7 @@
 
   // ---------- Onglets ----------
   // Pages rattachées à un onglet (l'onglet reste allumé dans la barre)
-  const PARENT_TAB = { smartskip: 'settings' };
+  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings' };
 
   function showTab(name) {
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name));
@@ -201,6 +205,8 @@
     $$('.tabbar-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     // Différé : au démarrage, showTab() est appelée avant la déclaration des variables Smart Skip
     if (name === 'smartskip') queueMicrotask(openSmartSkip);
+    if (name === 'search') queueMicrotask(enterSearch);
+    if (name === 'searchsettings') queueMicrotask(buildCatalogSettings);
     localStorage.setItem('tab', name);
     scrollTo(0, 0);
   }
@@ -213,6 +219,7 @@
     if (!ws || ws.readyState !== WebSocket.OPEN) return toast('Pas de connexion à l’ordinateur');
     if (!hostConnected) return toast('Chrome n’est pas connecté sur l’ordinateur');
     ws.send(JSON.stringify({ type: 'cmd', cmd, ...extra }));
+    return true;
   }
 
   document.addEventListener('click', (e) => {
@@ -272,6 +279,7 @@
   // ---------- Applications et recherche ----------
   let searchService = null;
   let pendingService = null;
+  let lastResults = null; // derniers résultats relevés sur l'ordinateur (pour « Choisis le bon titre »)
 
   function openService(service) {
     send('open', { service });
@@ -374,11 +382,11 @@
   });
 
   // ---------- Panneaux ----------
-  function openSheet(name) {
+  function openSheet(name, focus = true) {
     closeSheet();
     $('#sheet-backdrop').hidden = false;
     $(`#sheet-${name}`).hidden = false;
-    if (name === 'search') setTimeout(() => $('#search-input').focus(), 250);
+    if (name === 'search' && focus) setTimeout(() => $('#search-input').focus(), 250);
   }
   function closeSheet() {
     $('#sheet-backdrop').hidden = true;
@@ -595,6 +603,596 @@
     if (source === 'auto' && ok && it) toast(`${it.done} automatiquement`);
     else if (source === 'manual' && !ok) toast(action === 'next' ? 'Aucun épisode suivant trouvé' : 'Aucun bouton à l’écran');
   }
+
+  // ---------- Recherche universelle : où regarder un film ou une série ----------
+  // Le serveur interroge TMDB (données JustWatch) ; le téléphone affiche les plateformes
+  // puis envoie « watch » à l'extension, qui ouvre la plateforme et va sur le titre.
+  const COUNTRIES = {
+    FR: 'France', BE: 'Belgique', CH: 'Suisse', LU: 'Luxembourg', CA: 'Canada', US: 'États-Unis', GB: 'Royaume-Uni',
+    IE: 'Irlande', DE: 'Allemagne', AT: 'Autriche', ES: 'Espagne', IT: 'Italie', PT: 'Portugal', NL: 'Pays-Bas',
+    AU: 'Australie', JP: 'Japon', BR: 'Brésil', MX: 'Mexique',
+  };
+  const KINDS = [
+    ['abonnement', 'Inclus', 'Inclus dans l’abonnement'],
+    ['gratuit', 'Gratuit', 'Gratuit'],
+    ['abonnement_supplementaire', 'Abonnement supplémentaire', 'Avec une option payante'],
+    ['location', 'Location', 'À louer'],
+    ['achat', 'Achat', 'À acheter'],
+  ];
+  const UNAVAILABLE = 'La recherche de la télécommande reste utilisable.';
+  const ERRORS = {
+    no_key: ['Clé TMDB absente', 'Ajoute TMDB_API_KEY dans server/.env, puis relance le serveur.'],
+    quota: ['Quota atteint', 'La limite de recherches est atteinte pour le moment. Réessaie plus tard.'],
+    rate_limited: ['Trop de recherches d’affilée', 'Patiente quelques secondes, puis réessaie.'],
+    timeout: ['Service indisponible', `Le catalogue met trop de temps à répondre. ${UNAVAILABLE}`],
+    provider_down: ['Service indisponible', `Le catalogue ne répond pas. ${UNAVAILABLE}`],
+    offline: ['Hors ligne', 'Le téléphone n’est pas connecté à Internet. Vérifie le Wi-Fi, puis réessaie.'],
+    auth: ['Code PIN refusé', 'Reconnecte la télécommande avec le code affiché dans l’extension.'],
+  };
+  const WATCH_TEXT = {
+    opening: 'Ouverture…',
+    on_title: 'Fiche ouverte',
+    playing: 'Lecture démarrée',
+    login_required: 'Connecte-toi sur l’ordinateur',
+    subscription_required: 'Abonnement requis sur cette plateforme',
+    purchase_required: 'Location ou achat à confirmer sur l’ordinateur',
+    choose_result: 'Choisis le bon titre',
+    failed: 'Impossible d’ouvrir le titre',
+  };
+
+  const readList = (key) => {
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  };
+  // Pays par défaut : celui de la langue du téléphone (fr-BE → BE), sinon la France
+  function defaultRegion() {
+    const m = /[-_]([A-Za-z]{2})(?:$|[-_])/.exec(navigator.language || '');
+    return m ? m[1].toUpperCase() : 'FR';
+  }
+  const region = () => localStorage.getItem('catalogRegion') || defaultRegion();
+  function countryName(code) {
+    if (COUNTRIES[code]) return COUNTRIES[code];
+    try {
+      return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code);
+    } catch {
+      return code;
+    }
+  }
+  const myPlatforms = () => readList('myPlatforms');
+  const isMine = (service) => !!service && myPlatforms().includes(service);
+  const supported = (service) => !!service && !!SERVICES[service];
+
+  // Appel à l'API du serveur ; toute erreur devient { code } (no_key, quota, offline…)
+  async function catalogApi(path, signal) {
+    let res;
+    try {
+      res = await fetch(path, { headers: { 'X-Pin': localStorage.getItem('pin') || '' }, signal, cache: 'no-store' });
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      throw Object.assign(new Error('network'), { code: navigator.onLine === false ? 'offline' : 'provider_down' });
+    }
+    let body = null;
+    try {
+      body = await res.json();
+    } catch {}
+    if (!res.ok || !body || body.error) {
+      const code = body && ERRORS[body.error] ? body.error
+        : res.status === 401 || res.status === 403 ? 'auth'
+        : res.status === 429 ? 'rate_limited'
+        : 'provider_down'; // 404 compris : l'API n'existe pas encore sur ce serveur
+      throw Object.assign(new Error(code), { code });
+    }
+    return body;
+  }
+
+  // --- Éléments d'affichage ---
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  const icon = (id, cls = '') => {
+    const s = el('span');
+    s.innerHTML = `<svg class="ic ${cls}"><use href="#${id}"/></svg>`;
+    return s.firstChild;
+  };
+
+  function posterEl(src, cls) {
+    const ph = el('span', `${cls} u-ph`);
+    ph.append(icon('i-film'));
+    if (!src) return ph;
+    const img = el('img', cls);
+    img.src = src;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.replaceWith(ph);
+    return img;
+  }
+
+  // Bloc d'état (vide, erreur…) avec bouton facultatif
+  function uShow(iconId, title, text, action, tone = '') {
+    const box = $('#u-state');
+    box.className = `u-state ${tone}`;
+    box.replaceChildren(icon(iconId), el('strong', '', title), el('span', 'muted', text));
+    if (action) {
+      const b = el('button', 'u-retry', action[0]);
+      b.type = 'button';
+      b.addEventListener('click', action[1]);
+      box.append(b);
+    }
+    box.hidden = false;
+  }
+  function uError(code, retry) {
+    const [title, text] = ERRORS[code] || ERRORS.provider_down;
+    uShow('i-info', title, text, retry && ['Réessayer', retry], 'warn');
+  }
+
+  // --- État de la recherche ---
+  let uSeq = 0; // numéro de la dernière requête : les réponses plus anciennes sont ignorées
+  let uCtrl = null; // annule la requête en cours
+  let uTimer = null; // attente de 500 ms après la frappe
+  let uQuery = '';
+  let uLastType = null;
+  let uResults = [];
+  let uFilter = 'all';
+  let uStatus = null; // null = jamais vérifié, 'ok', ou un code d'erreur
+  const provCache = new Map(); // 'movie:1' → plateformes ; null = échec, à redemander
+  const keyOf = (r) => `${r.type}:${r.id}`;
+  const typeFor = (f) => (f === 'movie' || f === 'tv' ? f : 'all');
+
+  function cancelSearch() {
+    clearTimeout(uTimer);
+    uTimer = null;
+    uSeq++;
+    if (uCtrl) uCtrl.abort();
+    uCtrl = null;
+  }
+
+  async function checkCatalog() {
+    try {
+      const s = await catalogApi('/api/catalog/status');
+      uStatus = !s.tmdb ? 'no_key' : s.quotaLeft === 0 ? 'quota' : 'ok';
+    } catch (e) {
+      uStatus = e.code || 'provider_down';
+    }
+    if (!$('#u-input').value.trim()) uIdle();
+  }
+
+  function enterSearch() {
+    if (uStatus !== 'ok') checkCatalog();
+    if (!$('#u-input').value.trim() && $('#u-detail').hidden) uIdle();
+  }
+
+  // Champ vide (ou trop court) : recherches récentes, ou message d'accueil / d'erreur
+  function uIdle() {
+    $('#u-results').replaceChildren();
+    const empty = !$('#u-input').value.trim();
+    const recent = readList('catalogRecent');
+    $('#u-recent-wrap').hidden = !(empty && recent.length);
+    if (empty && recent.length) renderURecent(recent);
+    if (empty && uStatus && uStatus !== 'ok') uError(uStatus, () => { uStatus = null; checkCatalog(); });
+    else if (empty && !recent.length) uShow('i-search', 'Où regarder ?', 'Cherche un film ou une série : la télécommande te dit sur quelle plateforme le trouver, puis l’ouvre sur l’ordinateur.');
+    else if (!empty) uShow('i-search', 'Encore un caractère', 'Tape au moins 2 caractères pour lancer la recherche.');
+    else $('#u-state').hidden = true;
+  }
+
+  function renderURecent(list) {
+    $('#u-recent').replaceChildren(...list.map((q) => {
+      const chip = el('button', 'chip');
+      chip.type = 'button';
+      chip.append(icon('i-clock'), q);
+      chip.addEventListener('click', () => {
+        $('#u-input').value = q;
+        $('#u-clear').hidden = false;
+        uSearch(q);
+      });
+      return chip;
+    }));
+  }
+  function saveURecent(q) {
+    const list = [q, ...readList('catalogRecent').filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+    localStorage.setItem('catalogRecent', JSON.stringify(list));
+  }
+
+  function uSkeleton() {
+    $('#u-state').hidden = true;
+    $('#u-recent-wrap').hidden = true;
+    $('#u-results').replaceChildren(...Array.from({ length: 4 }, () => {
+      const row = el('div', 'list-row u-row');
+      row.setAttribute('aria-hidden', 'true');
+      row.innerHTML = '<span class="u-poster skel"></span><span class="row-main"><span class="skel line"></span><span class="skel line short"></span><span class="u-prov"><span class="skel"></span><span class="skel"></span></span></span>';
+      return row;
+    }));
+  }
+
+  async function uSearch(q) {
+    cancelSearch();
+    const ctrl = (uCtrl = new AbortController());
+    const seq = uSeq;
+    const type = typeFor(uFilter);
+    uQuery = q;
+    uSkeleton();
+    try {
+      const params = new URLSearchParams({ q, type, region: region(), lang: 'fr-FR' });
+      const data = await catalogApi(`/api/catalog/search?${params}`, ctrl.signal);
+      if (seq !== uSeq) return; // une recherche plus récente a pris le relais
+      uResults = Array.isArray(data.results) ? data.results.filter((r) => r && r.id != null) : [];
+      uLastType = type;
+      uStatus = 'ok';
+      if (uResults.length) saveURecent(q);
+      renderUResults();
+      loadProviders(seq, ctrl.signal);
+    } catch (e) {
+      if (e.name === 'AbortError' || seq !== uSeq) return;
+      uResults = [];
+      uLastType = null;
+      $('#u-results').replaceChildren();
+      uError(e.code, () => uSearch(q));
+    }
+  }
+
+  // Plateformes des résultats affichés, par lots de 8, avec un squelette en attendant
+  async function loadProviders(seq, signal) {
+    const reg = region();
+    const keys = uResults.map(keyOf).filter((k) => provCache.get(k) == null);
+    for (let i = 0; i < keys.length; i += 8) {
+      const chunk = keys.slice(i, i + 8);
+      let data = null;
+      try {
+        const params = new URLSearchParams({ ids: chunk.join(','), region: reg });
+        data = await catalogApi(`/api/catalog/providers?${params}`, signal);
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+      if (seq !== uSeq || reg !== region()) return;
+      const got = (data && data.providers) || {};
+      for (const k of chunk) provCache.set(k, data ? (Array.isArray(got[k]) ? got[k] : []) : null);
+      if (uFilter === 'mine') renderUResults();
+      else chunk.forEach((k) => {
+        const cell = $(`#u-results [data-key="${CSS.escape(k)}"] .u-prov`);
+        if (cell) fillProviders(cell, k);
+      });
+    }
+  }
+
+  // Une plateforme par service (ou par nom s'il n'est pas pris en charge), les miennes en premier
+  function uniqueProviders(list) {
+    const seen = new Set();
+    return list.filter((p) => {
+      const k = p && (p.service || p.name);
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  const rank = (p) => (isMine(p.service) ? 0 : supported(p.service) ? 1 : 2);
+
+  function fillProviders(cell, key) {
+    const list = provCache.get(key);
+    if (list === undefined) {
+      cell.innerHTML = '<span class="skel"></span><span class="skel"></span>';
+      return;
+    }
+    if (list === null) return cell.replaceChildren(); // échec : on n'affiche rien
+    const all = uniqueProviders(list);
+    if (!all.length) return cell.replaceChildren(el('span', 'u-none', 'Disponible nulle part dans ce pays'));
+    const shown = all.filter((p) => supported(p.service)).sort((a, b) => rank(a) - rank(b)).slice(0, 3);
+    cell.replaceChildren(...shown.map((p) => badge(p.service, 'sm')));
+    const more = all.length - shown.length;
+    if (more > 0) cell.append(el('span', 'u-more', shown.length ? `+${more}` : `${more} plateforme${more > 1 ? 's' : ''} non prise${more > 1 ? 's' : ''} en charge`));
+  }
+
+  function resultRow(r) {
+    const b = el('button', 'list-row u-row');
+    b.type = 'button';
+    b.dataset.key = keyOf(r);
+    const main = el('span', 'row-main');
+    const prov = el('span', 'u-prov');
+    main.append(
+      el('strong', '', r.title || 'Sans titre'),
+      el('span', 'muted', [r.year, r.type === 'tv' ? 'Série' : 'Film'].filter(Boolean).join(' · ')),
+      prov,
+    );
+    b.append(posterEl(r.poster, 'u-poster'), main, icon('i-right', 'chevron'));
+    fillProviders(prov, keyOf(r));
+    b.addEventListener('click', () => openDetail(r));
+    return b;
+  }
+
+  function renderUResults() {
+    const box = $('#u-results');
+    $('#u-state').hidden = true;
+    $('#u-recent-wrap').hidden = true;
+    let list = uResults;
+    if (uFilter === 'mine') {
+      if (!myPlatforms().length) {
+        box.replaceChildren();
+        return uShow('i-settings', 'Aucune plateforme choisie', 'Indique tes plateformes dans Réglages, Recherche universelle.', ['Choisir mes plateformes', () => showTab('searchsettings')]);
+      }
+      // En attendant les plateformes, le résultat reste affiché (avec son squelette)
+      list = uResults.filter((r) => {
+        const p = provCache.get(keyOf(r));
+        return p === undefined || (p && p.some((x) => isMine(x.service)));
+      });
+    }
+    if (!list.length) {
+      box.replaceChildren();
+      return uFilter === 'mine' && uResults.length
+        ? uShow('i-search', 'Rien sur tes plateformes', `« ${uQuery} » n’est sur aucune de tes plateformes dans ce pays.`)
+        : uShow('i-search', 'Aucun résultat', `Rien trouvé pour « ${uQuery} ». Vérifie l’orthographe ou essaie le titre original.`);
+    }
+    box.replaceChildren(...list.map(resultRow));
+  }
+
+  function uInput() {
+    const q = $('#u-input').value.trim();
+    $('#u-clear').hidden = !$('#u-input').value;
+    cancelSearch(); // la requête précédente n'a plus lieu d'être
+    if (q.length < 2) {
+      uQuery = '';
+      uResults = [];
+      uLastType = null;
+      return uIdle();
+    }
+    uSkeleton();
+    uTimer = setTimeout(() => uSearch(q), 500);
+  }
+
+  $('#u-input').addEventListener('input', uInput);
+  $('#u-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = $('#u-input').value.trim();
+    $('#u-input').blur();
+    if (q.length >= 2) uSearch(q);
+  });
+  $('#u-clear').addEventListener('click', () => {
+    $('#u-input').value = '';
+    uInput();
+    $('#u-input').focus();
+  });
+  $('#u-recent-clear').addEventListener('click', () => {
+    localStorage.removeItem('catalogRecent');
+    uIdle();
+  });
+  $$('.u-filter').forEach((b) => b.addEventListener('click', () => {
+    uFilter = b.dataset.ufilter;
+    $$('.u-filter').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    const q = $('#u-input').value.trim();
+    if (q.length < 2) return;
+    // Même requête déjà chargée (« Tout » ↔ « Mes plateformes ») : simple tri local
+    if (!uTimer && q === uQuery && typeFor(uFilter) === uLastType) {
+      renderUResults();
+      loadProviders(uSeq, uCtrl && uCtrl.signal);
+    } else uSearch(q);
+  }));
+
+  // --- Fiche d'un titre (chargée à l'ouverture seulement) ---
+  let dCtrl = null;
+  let listScroll = 0;
+
+  const runtimeText = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}` : `${min} min`);
+
+  async function openDetail(r) {
+    if (dCtrl) dCtrl.abort();
+    const ctrl = (dCtrl = new AbortController());
+    $('#u-input').blur();
+    listScroll = scrollY;
+    $('#u-list-page').hidden = true;
+    $('#u-detail').hidden = false;
+    renderDetail(r, true);
+    scrollTo(0, 0);
+    try {
+      const params = new URLSearchParams({ region: region(), lang: 'fr-FR' });
+      const t = await catalogApi(`/api/catalog/title/${encodeURIComponent(r.type)}/${encodeURIComponent(r.id)}?${params}`, ctrl.signal);
+      if (ctrl !== dCtrl) return;
+      renderDetail({ ...r, ...t }, false);
+    } catch (e) {
+      if (e.name === 'AbortError' || ctrl !== dCtrl) return;
+      const [title, text] = ERRORS[e.code] || ERRORS.provider_down;
+      const box = el('div', 'u-state warn');
+      const retry = el('button', 'u-retry', 'Réessayer');
+      retry.type = 'button';
+      retry.addEventListener('click', () => openDetail(r));
+      box.append(icon('i-info'), el('strong', '', title), el('span', 'muted', text), retry);
+      $('#u-watch').replaceChildren(box);
+    }
+  }
+
+  function closeDetail() {
+    if (dCtrl) dCtrl.abort();
+    dCtrl = null;
+    $('#u-detail').hidden = true;
+    $('#u-list-page').hidden = false;
+    scrollTo(0, listScroll);
+  }
+  $('#u-back').addEventListener('click', closeDetail);
+
+  function renderDetail(t, loading) {
+    const body = $('#u-detail-body');
+    const hero = el('div', 'u-hero');
+    if (t.backdrop) hero.append(posterEl(t.backdrop, 'u-hero-img'));
+    else if (t.poster) {
+      // Seulement l'affiche : en entier, sur un fond flou de la même image
+      const blur = posterEl(t.poster, 'u-hero-img u-blur');
+      blur.setAttribute('aria-hidden', 'true');
+      hero.append(blur, posterEl(t.poster, 'u-hero-img u-contain'));
+    } else {
+      const ph = el('span', 'u-hero-img u-ph');
+      ph.append(icon('i-film'));
+      hero.append(ph);
+    }
+    if (loading && !t.backdrop) hero.classList.add('skel');
+
+    const meta = [t.year];
+    if (Array.isArray(t.genres) && t.genres.length) meta.push(t.genres.slice(0, 3).join(', '));
+    if (t.type === 'tv' && t.seasons > 0) meta.push(`${t.seasons} saison${t.seasons > 1 ? 's' : ''}`);
+    else if (t.type !== 'tv' && t.runtime > 0) meta.push(runtimeText(t.runtime));
+    if (meta.length === 1 && !loading) meta.push(t.type === 'tv' ? 'Série' : 'Film');
+
+    const watch = el('div');
+    watch.id = 'u-watch';
+    const parts = [hero, el('h1', 'u-dtitle', t.title || 'Sans titre'), el('p', 'u-meta', meta.filter(Boolean).join(' · '))];
+    if (loading) {
+      parts.push(el('p', 'u-overview'));
+      parts.at(-1).innerHTML = '<span class="skel line"></span><span class="skel line"></span><span class="skel line short"></span>';
+      watch.innerHTML = '<h3 class="caps-label">Regarder sur</h3><div class="list"><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div></div>';
+    } else {
+      if (t.overview) parts.push(el('p', 'u-overview', t.overview));
+      renderWatch(watch, t);
+    }
+    body.replaceChildren(...parts, watch);
+  }
+
+  function renderWatch(box, t) {
+    const provs = uniqueByKind(Array.isArray(t.providers) ? t.providers : []);
+    box.append(el('h3', 'caps-label', 'Regarder sur'));
+    if (!provs.length) {
+      const s = el('div', 'u-state');
+      s.append(icon('i-monitor'), el('strong', '', 'Disponible nulle part dans ce pays'), el('span', 'muted', `Aucune plateforme ne le propose en ce moment (${countryName(region())}).`));
+      return box.append(s);
+    }
+    const known = KINDS.map((k) => k[0]);
+    const groups = [...KINDS, ['autre', 'Autres', 'Disponible']];
+    for (const [kind, label, sub] of groups) {
+      const items = provs
+        .filter((p) => (kind === 'autre' ? !known.includes(p.kind) : p.kind === kind))
+        .sort((a, b) => rank(a) - rank(b));
+      if (!items.length) continue;
+      const list = el('div', 'list');
+      list.append(...items.map((p) => providerRow(p, t, sub)));
+      box.append(el('h4', 'u-kind', label), list);
+    }
+  }
+  function uniqueByKind(list) {
+    const seen = new Set();
+    return list.filter((p) => {
+      if (!p) return false;
+      const k = `${p.kind}|${p.service || p.name}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  function providerRow(p, t, sub) {
+    const ok = supported(p.service);
+    const row = el(ok ? 'button' : 'div', `list-row u-prow${ok ? '' : ' off'}`);
+    if (ok) {
+      row.type = 'button';
+      row.append(badge(p.service, 'sm'));
+    } else {
+      const logo = el('span', 'badge sm u-plogo');
+      if (p.logo) {
+        const img = el('img');
+        img.src = p.logo;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = () => img.replaceWith(el('span', 'badge-text', (p.name || '?').slice(0, 2)));
+        logo.append(img);
+      } else logo.append(el('span', 'badge-text', (p.name || '?').slice(0, 2)));
+      row.append(logo);
+    }
+    const main = el('span', 'row-main');
+    const name = el('strong', '', ok ? SERVICES[p.service].name : p.name || 'Plateforme');
+    if (isMine(p.service)) name.append(el('span', 'tag-custom', 'Sélectionnée'));
+    main.append(name, el('span', 'muted', ok ? sub : 'Pas encore prise en charge par la télécommande'));
+    row.append(main);
+    if (ok) {
+      const go = el('span', 'u-go');
+      go.append(icon('i-play'));
+      row.append(go);
+      row.setAttribute('aria-label', `Regarder sur ${SERVICES[p.service].name}`);
+      row.addEventListener('click', () => watchOn(p.service, t, p.kind));
+    }
+    return row;
+  }
+
+  function watchOn(service, t, kind) {
+    if (!send('watch', { service, title: t.title, year: t.year, kind, type: t.type })) return;
+    pendingService = service;
+    showBrand(service);
+    showTab('remote');
+    toast(`Ouverture de « ${t.title} » sur ${SERVICES[service].name}`);
+  }
+
+  // Suivi envoyé par l'extension pendant l'ouverture du titre
+  function watchStatus(msg) {
+    const text = WATCH_TEXT[msg.state];
+    if (!text) return;
+    toast(text);
+    if (msg.state === 'choose_result') openChooser(msg);
+  }
+
+  // Plusieurs titres possibles : fenêtre de choix de la recherche contextuelle
+  function openChooser(msg) {
+    const service = supported(msg.service) ? msg.service : SERVICES[last.site] ? last.site : pendingService;
+    searchService = service;
+    $('#search-title').textContent = 'Choisis le bon titre';
+    $('#search-logo').replaceChildren(...(supported(service) ? [badge(service, 'md')] : []));
+    $('#search-input').value = msg.title || '';
+    $('#recent-wrap').hidden = true;
+    $('#results-wrap').hidden = false;
+    $('#results-title').textContent = msg.title ? `Résultats pour « ${msg.title} »` : 'Résultats';
+    $('#results-state').textContent = 'Recherche sur l’ordinateur…';
+    $('#results-state').hidden = false;
+    $('#results').replaceChildren();
+    openSheet('search', false);
+    // Les résultats ont pu arriver juste avant ce message
+    if (lastResults && Date.now() - lastResults.at < 15000) renderResults(lastResults.msg);
+  }
+
+  // --- Réglages : pays et plateformes ---
+  function updateCatalogSummary() {
+    const n = myPlatforms().length;
+    $('#catalog-summary').textContent = `${countryName(region())} · ${n ? `${n} plateforme${n > 1 ? 's' : ''}` : 'aucune plateforme choisie'}`;
+  }
+
+  function buildCatalogSettings() {
+    const sel = $('#u-region');
+    const cur = region();
+    const codes = Object.keys(COUNTRIES);
+    if (!codes.includes(cur)) codes.push(cur);
+    sel.replaceChildren(...codes.map((c) => new Option(countryName(c), c)));
+    sel.value = cur;
+
+    const mine = myPlatforms();
+    $('#u-platforms').replaceChildren(...Object.keys(SERVICES).map((id) => {
+      const row = el('label', 'list-row');
+      const main = el('span', 'row-main');
+      main.append(el('strong', '', SERVICES[id].name));
+      const sw = el('span', 'switch');
+      sw.innerHTML = '<input type="checkbox" /><span></span>';
+      const input = sw.firstChild;
+      input.checked = mine.includes(id);
+      input.setAttribute('aria-label', SERVICES[id].name);
+      input.addEventListener('change', () => {
+        const list = myPlatforms().filter((x) => x !== id && SERVICES[x]);
+        if (input.checked) list.push(id);
+        localStorage.setItem('myPlatforms', JSON.stringify(list));
+        updateCatalogSummary();
+      });
+      row.append(badge(id, 'sm'), main, sw);
+      return row;
+    }));
+    updateCatalogSummary();
+  }
+
+  $('#u-region').addEventListener('change', (e) => {
+    localStorage.setItem('catalogRegion', e.target.value);
+    provCache.clear(); // les plateformes dépendent du pays
+    updateCatalogSummary();
+    if (uQuery) uSearch(uQuery);
+  });
+  updateCatalogSummary();
 
   let toastTimer;
   function toast(text) {

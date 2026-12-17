@@ -1,5 +1,5 @@
 // Service worker minimal : met en cache l'interface pour un démarrage instantané.
-const CACHE = 'stream-remote-v8';
+const CACHE = 'stream-remote-v9';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'logos/netflix-icon.svg', 'logos/prime-video.svg', 'logos/disneyplus.svg', 'logos/crunchyroll.svg',
   'logos/youtube.svg', 'logos/apple.svg', 'logos/hulu.svg', 'logos/twitch.svg', 'services.json'];
@@ -19,6 +19,8 @@ self.addEventListener('activate', (e) => {
 // Réseau d'abord, cache en secours
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // API du catalogue : toujours en direct, jamais mise en cache
+  if (new URL(e.request.url).pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

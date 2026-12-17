@@ -210,6 +210,15 @@
         </button>
       </div>
 
+      <h3 class="section-label">Recherche</h3>
+      <div class="list">
+        <button class="list-row" data-goto="searchsettings">
+          <span class="row-ic"><svg class="ic blue"><use href="#i-search"/></svg></span>
+          <span class="row-main"><strong>Recherche universelle</strong><span class="muted" id="catalog-summary">Pays et plateformes</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+      </div>
+
       <h3 class="section-label">Aide</h3>
       <div class="list">
         <button class="list-row" data-sheet="guide">
@@ -258,10 +267,67 @@
       <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> Les automatisations disponibles dépendent de la plateforme.</p>
     </section>
 
+    <!-- ---------- Recherche universelle (où regarder) ---------- -->
+    <section class="view" data-view="search" aria-label="Rechercher" hidden>
+      <div id="u-list-page">
+        <h1 class="view-title">Rechercher</h1>
+        <form class="search u-search" id="u-form" role="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="u-input" type="search" placeholder="Film, série…" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un film ou une série" />
+          <button type="button" class="u-clear" id="u-clear" aria-label="Effacer la recherche" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+        </form>
+        <div class="u-filters" aria-label="Filtrer les résultats">
+          <button type="button" class="u-filter active" data-ufilter="all" aria-pressed="true">Tout</button>
+          <button type="button" class="u-filter" data-ufilter="movie" aria-pressed="false">Films</button>
+          <button type="button" class="u-filter" data-ufilter="tv" aria-pressed="false">Séries</button>
+          <button type="button" class="u-filter" data-ufilter="mine" aria-pressed="false">Mes plateformes</button>
+        </div>
+        <div class="u-state" id="u-state" role="status" hidden></div>
+        <div id="u-recent-wrap" hidden>
+          <div class="u-recent-head">
+            <h3 class="section-label">Recherches récentes</h3>
+            <button type="button" class="u-link" id="u-recent-clear">Effacer</button>
+          </div>
+          <div class="chips" id="u-recent"></div>
+        </div>
+        <div class="list u-results" id="u-results" aria-live="polite"></div>
+      </div>
+
+      <div id="u-detail" hidden>
+        <header class="page-head u-dhead">
+          <button type="button" class="page-back" id="u-back" aria-label="Retour aux résultats"><svg class="ic"><use href="#i-left"/></svg></button>
+          <span class="u-dhead-label">Résultats</span>
+        </header>
+        <div id="u-detail-body"></div>
+      </div>
+
+      <p class="u-credit">Données fournies par TMDB et JustWatch. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
+    </section>
+
+    <!-- ---------- Recherche universelle (page de Réglages) ---------- -->
+    <section class="view" data-view="searchsettings" aria-label="Recherche universelle" hidden>
+      <header class="page-head">
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1>Recherche universelle</h1>
+      </header>
+
+      <h3 class="caps-label">Pays du catalogue</h3>
+      <div class="pill-select">
+        <select id="u-region" aria-label="Pays du catalogue"></select>
+        <svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>
+      </div>
+
+      <h3 class="caps-label">Mes plateformes</h3>
+      <div class="list u-plat-list" id="u-platforms"></div>
+
+      <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> Sert à trier et filtrer ; ne vérifie pas tes abonnements.</p>
+    </section>
+
     <!-- ---------- Barre d'onglets ---------- -->
     <nav class="tabbar" aria-label="Navigation">
       <button class="tabbar-btn" data-tab="remote"><svg class="ic"><use href="#i-remote"/></svg><span>Télécommande</span></button>
       <button class="tabbar-btn" data-tab="play"><svg class="ic"><use href="#i-play"/></svg><span>Lecture</span></button>
+      <button class="tabbar-btn" data-tab="search"><svg class="ic"><use href="#i-search"/></svg><span>Recherche</span></button>
       <button class="tabbar-btn" data-tab="apps"><svg class="ic"><use href="#i-grid"/></svg><span>Apps</span></button>
       <button class="tabbar-btn" data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg><span>Réglages</span></button>
     </nav>
@@ -342,6 +408,12 @@
         <dd>Lance l'épisode suivant.</dd>
         <dt><svg class="ic"><use href="#i-vol-high"/></svg> Curseur</dt>
         <dd>Règle le volume de la vidéo.</dd>
+      </dl>
+
+      <h3 class="section-label">Recherche</h3>
+      <dl class="guide">
+        <dt><svg class="ic"><use href="#i-search"/></svg> Où regarder</dt>
+        <dd>Cherche un film ou une série sur toutes les plateformes du pays choisi dans les Réglages. Touche une plateforme pour ouvrir le titre sur l'ordinateur.</dd>
       </dl>
 
       <h3 class="section-label">Apps</h3>
