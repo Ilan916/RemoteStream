@@ -192,24 +192,46 @@ async function openService(service) {
 
 // Vrai clic ou vraie touche dans un onglet, par le protocole de débogage de Chrome.
 // Sert au plein écran : Chrome refuse requestFullscreen() après un clic simulé.
-// L'extension se détache aussitôt (la barre « débogage » de Chrome disparaît).
+// On reste attaché tant que la vidéo est en plein écran : se détacher retire la barre
+// « débogage » de Chrome, et ce changement d'interface fait sortir du plein écran.
+// La page demande le détachement (releaseDebugger) quand le plein écran se termine.
+const debuggerTabs = new Set();
+
 async function withDebugger(tabId, run) {
   const target = { tabId };
-  try {
-    await chrome.debugger.attach(target, '1.3');
-  } catch (e) {
-    // Ex. : outils de développement ouverts sur cet onglet
-    return { error: 'Plein écran impossible : ferme les outils de développement de l’onglet' };
+  if (!debuggerTabs.has(tabId)) {
+    try {
+      await chrome.debugger.attach(target, '1.3');
+    } catch {
+      // Peut-être encore attaché par nous (script de fond redémarré entre-temps) : on réessaie
+      await chrome.debugger.detach(target).catch(() => {});
+      try {
+        await chrome.debugger.attach(target, '1.3');
+      } catch {
+        // Ex. : outils de développement ouverts sur cet onglet
+        return { error: 'Plein écran impossible : ferme les outils de développement de l’onglet' };
+      }
+    }
+    debuggerTabs.add(tabId);
   }
   try {
     await run((method, params) => chrome.debugger.sendCommand(target, method, params));
     return { ok: true };
   } catch (e) {
+    releaseDebugger(tabId);
     return { error: `Plein écran impossible : ${e.message}` };
-  } finally {
-    await chrome.debugger.detach(target).catch(() => {});
   }
 }
+
+// Toujours tenté : après un redémarrage du script de fond, debuggerTabs est vide alors
+// que l'onglet peut encore être attaché
+function releaseDebugger(tabId) {
+  debuggerTabs.delete(tabId);
+  chrome.debugger.detach({ tabId }).catch(() => {});
+}
+
+// Détaché par Chrome (barre fermée par l'utilisateur, onglet fermé…) : on oublie l'onglet
+chrome.debugger.onDetach.addListener((source) => debuggerTabs.delete(source.tabId));
 
 const trustedClick = (tabId, x, y) => withDebugger(tabId, async (cmd) => {
   await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
@@ -241,6 +263,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       : trustedKey(sender.tab.id, String(msg.key).slice(0, 1));
     run.then(sendResponse);
     return true; // réponse asynchrone
+  } else if (msg.type === 'releaseDebugger' && sender.tab) {
+    releaseDebugger(sender.tab.id);
   } else if (msg.type === 'getRemotes') {
     sendResponse(state.remotes);
   } else if (msg.type === 'getState') {

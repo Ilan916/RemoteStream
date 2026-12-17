@@ -852,10 +852,19 @@
       ? await chrome.runtime.sendMessage({ type: 'trustedClick', ...centerOf(btn) })
       : await chrome.runtime.sendMessage({ type: 'trustedKey', key: 'f' }); // raccourci des lecteurs
     if (res && res.error) return chrome.runtime.sendMessage({ type: 'error', message: res.error }).catch(() => {});
-    // Vérification : le site est-il vraiment passé en plein écran ?
+    // Vérification : le site est-il vraiment passé en plein écran ? Sinon on libère le débogueur
     setTimeout(() => {
-      if (!document.fullscreenElement) chrome.runtime.sendMessage({ type: 'error', message: 'Plein écran refusé par le site' }).catch(() => {});
+      if (document.fullscreenElement) return;
+      chrome.runtime.sendMessage({ type: 'releaseDebugger' }).catch(() => {});
+      chrome.runtime.sendMessage({ type: 'error', message: 'Plein écran refusé par le site' }).catch(() => {});
     }, 1200);
+  }
+
+  // Fin du plein écran (télécommande, Échap, bouton du lecteur) : le débogueur peut se détacher
+  if (IS_TOP) {
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && chrome.runtime?.id) chrome.runtime.sendMessage({ type: 'releaseDebugger' }).catch(() => {});
+    });
   }
 
   const centerOf = (el) => {
