@@ -66,7 +66,7 @@
   // Sur Netflix, tout passe par l'API du lecteur (netflix-main.js)
   function playPause(v) {
     if (SITE === 'netflix') return netflixCall('playpause');
-    if (v.paused) v.play().catch(() => clickPlayerButton('play'));
+    if (v.paused) v.play().catch(() => clickFirst(PLAY_SELECTORS));
     else v.pause();
   }
 
@@ -111,22 +111,19 @@
     return null;
   }
 
-  // Raccourci clavier envoyé au lecteur (élément actif, sinon la vidéo)
-  const KEY_CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
-  function pressPlayerKey(key, v) {
+  // Touche simulée (Entrée, Échap, flèches) : bouton cliqué sans effet, raccourcis du lecteur…
+  const KEY_CODES = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+  function pressKey(el, key) {
     const opts = { key, code: key, keyCode: KEY_CODES[key], which: KEY_CODES[key], bubbles: true, cancelable: true, composed: true };
-    const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : v;
-    target.dispatchEvent(new KeyboardEvent('keydown', opts));
-    target.dispatchEvent(new KeyboardEvent('keyup', opts));
+    const types = key === 'Enter' ? ['keydown', 'keypress', 'keyup'] : ['keydown', 'keyup'];
+    for (const type of types) el.dispatchEvent(new KeyboardEvent(type, opts));
   }
+  // Raccourci envoyé au lecteur : élément actif, sinon la vidéo
+  const pressPlayerKey = (key, v) =>
+    pressKey(document.activeElement && document.activeElement !== document.body ? document.activeElement : v, key);
 
-  function setVolume(v, delta) {
-    if (SITE === 'netflix') return netflixCall('volume', delta);
-    // Disney+ impose son propre volume à la vidéo : on passe par ses raccourcis ↑ / ↓
-    if (SITE === 'disney') return pressPlayerKey(delta > 0 ? 'ArrowUp' : 'ArrowDown', v);
-    v.muted = false;
-    v.volume = Math.max(0, Math.min(1, Math.round((v.volume + delta) * 100) / 100));
-  }
+  // Volume relatif (flèches, boutons VOL) = volume absolu calculé depuis le volume actuel
+  const setVolume = (v, delta) => setVolumeTo(v, Math.round((v.volume + delta) * 100) / 100);
 
   function setVolumeTo(v, value) {
     value = Math.max(0, Math.min(1, value));
@@ -161,33 +158,19 @@
     return area(v) > vp * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
   }
 
-  // Boutons spécifiques à chaque plateforme
+  // Boutons spécifiques à chaque plateforme. « Passer » = intro / récap ;
+  // « Épisode suivant » a son propre bouton sur la télécommande.
   const SKIP_SELECTORS = [
     // Netflix
     '[data-uia="player-skip-intro"]', '[data-uia="player-skip-recap"]', '[data-uia="player-skip-preplay"]',
-    '[data-uia="next-episode-seamless-button"]', '[data-uia="next-episode-seamless-button-draining"]',
-    '[data-uia="watch-credits-seamless-button"] ~ button',
     // Prime Video
-    '.atvwebplayersdk-skipelement-button', '.atvwebplayersdk-nextupcard-button',
+    '.atvwebplayersdk-skipelement-button',
     // Disney+
     '.skip__button', '[data-testid="skip-intro-button"]', '[data-testid="skip-recap-button"]',
-    '[data-testid="up-next-play-button"]', '[data-gv2elementkey="playNext"]',
     // Crunchyroll
     '[data-testid="skipIntroText"]', '[data-testid="skipButton"]', '[class*="skipButton"]',
   ];
-  const SKIP_TEXT = /(passer|ignorer|skip|épisode suivant|episode suivant|next episode|prochain épisode|recap|générique)/i;
-
-  function clickSkip() {
-    for (const sel of SKIP_SELECTORS) {
-      const el = deepQueryAll(sel).find(isVisible);
-      if (el) return activate(el), true;
-    }
-    const el = deepQueryAll('button, [role="button"], a').find(
-      (b) => isVisible(b) && SKIP_TEXT.test((b.innerText || b.getAttribute('aria-label') || '').trim())
-    );
-    if (el) return activate(el), true;
-    return false;
-  }
+  const SKIP_TEXT = /(passer|ignorer|skip|recap|récap|générique)/i;
 
   const NEXT_SELECTORS = [
     // Netflix
@@ -201,25 +184,19 @@
   ];
   const NEXT_TEXT = /(épisode suivant|episode suivant|prochain épisode|next episode|play next|lire la suite)/i;
 
-  function clickNext() {
-    for (const sel of NEXT_SELECTORS) {
-      const el = deepQueryAll(sel).find((e) => e.getBoundingClientRect().width > 0);
+  // Bouton de lecture du lecteur, si play() est refusé par le navigateur
+  const PLAY_SELECTORS = ['[data-uia="control-play-pause-play"]', '.atvwebplayersdk-playpause-button', '.play-button', '[data-testid="vilos-play_pause_button"]'];
+
+  // Clique le premier bouton visible : sélecteurs connus d'abord, puis texte ou libellé
+  function clickFirst(selectors, textRe) {
+    for (const sel of selectors) {
+      const el = deepQueryAll(sel).find(isVisible);
       if (el) return activate(el), true;
     }
-    const el = deepQueryAll('button, [role="button"], a').find((b) =>
-      NEXT_TEXT.test((b.getAttribute('aria-label') || b.innerText || '').trim()) && b.getBoundingClientRect().width > 0);
+    const el = textRe && deepQueryAll('button, [role="button"], a').find((b) =>
+      isVisible(b) && textRe.test((b.getAttribute('aria-label') || b.innerText || '').trim()));
     if (el) return activate(el), true;
     return false;
-  }
-
-  function clickPlayerButton(kind) {
-    const map = {
-      play: ['[data-uia="control-play-pause-play"]', '.atvwebplayersdk-playpause-button', '.play-button', '[data-testid="vilos-play_pause_button"]'],
-    };
-    for (const sel of map[kind] || []) {
-      const el = deepQueryAll(sel)[0];
-      if (el) return activate(el);
-    }
   }
 
   // ================= Navigation spatiale =================
@@ -591,14 +568,6 @@
     return links.sort((a, b) => area(b) - area(a))[0];
   }
 
-  function pressKey(el, key) {
-    const code = key === 'Escape' ? 'Escape' : 'Enter';
-    const keyCode = key === 'Escape' ? 27 : 13;
-    for (const type of ['keydown', 'keypress', 'keyup']) {
-      el.dispatchEvent(new KeyboardEvent(type, { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true, composed: true }));
-    }
-  }
-
   function back() {
     if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
     current = null;
@@ -766,7 +735,12 @@
   }
 
   // ================= Diagnostic (outil de dev : node send.js debug) =================
+  // Désactivé par défaut : il décrit la page (champs, boutons) à la télécommande.
+  // Pour l'activer, dans la console du service worker : chrome.storage.local.set({ debug: true })
+  let debugEnabled = false;
+  chrome.storage.local.get('debug').then(({ debug }) => (debugEnabled = !!debug)).catch(() => {});
   function debugReport() {
+    if (!debugEnabled) return;
     const all = deepQueryAll(FOCUSABLE);
     const why = { tiny: 0, style: 0, ariaHidden: 0, ok: 0 };
     const hiders = new Map();
@@ -849,8 +823,8 @@
         case 'back': return void back();
         case 'search': return void search(msg.q);
         case 'pick': return void pickResult(Number(msg.i));
-        case 'skip': return void clickSkip();
-        case 'next': return void clickNext();
+        case 'skip': return void clickFirst(SKIP_SELECTORS, SKIP_TEXT);
+        case 'next': return void clickFirst(NEXT_SELECTORS, NEXT_TEXT);
         case 'setvolume': return void setVolumeTo(v, Number(msg.value));
         case 'playpause': return void playPause(v);
         case 'seek': return void seek(v, msg.delta || 10);
@@ -902,7 +876,6 @@
     if (md && md.title) return [md.title, md.artist].filter(Boolean).join(' — ');
     const sel = {
       netflix: '[data-uia="video-title"]',
-      prime: '.atvwebplayersdk-title-text',
       disney: '.title-field, [data-testid="title-field"]',
       crunchyroll: '[data-t="show-title-link"], .show-title-link, h1',
     }[SITE];

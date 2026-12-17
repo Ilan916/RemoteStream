@@ -3,33 +3,10 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
-  // Catalogue (mêmes identifiants que extension/services.js).
+  // Catalogue unique (pwa/services.json), aussi utilisé pour générer celui de l'extension.
   // logo : fichier SVG (svgl.app / Simple Icons) ; sinon le nom est écrit dans la couleur du service.
   // kind : 'mark' = logo carré, 'word' = logo en longueur ; white : logo passé en blanc.
-  const SERVICES = {
-    netflix: { name: 'Netflix', logo: 'logos/netflix-icon.svg', kind: 'mark', bg: 'radial-gradient(circle at 50% 40%, #222, #0b0b0b 80%)', accent: '#E50914', featured: true },
-    prime: { name: 'Prime Video', logo: 'logos/prime-video.svg', kind: 'word', white: true, bg: 'linear-gradient(145deg, #1a98ff, #0a6fd6)', accent: '#1A98FF', featured: true },
-    disney: { name: 'Disney+', logo: 'logos/disneyplus.svg', kind: 'word', white: true, bg: 'radial-gradient(120% 120% at 30% 0%, #1f6bd6, #0d2a85 55%, #08155a)', accent: '#2F7BF5', featured: true },
-    crunchyroll: { name: 'Crunchyroll', logo: 'logos/crunchyroll.svg', kind: 'mark', white: true, caption: 'Crunchyroll', bg: 'linear-gradient(145deg, #ff8c2b, #f05a0e)', accent: '#F47521', featured: true },
-    youtube: { name: 'YouTube', logo: 'logos/youtube.svg', kind: 'mark', bg: '#0f0f0f', accent: '#FF0000' },
-    max: { name: 'HBO Max', text: 'HBO max', bg: 'linear-gradient(145deg, #002be7, #6a2cf5)', accent: '#6A2CF5' },
-    appletv: { name: 'Apple TV', logo: 'logos/apple.svg', kind: 'mark', caption: 'tv', bg: '#111', accent: '#F5F5F7' },
-    hulu: { name: 'Hulu', logo: 'logos/hulu.svg', kind: 'word', bg: '#0b0c0f', accent: '#1CE783' },
-    paramount: { name: 'Paramount+', text: 'Paramount+', bg: 'linear-gradient(145deg, #0064ff, #0033a0)', accent: '#0064FF' },
-    canal: { name: 'Canal+', text: 'CANAL+', bg: '#000', accent: '#FFFFFF' },
-    francetv: { name: 'france.tv', text: 'france.tv', bg: 'linear-gradient(145deg, #2f5bff, #1a2f9e)', accent: '#2F5BFF' },
-    arte: { name: 'ARTE', text: 'ARTE', bg: '#fa481c', accent: '#FA481C' },
-    tf1: { name: 'TF1+', text: 'TF1+', bg: 'linear-gradient(145deg, #0b5bff, #0036a8)', accent: '#0B5BFF' },
-    m6: { name: 'M6+', text: 'M6+', bg: 'linear-gradient(145deg, #7b2ff7, #4a12b5)', accent: '#7B2FF7' },
-    adn: { name: 'ADN', text: 'ADN', bg: 'linear-gradient(145deg, #1fa2ff, #0b5fb8)', accent: '#1FA2FF' },
-    pluto: { name: 'Pluto TV', text: 'pluto tv', fg: '#fff200', bg: '#000', accent: '#FFF200' },
-    rakuten: { name: 'Rakuten TV', text: 'Rakuten TV', bg: '#bf0000', accent: '#BF0000' },
-    mubi: { name: 'MUBI', text: 'MUBI', bg: '#001489', accent: '#FFFFFF' },
-    twitch: { name: 'Twitch', logo: 'logos/twitch.svg', kind: 'mark', bg: '#18181b', accent: '#9146FF' },
-    dazn: { name: 'DAZN', text: 'DAZN', fg: '#f7ff1a', bg: '#0c161c', accent: '#F7FF1A' },
-    peacock: { name: 'Peacock', text: 'Peacock', bg: '#000', accent: '#FFFFFF' },
-    molotov: { name: 'Molotov', text: 'Molotov', bg: '#ff2e63', accent: '#FF2E63' },
-  };
+  let SERVICES = {};
 
   // Vignette d'un service (logo ou nom écrit) : taille 'lg' (tuile), 'md' (fenêtre) ou 'sm' (liste / en-tête)
   function badge(id, size) {
@@ -62,27 +39,38 @@
   }
 
   // Tuiles mises en avant + liste complète
-  for (const [id, s] of Object.entries(SERVICES)) {
-    if (s.featured) {
-      const tile = document.createElement('button');
-      tile.className = 'app-tile';
-      tile.dataset.service = id;
-      tile.setAttribute('aria-label', s.name);
-      tile.append(badge(id, 'lg'));
-      $('#featured-apps').append(tile);
+  function buildApps() {
+    for (const [id, s] of Object.entries(SERVICES)) {
+      if (s.featured) {
+        const tile = document.createElement('button');
+        tile.className = 'app-tile';
+        tile.dataset.service = id;
+        tile.setAttribute('aria-label', s.name);
+        tile.append(badge(id, 'lg'));
+        $('#featured-apps').append(tile);
+      }
+      const row = document.createElement('button');
+      row.className = 'list-row';
+      row.dataset.service = id;
+      row.append(badge(id, 'sm'));
+      const name = document.createElement('span');
+      name.className = 'row-main';
+      name.innerHTML = '<strong></strong>';
+      name.firstChild.textContent = s.name;
+      row.append(name);
+      row.insertAdjacentHTML('beforeend', '<svg class="ic chevron"><use href="#i-right"/></svg>');
+      $('#all-apps').append(row);
     }
-    const row = document.createElement('button');
-    row.className = 'list-row';
-    row.dataset.service = id;
-    row.append(badge(id, 'sm'));
-    const name = document.createElement('span');
-    name.className = 'row-main';
-    name.innerHTML = '<strong></strong>';
-    name.firstChild.textContent = s.name;
-    row.append(name);
-    row.insertAdjacentHTML('beforeend', '<svg class="ic chevron"><use href="#i-right"/></svg>');
-    $('#all-apps').append(row);
   }
+
+  fetch('services.json')
+    .then((r) => r.json())
+    .then((catalog) => {
+      SERVICES = catalog;
+      buildApps();
+      if (pendingService || last.site) showBrand(pendingService || last.site);
+    })
+    .catch(() => toast('Catalogue des applications introuvable'));
 
   $('#apps-filter').addEventListener('input', () => {
     const q = $('#apps-filter').value.trim().toLowerCase();
@@ -414,7 +402,7 @@
     if (id === lastLogo) return;
     lastLogo = id;
     const svc = SERVICES[id];
-    document.documentElement.style.setProperty('--accent', svc ? svc.accent : '#E50914');
+    document.documentElement.style.setProperty('--accent', svc ? svc.color : '#E50914');
     $('#remote-brand').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
     $('#now-logo').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
     $('#now-logo').hidden = !svc;

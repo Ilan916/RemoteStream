@@ -30,7 +30,6 @@
       if (!v) return;
       if (action === 'playpause') v.paused ? v.play().catch(() => {}) : v.pause();
       else if (action === 'seek') v.currentTime = clamp(v.currentTime + value, 0, v.duration || 0);
-      else if (action === 'volume') { v.muted = false; v.volume = clamp(v.volume + value, 0, 1); }
       else if (action === 'mute') v.muted = !v.muted;
       else if (action === 'setvolume') { v.muted = false; v.volume = clamp(value, 0, 1); }
       return;
@@ -42,10 +41,6 @@
         break;
       case 'seek':
         p.seek(clamp(p.getCurrentTime() + value * 1000, 0, p.getDuration() - 1000));
-        break;
-      case 'volume':
-        if (p.isMuted()) p.setMuted(false);
-        p.setVolume(Math.round(clamp(p.getVolume() + value, 0, 1) * 100) / 100);
         break;
       case 'mute':
         p.setMuted(!p.isMuted());

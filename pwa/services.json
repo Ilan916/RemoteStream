@@ -1,0 +1,251 @@
+{
+  "netflix": {
+    "name": "Netflix",
+    "url": "https://www.netflix.com/browse",
+    "hosts": [
+      "netflix.com"
+    ],
+    "search": "https://www.netflix.com/search?q=",
+    "color": "#E50914",
+    "logo": "logos/netflix-icon.svg",
+    "kind": "mark",
+    "bg": "radial-gradient(circle at 50% 40%, #222, #0b0b0b 80%)",
+    "featured": true
+  },
+  "prime": {
+    "name": "Prime Video",
+    "url": "https://www.primevideo.com/",
+    "hosts": [
+      "primevideo.com",
+      "amazon.fr",
+      "amazon.com"
+    ],
+    "search": "https://www.primevideo.com/search/?phrase=",
+    "color": "#1A98FF",
+    "logo": "logos/prime-video.svg",
+    "kind": "word",
+    "white": true,
+    "bg": "linear-gradient(145deg, #1a98ff, #0a6fd6)",
+    "featured": true
+  },
+  "disney": {
+    "name": "Disney+",
+    "url": "https://www.disneyplus.com/home",
+    "hosts": [
+      "disneyplus.com"
+    ],
+    "color": "#0BA5FF",
+    "logo": "logos/disneyplus.svg",
+    "kind": "word",
+    "white": true,
+    "bg": "radial-gradient(120% 120% at 30% 0%, #1f6bd6, #0d2a85 55%, #08155a)",
+    "featured": true
+  },
+  "crunchyroll": {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/",
+    "hosts": [
+      "crunchyroll.com"
+    ],
+    "search": "https://www.crunchyroll.com/search?q=",
+    "color": "#F47521",
+    "logo": "logos/crunchyroll.svg",
+    "kind": "mark",
+    "white": true,
+    "caption": "Crunchyroll",
+    "bg": "linear-gradient(145deg, #ff8c2b, #f05a0e)",
+    "featured": true
+  },
+  "youtube": {
+    "name": "YouTube",
+    "url": "https://www.youtube.com/",
+    "hosts": [
+      "youtube.com"
+    ],
+    "search": "https://www.youtube.com/results?search_query=",
+    "color": "#FF0000",
+    "logo": "logos/youtube.svg",
+    "kind": "mark",
+    "bg": "#0f0f0f"
+  },
+  "max": {
+    "name": "HBO Max",
+    "url": "https://play.hbomax.com/",
+    "hosts": [
+      "hbomax.com",
+      "max.com"
+    ],
+    "color": "#6A2CF5",
+    "text": "HBO max",
+    "bg": "linear-gradient(145deg, #002be7, #6a2cf5)"
+  },
+  "appletv": {
+    "name": "Apple TV",
+    "url": "https://tv.apple.com/",
+    "hosts": [
+      "tv.apple.com"
+    ],
+    "color": "#F5F5F7",
+    "logo": "logos/apple.svg",
+    "kind": "mark",
+    "caption": "tv",
+    "bg": "#111"
+  },
+  "hulu": {
+    "name": "Hulu",
+    "url": "https://www.hulu.com/",
+    "hosts": [
+      "hulu.com"
+    ],
+    "color": "#1CE783",
+    "logo": "logos/hulu.svg",
+    "kind": "word",
+    "bg": "#0b0c0f"
+  },
+  "paramount": {
+    "name": "Paramount+",
+    "url": "https://www.paramountplus.com/",
+    "hosts": [
+      "paramountplus.com"
+    ],
+    "color": "#0064FF",
+    "text": "Paramount+",
+    "bg": "linear-gradient(145deg, #0064ff, #0033a0)"
+  },
+  "canal": {
+    "name": "Canal+",
+    "url": "https://www.canalplus.com/",
+    "hosts": [
+      "canalplus.com"
+    ],
+    "color": "#FFFFFF",
+    "text": "CANAL+",
+    "bg": "#000"
+  },
+  "francetv": {
+    "name": "france.tv",
+    "url": "https://www.france.tv/",
+    "hosts": [
+      "france.tv"
+    ],
+    "color": "#2F5BFF",
+    "text": "france.tv",
+    "bg": "linear-gradient(145deg, #2f5bff, #1a2f9e)"
+  },
+  "arte": {
+    "name": "ARTE",
+    "url": "https://www.arte.tv/fr/",
+    "hosts": [
+      "arte.tv"
+    ],
+    "color": "#FA481C",
+    "text": "ARTE",
+    "bg": "#fa481c"
+  },
+  "tf1": {
+    "name": "TF1+",
+    "url": "https://www.tf1.fr/",
+    "hosts": [
+      "tf1.fr"
+    ],
+    "color": "#0B5BFF",
+    "text": "TF1+",
+    "bg": "linear-gradient(145deg, #0b5bff, #0036a8)"
+  },
+  "m6": {
+    "name": "M6+",
+    "url": "https://www.m6.fr/",
+    "hosts": [
+      "m6.fr",
+      "6play.fr"
+    ],
+    "color": "#7B2FF7",
+    "text": "M6+",
+    "bg": "linear-gradient(145deg, #7b2ff7, #4a12b5)"
+  },
+  "adn": {
+    "name": "ADN",
+    "url": "https://animationdigitalnetwork.com/",
+    "hosts": [
+      "animationdigitalnetwork.com",
+      "animationdigitalnetwork.fr"
+    ],
+    "color": "#1FA2FF",
+    "text": "ADN",
+    "bg": "linear-gradient(145deg, #1fa2ff, #0b5fb8)"
+  },
+  "pluto": {
+    "name": "Pluto TV",
+    "url": "https://pluto.tv/",
+    "hosts": [
+      "pluto.tv"
+    ],
+    "color": "#FFF200",
+    "text": "pluto tv",
+    "fg": "#fff200",
+    "bg": "#000"
+  },
+  "rakuten": {
+    "name": "Rakuten TV",
+    "url": "https://www.rakuten.tv/",
+    "hosts": [
+      "rakuten.tv"
+    ],
+    "color": "#BF0000",
+    "text": "Rakuten TV",
+    "bg": "#bf0000"
+  },
+  "mubi": {
+    "name": "MUBI",
+    "url": "https://mubi.com/",
+    "hosts": [
+      "mubi.com"
+    ],
+    "color": "#FFFFFF",
+    "text": "MUBI",
+    "bg": "#001489"
+  },
+  "twitch": {
+    "name": "Twitch",
+    "url": "https://www.twitch.tv/",
+    "hosts": [
+      "twitch.tv"
+    ],
+    "search": "https://www.twitch.tv/search?term=",
+    "color": "#9146FF",
+    "logo": "logos/twitch.svg",
+    "kind": "mark",
+    "bg": "#18181b"
+  },
+  "dazn": {
+    "name": "DAZN",
+    "url": "https://www.dazn.com/",
+    "hosts": [
+      "dazn.com"
+    ],
+    "color": "#F7FF1A",
+    "text": "DAZN",
+    "fg": "#f7ff1a",
+    "bg": "#0c161c"
+  },
+  "peacock": {
+    "name": "Peacock",
+    "url": "https://www.peacocktv.com/",
+    "hosts": [
+      "peacocktv.com"
+    ],
+    "color": "#FFFFFF",
+    "text": "Peacock",
+    "bg": "#000"
+  },
+  "molotov": {
+    "name": "Molotov",
+    "url": "https://www.molotov.tv/",
+    "hosts": [
+      "molotov.tv"
+    ],
+    "color": "#FF2E63",
+    "text": "Molotov",
+    "bg": "#ff2e63"
+  }
+}
