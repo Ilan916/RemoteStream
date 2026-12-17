@@ -69,8 +69,12 @@ function mapProviders(entry) {
   add(entry.ads, () => 'gratuit');
   add(entry.rent, () => 'location');
   add(entry.buy, () => 'achat');
+  // Une ligne par service du catalogue (ex. « Netflix » et « Netflix Standard with Ads ») :
+  // on garde la plus avantageuse ; les plateformes non prises en charge restent toutes listées
+  const services = new Set();
   return [...seen.values()]
     .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.priority - b.priority)
+    .filter((p) => !p.service || (!services.has(p.service) && services.add(p.service)))
     .map(({ priority, ...p }) => p);
 }
 
