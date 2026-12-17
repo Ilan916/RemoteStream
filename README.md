@@ -23,6 +23,13 @@ Télécommande sur téléphone (PWA) pour piloter **Netflix, Prime Video, Disney
 - **Recherche** : la loupe envoie la recherche au service ouvert ; les résultats (image + titre) s'affichent sur le téléphone, un tap ouvre le titre.
 - **Plein écran** : le plein écran HTML5 exige un vrai clic, on passe donc la fenêtre Chrome en plein écran.
 
+### Smart Skip
+Réglages → **Smart Skip** : automatisations de lecture exécutées par l'extension, même téléphone verrouillé ou déconnecté.
+- Passer les introductions, les récapitulatifs, les génériques de fin ; enchaîner les épisodes (à la fin réelle de la vidéo) ; confirmer « Vous regardez encore ? ».
+- Préférences générales, et surcharges par plateforme (Netflix, Prime Video, Disney+, Crunchyroll). Enregistrées dans l'extension.
+- Une action ne part que sur un bouton du lecteur identifié dans `extension/adapters.js`, puis son effet est vérifié (une seule nouvelle tentative). Les actions qu'une plateforme ne propose pas sont grisées.
+- `extension/adapters.js` sert aussi aux boutons manuels « Passer » et « Épisode suivant » : pour corriger un bouton d'une plateforme, c'est le seul endroit à modifier.
+
 ### Sécurité
 - Le téléphone doit fournir le **code PIN à 6 chiffres** (inclus dans le QR code). Après 5 erreurs, l'adresse est bloquée 30 s, puis de plus en plus longtemps.
 - Seule l'**extension** (origine `chrome-extension://`) peut se connecter en tant qu'ordinateur : une page web ouverte dans Chrome ne peut pas lire le PIN.
