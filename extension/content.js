@@ -12,11 +12,28 @@
   const SERVICE = STREAM_SERVICES[SITE] || {};
 
   // ================= Utilitaires DOM (avec shadow DOM ouverts) =================
-  function deepQueryAll(selector, root = document, out = []) {
-    root.querySelectorAll(selector).forEach((el) => out.push(el));
-    root.querySelectorAll('*').forEach((el) => {
-      if (el.shadowRoot) deepQueryAll(selector, el.shadowRoot, out);
+  // Les racines shadow DOM (Disney+…) sont recherchées au plus toutes les 500 ms :
+  // une action ou un relevé d'état enchaîne des dizaines de requêtes sur la même page.
+  let shadowCache = null;
+  let shadowAt = 0;
+  function shadowRoots() {
+    if (shadowCache && performance.now() - shadowAt < 500) return shadowCache;
+    const roots = [];
+    const walk = (root) => root.querySelectorAll('*').forEach((el) => {
+      if (el.shadowRoot) {
+        roots.push(el.shadowRoot);
+        walk(el.shadowRoot);
+      }
     });
+    walk(document);
+    shadowCache = roots;
+    shadowAt = performance.now();
+    return roots;
+  }
+
+  function deepQueryAll(selector) {
+    const out = [...document.querySelectorAll(selector)];
+    for (const root of shadowRoots()) root.querySelectorAll(selector).forEach((el) => out.push(el));
     return out;
   }
 
@@ -134,11 +151,11 @@
   // (et amazon.fr/gp/video/… contient « /video/ », d'où un test à part).
   const PLAYER_URL = SITE === 'prime' ? /^$/ : SITE === 'disney' ? /\/(video|play)(\/|$)/ : /\/(watch|play)(\/|$)/;
   const PRIME_PLAYER = '#dv-web-player, .webPlayerSDKContainer, .webPlayerContainer, [class*="atvwebplayersdk-overlays"]';
-  function playerMode(v) {
+  function playerMode(v, modal) {
     if (!v) return false;
     // Sur une page de lecture, le lecteur lui-même peut se déclarer « dialog » (Disney+) :
     // on ne laisse une fenêtre prendre la main que hors page de lecture.
-    if (!(IS_TOP && PLAYER_URL.test(location.pathname)) && openModal()) return false;
+    if (!(IS_TOP && PLAYER_URL.test(location.pathname)) && (modal === undefined ? openModal() : modal)) return false;
     const vp = innerWidth * innerHeight;
     if (SITE === 'prime') return deepQueryAll(PRIME_PLAYER).some((el) => area(el) > vp * 0.6) && area(v) > vp * 0.5;
     return area(v) > vp * 0.8 || (IS_TOP && PLAYER_URL.test(location.pathname));
@@ -270,16 +287,17 @@
   const CARD_ACTION = /^(lecture|lire|play|ajouter .*(watchlist|crunchylist|liste)|add .* to)\b/i;
   function dropCardOverlays(list) {
     const rects = list.map((el) => el.getBoundingClientRect());
+    const labels = list.map(label);
     const vp = innerWidth * innerHeight;
     return list.filter((el, i) => {
       const r = rects[i];
       const a = r.width * r.height;
       // Seulement les boutons d'action connus, ou un doublon du titre de la vignette :
       // jamais une vignette elle-même
-      const lbl = label(el);
+      const lbl = labels[i];
       const isAction = CARD_ACTION.test(lbl);
       return !rects.some((o, j) => {
-        if (!isAction && !sameTitle(lbl, label(list[j]))) return false;
+        if (!isAction && !sameTitle(lbl, labels[j])) return false;
         if (j === i) return false;
         const oa = o.width * o.height;
         if (oa <= a * 2 || oa > vp * 0.4) return false; // l'autre doit être une vignette, nettement plus grande
@@ -331,11 +349,9 @@
       .find((el) => el.getBoundingClientRect().top > 80) || pool[0];
   }
 
-  let lastNav = '';
   let lastHref = location.href;
   function move(dir) {
     closeHoverPreviews();
-    lastNav = 'focus';
     const list = candidates();
     if (!list.length) return;
     if (location.href !== lastHref) {
@@ -461,7 +477,6 @@
     const rowY = before.top + before.height / 2;
     // Survol de la flèche seulement : survoler la vignette ouvrirait l'aperçu Netflix
     arrow.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    lastNav = 'page';
     activate(arrow);
     setTimeout(() => {
       // Le titre visé est maintenant à l'écran : c'est lui qu'on sélectionne
@@ -863,12 +878,17 @@
   }
 
   // Vidéo en flux (Disney+…) : duration = Infinity, on lit la barre de progression du lecteur
-  function videoDuration(v) {
-    if (!v) return 0;
+  // Position et durée de lecture. Disney+ diffuse en flux (duration = Infinity) : on lit
+  // la barre de progression de son lecteur, et on compte depuis le vrai début de la vidéo.
+  function playback(v) {
+    if (!v) return { currentTime: 0, duration: 0 };
     const sl = SITE === 'disney' && playerSlider();
-    if (sl) return Number(sl.getAttribute('aria-valuemax'));
-    if (isFinite(v.duration) && v.duration > 0) return v.duration;
-    return 0;
+    if (sl) return { currentTime: Number(sl.getAttribute('aria-valuenow')), duration: Number(sl.getAttribute('aria-valuemax')) };
+    const r = SITE === 'disney' && seekableRange(v);
+    return {
+      currentTime: r ? Math.max(0, v.currentTime - r.start) : v.currentTime,
+      duration: isFinite(v.duration) && v.duration > 0 ? v.duration : 0,
+    };
   }
 
   function title() {
@@ -909,31 +929,32 @@
       .slice(0, 80);
   }
 
+  // Nombre de télécommandes connectées, tenu à jour par le script de fond
+  let remotes = 0;
+  chrome.runtime.sendMessage({ type: 'getRemotes' }).then((n) => (remotes = n || 0)).catch(() => {});
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === 'remotes') remotes = msg.count;
+  });
+
+  let tick = 0;
   const statusTimer = setInterval(() => {
     if (!chrome.runtime?.id) return clearInterval(statusTimer); // extension rechargée
+    if (!remotes) return; // personne ne regarde : aucun calcul
+    tick++;
     const v = getVideo();
     if (!IS_TOP && !v) return; // les iframes sans vidéo restent silencieuses
+    // Onglet masqué sans lecture en cours : un relevé toutes les 5 s suffit
+    if (document.hidden && !(v && !v.paused) && tick % 5) return;
+    const modal = openModal();
     chrome.runtime.sendMessage({
       type: 'status',
       site: SITE,
-      url: IS_TOP ? location.pathname + location.search.slice(0, 40) : undefined,
-      modal: IS_TOP ? !!openModal() : undefined,
       focused: ring.style.display !== 'none' ? label(current) : '',
-      focusedVisible: current && current.isConnected ? mostlyVisible(current) : undefined,
-      lastNav,
       hasVideo: !!v,
       title: v ? title() : '',
       paused: v ? v.paused : true,
-      currentTime: (() => {
-        const sl = SITE === 'disney' && playerSlider();
-        if (sl) return Number(sl.getAttribute('aria-valuenow'));
-        if (!v) return 0;
-        // Disney+ : la vidéo démarre vers 20 s, on affiche la position depuis le vrai début
-        const r = SITE === 'disney' && seekableRange(v);
-        return r ? Math.max(0, v.currentTime - r.start) : v.currentTime;
-      })(),
-      duration: videoDuration(v),
-      inPlayer: playerMode(v),
+      ...playback(v),
+      inPlayer: playerMode(v, modal),
       artwork: IS_TOP || v ? artwork() : '',
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,

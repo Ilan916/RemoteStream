@@ -80,10 +80,19 @@ function send(obj) {
 }
 
 function setState(patch) {
+  const before = state.remotes;
   state = { ...state, ...patch };
+  // Les onglets ne relèvent leur état que si un téléphone est connecté
+  if (state.remotes !== before) broadcastRemotes();
   chrome.action.setBadgeText({ text: state.connected ? (state.remotes ? '●' : '') : '!' });
   chrome.action.setBadgeBackgroundColor({ color: state.connected ? '#2ecc71' : '#e74c3c' });
   chrome.runtime.sendMessage({ type: 'state', state }).catch(() => {});
+}
+
+async function broadcastRemotes() {
+  for (const tab of await chrome.tabs.query({ url: URL_PATTERNS })) {
+    chrome.tabs.sendMessage(tab.id, { type: 'remotes', count: state.remotes }).catch(() => {});
+  }
 }
 
 // ---------- Choix de l'onglet cible ----------
@@ -188,6 +197,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.hasVideo) lastVideoAt[sender.tab.id] = Date.now();
     else if (Date.now() - (lastVideoAt[sender.tab.id] || 0) < 3000) return;
     send(msg);
+  } else if (msg.type === 'getRemotes') {
+    sendResponse(state.remotes);
   } else if (msg.type === 'getState') {
     connect();
     sendResponse(state);
