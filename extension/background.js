@@ -195,10 +195,18 @@ async function openService(service) {
 async function setWindowFullscreen(windowId, on) {
   const win = await chrome.windows.get(windowId);
   if (!on && win.state === 'fullscreen') {
-    const { prevState } = await chrome.storage.session.get('prevState');
-    await chrome.windows.update(win.id, { state: prevState || 'normal' });
+    // On remet l'état ET la position / taille d'avant : sur macOS, revenir à « normal »
+    // seul laissait la fenêtre rétrécie
+    const { prevWindow } = await chrome.storage.session.get('prevWindow');
+    const prev = prevWindow && prevWindow.id === win.id ? prevWindow : { state: 'normal' };
+    await chrome.windows.update(win.id, { state: prev.state === 'maximized' ? 'maximized' : 'normal' });
+    if (prev.state !== 'maximized' && prev.width) {
+      // laisser l'animation de sortie du plein écran se terminer avant de replacer la fenêtre
+      setTimeout(() => chrome.windows.update(win.id, { left: prev.left, top: prev.top, width: prev.width, height: prev.height }).catch(() => {}), 800);
+    }
   } else if (on && win.state !== 'fullscreen') {
-    await chrome.storage.session.set({ prevState: win.state === 'minimized' ? 'normal' : win.state });
+    const state = win.state === 'minimized' ? 'normal' : win.state;
+    await chrome.storage.session.set({ prevWindow: { id: win.id, state, left: win.left, top: win.top, width: win.width, height: win.height } });
     await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
   }
 }
