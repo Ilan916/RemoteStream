@@ -403,22 +403,12 @@
     "recordHistory": "Enregistrer l’historique",
     "recordHistorySub": "Ce que tu regardes, gardé sur cet ordinateur",
     "historySub": "Voir, supprimer ou tout effacer",
-    "seasonEpisode": "S{s} · É{e}",
-    "episodeOnly": "É{e}",
+    "seasonEpisode": "S{s} · E{e}",
+    "episodeOnly": "E{e}",
     "justNow": "à l’instant",
     "resume": "Reprendre",
     "resumeAria": "Reprendre {title}",
     "resuming": "Reprise de « {title} »",
-    "watchlist": "Ma liste",
-    "seriesInProgress": "Séries en cours",
-    "moviesWatched": "Films vus",
-    "seriesCompleted": "Séries terminées",
-    "lastSeen": "Dernier vu : {ep}",
-    "episodesWatched": {
-      "one": "{count} épisode vu",
-      "other": "{count} épisodes vus"
-    },
-    "fullHistory": "Historique complet",
     "since": "Suivi depuis le {date} sur cet ordinateur. Rien d’avant n’est connu.",
     "emptyTitle": "Rien à reprendre pour l’instant",
     "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur l’ordinateur, il apparaîtra ici.",
@@ -431,10 +421,14 @@
     "clearConfirm": "Effacer tout l’historique de visionnage ? « Ma liste » est conservée.",
     "cleared": "Historique effacé",
     "error": "Action impossible, réessaie.",
-    "inList": "Dans ma liste",
-    "addList": "Ajouter à ma liste",
-    "addedList": "Ajouté à ma liste",
-    "removedList": "Retiré de ma liste",
-    "completed": "Terminé"
+    "completed": "Terminé",
+    "inProgress": "En cours",
+    "seasonEpisodeLong": "Saison {s} · Épisode {e}",
+    "episodeLong": "Épisode {e}",
+    "remainingMin": {
+      "one": "{count} min restante",
+      "other": "{count} min restantes"
+    },
+    "remainingHours": "{h} h {m} restantes"
   }
 }

@@ -26,6 +26,8 @@ Promise.all([import('./library/store.js'), import('./library/routes.js'), import
     const store = st.createStore({ log });
     st.flushOnExit(store, log);
     library = { store, enricher: enrich.createEnricher(store, tmdb, { log }), handle: routes.handleLibrary };
+    // Contenus à reprendre enregistrés avant l'ajout des images larges : complétés une fois
+    for (const e of store.library().resume) library.enricher.maybeEnrich(e);
   })
   .catch((err) => console.error('Bibliothèque indisponible :', err.message));
 

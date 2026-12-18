@@ -46,6 +46,7 @@
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
       <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
@@ -82,7 +83,10 @@
     <!-- ---------- Télécommande ---------- -->
     <!-- ---------- Accueil : reprise et bibliothèque (rempli par app.js) ---------- -->
     <section class="view" data-view="home" aria-label="Accueil" data-i18n-aria="tabs.accueil" hidden>
-      <h1 class="view-title" data-i18n="tabs.accueil">Accueil</h1>
+      <header class="home-head">
+        <h1 class="view-title" data-i18n="tabs.accueil">Accueil</h1>
+        <button class="round sm" data-goto="history" aria-label="Historique" data-i18n-aria="home.history"><svg class="ic"><use href="#i-history"/></svg></button>
+      </header>
       <div id="home-body"></div>
     </section>
 
@@ -92,6 +96,7 @@
         <button class="page-back" data-goto="home" aria-label="Retour à l'accueil" data-i18n-aria="home.backHome"><svg class="ic"><use href="#i-left"/></svg></button>
         <h1 data-i18n="home.history">Historique</h1>
       </header>
+      <p class="hint history-since" id="history-since"></p>
       <div class="list" id="history-list"></div>
       <div class="u-state" id="history-state" hidden></div>
       <button type="button" class="u-link" id="history-more" data-i18n="home.more" hidden>Voir plus</button>

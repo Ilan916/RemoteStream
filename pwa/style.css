@@ -501,13 +501,6 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .h-card:active { transform: scale(.97); }
 .h-art { position: relative; width: 128px; height: 192px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
 .h-art .u-poster { width: 100%; height: 100%; border-radius: 0; }
-.h-art .badge.sm { position: absolute; left: 6px; top: 6px; height: 26px; min-width: 40px; padding: 0 6px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
-.h-art .badge.sm img.word { width: 40px; height: 16px; }
-.h-art .badge.sm img.mark { width: 16px; height: 16px; }
-.h-play { position: absolute; right: 8px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #000; }
-.h-play .ic { width: 16px; height: 16px; fill: currentColor; }
-.h-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); }
-.h-bar span { display: block; height: 100%; background: #4da3ff; }
 .h-card strong { font-size: 14px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .h-card .muted { font-size: 12px; margin-top: -3px; }
 .home-since { color: var(--muted); font-size: 13px; text-align: center; margin: 26px 4px 0; }
@@ -518,9 +511,6 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .row-del .ic { width: 18px; height: 18px; }
 .danger-row { margin-top: 22px; color: #ff453a; }
 .danger-row .row-ic { color: #ff453a; }
-.u-wl { display: inline-flex; align-items: center; gap: 8px; margin: 14px 4px 0; padding: 10px 16px; border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; }
-.u-wl.on { color: #4da3ff; background: rgba(77, 163, 255, .14); }
-.u-wl .ic { width: 18px; height: 18px; }
 .history-row .row-main { cursor: pointer; }
 
 /* Casting de la fiche */
@@ -531,3 +521,27 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .u-face.u-ph .ic { width: 28px; height: 28px; }
 .u-person strong { font-size: 13px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .u-person .muted { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Accueil : titre et accès à l'historique */
+.home-head { display: flex; align-items: center; justify-content: space-between; }
+.home-head .view-title { margin-bottom: 14px; }
+.history-since { margin: -8px 4px 16px; }
+/* Carte principale : dernier contenu regardé (--brand : couleur de la plateforme) */
+.h-hero { display: block; width: 100%; text-align: left; border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.h-hero:active { transform: scale(.99); }
+.h-hero-art { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface-2); }
+.h-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.h-hero-img.u-blur { filter: blur(22px) brightness(.55); transform: scale(1.2); }
+.h-hero-img.u-contain { object-fit: contain; }
+.h-hero-img.u-ph .ic { width: 40px; height: 40px; }
+.h-hero-body { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px; }
+.h-hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.h-hero-top strong { font-size: 19px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-hero-brand { flex: none; color: var(--brand); font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.h-hero-sub { color: #c9c9d4; font-size: 15px; }
+.h-hero-bar { display: block; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.h-hero-bar span { display: block; height: 100%; background: var(--brand); }
+.h-hero-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.h-hero-foot .muted { font-size: 15px; }
+.h-hero-play { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--brand) 45%, transparent); }
+.h-hero-play .ic { width: 22px; height: 22px; fill: currentColor; }

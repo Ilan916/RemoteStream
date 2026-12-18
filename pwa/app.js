@@ -1148,7 +1148,7 @@
 
     const watch = el('div');
     watch.id = 'u-watch';
-    const parts = [hero, el('h1', 'u-dtitle', t.title || I18n.t('common.untitled')), el('p', 'u-meta', meta.filter(Boolean).join(' · ')), watchlistButton(t)];
+    const parts = [hero, el('h1', 'u-dtitle', t.title || I18n.t('common.untitled')), el('p', 'u-meta', meta.filter(Boolean).join(' · '))];
     if (loading) {
       parts.push(el('p', 'u-overview'));
       parts.at(-1).innerHTML = '<span class="skel line"></span><span class="skel line"></span><span class="skel line short"></span>';
@@ -1403,35 +1403,63 @@
   function resume(e) {
     if (send('resume', { contentId: e.contentId })) toast(t('home.resuming', { title: mainTitle(e) }));
   }
-  // Titre de la watchlist ou film vu : sa fiche Recherche universelle (plateformes, lecture)
-  function openFromLibrary(r) {
-    showTab('search');
-    queueMicrotask(() => openDetail(r));
+  // Libellés d'épisode : court (« S2 · E4 ») sous les affiches, long sur la carte principale
+  function episodeLong(e) {
+    if (e.episode == null) return e.type === 'movie' ? t('common.movie') : '';
+    return e.season != null ? t('home.seasonEpisodeLong', { s: e.season, e: e.episode }) : t('home.episodeLong', { e: e.episode });
+  }
+  // Temps restant si la durée est connue, sinon date du dernier visionnage
+  function remainingText(e) {
+    if (!(e.duration > 0) || e.position == null) return agoText(e.lastWatchedAt);
+    const min = Math.max(1, Math.round((e.duration - e.position) / 60));
+    return min >= 60
+      ? t('home.remainingHours', { h: Math.floor(min / 60), m: String(min % 60).padStart(2, '0') })
+      : tn('home.remainingMin', min);
   }
 
+  // Carte principale : le dernier contenu regardé, en grand, aux couleurs de sa plateforme
+  function heroCard(e) {
+    const svc = SERVICES[e.platform];
+    const b = el('button', 'h-hero');
+    b.type = 'button';
+    b.style.setProperty('--brand', (svc && svc.color) || '#4da3ff');
+    const art = el('span', 'h-hero-art');
+    if (e.backdrop) art.append(posterEl(e.backdrop, 'h-hero-img'));
+    else if (!e.poster) art.append(posterEl(null, 'h-hero-img'));
+    else {
+      // Sans image large : l'affiche en entier, sur un fond flou de la même image
+      const blur = posterEl(e.poster, 'h-hero-img u-blur');
+      blur.setAttribute('aria-hidden', 'true');
+      art.append(blur, posterEl(e.poster, 'h-hero-img u-contain'));
+    }
+    const top = el('span', 'h-hero-top');
+    top.append(el('strong', '', mainTitle(e)), el('span', 'h-hero-brand', svc ? svc.name : ''));
+    const body = el('span', 'h-hero-body');
+    body.append(top);
+    const sub = episodeLong(e);
+    if (sub) body.append(el('span', 'h-hero-sub', sub));
+    const bar = progressBar('h-hero-bar', e);
+    if (bar) body.append(bar);
+    const foot = el('span', 'h-hero-foot');
+    const play = el('span', 'h-hero-play');
+    play.append(icon('i-play'));
+    foot.append(el('span', 'muted', remainingText(e)), play);
+    body.append(foot);
+    b.append(art, body);
+    b.setAttribute('aria-label', t('home.resumeAria', { title: [mainTitle(e), sub].filter(Boolean).join(', ') }));
+    b.addEventListener('click', () => resume(e));
+    return b;
+  }
+
+  // Autres contenus en cours : affiches, titre et épisode
   function resumeCard(e) {
     const b = el('button', 'h-card');
     b.type = 'button';
     const art = el('span', 'h-art');
     art.append(posterEl(e.poster, 'u-poster'));
-    if (SERVICES[e.platform]) art.append(badge(e.platform, 'sm'));
-    const play = el('span', 'h-play');
-    play.append(icon('i-play'));
-    art.append(play);
-    const bar = progressBar('h-bar', e);
-    if (bar) art.append(bar);
     b.append(art, el('strong', '', mainTitle(e)), el('span', 'muted', episodeLabel(e) || platformLabel(e.platform)));
     b.setAttribute('aria-label', t('home.resumeAria', { title: [mainTitle(e), episodeLabel(e)].filter(Boolean).join(' ') }));
     b.addEventListener('click', () => resume(e));
-    return b;
-  }
-  function watchlistCard(w) {
-    const b = el('button', 'h-card');
-    b.type = 'button';
-    const art = el('span', 'h-art');
-    art.append(posterEl(w.poster, 'u-poster'));
-    b.append(art, el('strong', '', w.title), el('span', 'muted', [w.year, w.tmdb.type === 'tv' ? t('common.series') : t('common.movie')].filter(Boolean).join(' · ')));
-    b.addEventListener('click', () => openFromLibrary({ type: w.tmdb.type, id: w.tmdb.id, title: w.title, year: w.year, poster: w.poster }));
     return b;
   }
   function libraryRow(e, sub, onClick) {
@@ -1446,8 +1474,6 @@
     if (onClick) row.append(icon('i-right', 'chevron'));
     return row;
   }
-  const tmdbOpener = (x) => (x.tmdb ? () => openFromLibrary({ type: x.tmdb.type, id: x.tmdb.id, title: mainTitle(x), poster: x.poster }) : null);
-
   function homeState(iconId, title, text, action, tone = '') {
     const box = el('div', `u-state ${tone}`);
     box.append(icon(iconId), el('strong', '', title), el('span', 'muted', text));
@@ -1474,46 +1500,16 @@
 
   function renderHome() {
     if (!library) return;
-    const L = library;
     const parts = [];
-    const label = (key) => el('h3', 'section-label', t(key));
-    const hrow = (cards) => {
-      const r = el('div', 'h-row');
-      r.append(...cards);
-      return r;
-    };
-    const list = (rows) => {
-      const l = el('div', 'list');
-      l.append(...rows);
-      return l;
-    };
     if (trackPrefEnabled === false) parts.push(el('p', 'hint', t('home.disabledNote')));
-    if (L.resume.length) parts.push(label('home.resume'), hrow(L.resume.map(resumeCard)));
-    if (L.watchlist.length) parts.push(label('home.watchlist'), hrow(L.watchlist.map(watchlistCard)));
-    if (L.seriesInProgress.length) {
-      parts.push(label('home.seriesInProgress'), list(L.seriesInProgress.slice(0, 6).map((s) =>
-        libraryRow({ ...s.last, poster: s.poster || s.last.poster }, [t('home.lastSeen', { ep: episodeLabel(s.last) || '—' }), platformLabel(s.platform)].join(' · '), () => resume(s.last)))));
+    const [first, ...others] = library.resume;
+    if (first) parts.push(el('h3', 'section-label', t('home.resume')), heroCard(first));
+    if (others.length) {
+      const row = el('div', 'h-row');
+      row.append(...others.map(resumeCard));
+      parts.push(el('h3', 'section-label', t('home.inProgress')), row);
     }
-    if (L.moviesWatched.length) {
-      parts.push(label('home.moviesWatched'), list(L.moviesWatched.slice(0, 6).map((m) =>
-        libraryRow(m, [platformLabel(m.platform), agoText(m.lastWatchedAt)].join(' · '), tmdbOpener(m)))));
-    }
-    if (L.seriesCompleted.length) {
-      parts.push(label('home.seriesCompleted'), list(L.seriesCompleted.slice(0, 6).map((s) =>
-        libraryRow({ ...s.last, poster: s.poster || s.last.poster }, [tn('home.episodesWatched', s.episodesWatched), platformLabel(s.platform)].join(' · '), tmdbOpener(s)))));
-    }
-    if (!parts.some((p) => p.classList.contains('section-label'))) {
-      parts.push(homeState('i-clock', t('home.emptyTitle'), t('home.emptyText')));
-    }
-    const hist = el('button', 'list-row card-row');
-    hist.type = 'button';
-    const ic = el('span', 'row-ic');
-    ic.append(icon('i-book'));
-    const main = el('span', 'row-main');
-    main.append(el('strong', '', t('home.fullHistory')));
-    hist.append(ic, main, icon('i-right', 'chevron'));
-    hist.addEventListener('click', () => showTab('history'));
-    parts.push(hist, el('p', 'home-since', t('home.since', { date: dateText(L.trackingSince) })));
+    if (!first) parts.push(homeState('i-clock', t('home.emptyTitle'), t('home.emptyText')));
     $('#home-body').replaceChildren(...parts);
   }
 
@@ -1534,6 +1530,10 @@
       state.className = 'u-state warn';
       state.hidden = false;
       return;
+    }
+    if (reset) {
+      // Rien d'avant l'installation : date de début du suivi en tête de page
+      loadLibrary().then((L) => ($('#history-since').textContent = t('home.since', { date: dateText(L.trackingSince) }))).catch(() => {});
     }
     list.append(...data.entries.map(historyRow));
     historyNext = data.next;
@@ -1601,39 +1601,6 @@
   $('#track-pref').addEventListener('change', (e) => {
     if (!send('setTrackPref', { enabled: e.target.checked })) paintTrackPref();
   });
-
-  // ----- Bouton « Ma liste » des fiches Universal Search -----
-  const inWatchlist = (r) => !!library && library.watchlist.some((w) => w.tmdb.type === r.type && Number(w.tmdb.id) === Number(r.id));
-  function watchlistButton(r) {
-    const b = el('button', 'u-wl');
-    b.type = 'button';
-    const paint = () => {
-      const on = inWatchlist(r);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-      b.replaceChildren(icon(on ? 'i-check' : 'i-plus'), document.createTextNode(t(on ? 'home.inList' : 'home.addList')));
-    };
-    paint();
-    if (!library) loadLibrary().then(paint).catch(() => {});
-    b.addEventListener('click', async () => {
-      const on = inWatchlist(r);
-      try {
-        if (on) await libraryApi(`/watchlist/${r.type}/${r.id}`, 'DELETE');
-        else {
-          const item = { type: r.type, id: Number(r.id), title: String(r.title || '').slice(0, 200) };
-          if (/^\d{4}$/.test(String(r.year || ''))) item.year = String(r.year);
-          if (typeof r.poster === 'string' && r.poster.startsWith('https://image.tmdb.org/')) item.poster = r.poster;
-          await libraryApi('/watchlist', 'POST', item);
-        }
-        await loadLibrary();
-        paint();
-        toast(t(on ? 'home.removedList' : 'home.addedList'));
-      } catch {
-        toast(t('home.error'));
-      }
-    });
-    return b;
-  }
 
   // ---------- Langue ----------
   function buildLanguageSetting() {

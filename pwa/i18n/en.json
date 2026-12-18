@@ -409,16 +409,6 @@
     "resume": "Continue watching",
     "resumeAria": "Resume {title}",
     "resuming": "Resuming “{title}”",
-    "watchlist": "My list",
-    "seriesInProgress": "Shows in progress",
-    "moviesWatched": "Movies watched",
-    "seriesCompleted": "Finished shows",
-    "lastSeen": "Last watched: {ep}",
-    "episodesWatched": {
-      "one": "{count} episode watched",
-      "other": "{count} episodes watched"
-    },
-    "fullHistory": "Full history",
     "since": "Tracked since {date} on this computer. Nothing earlier is known.",
     "emptyTitle": "Nothing to resume yet",
     "emptyText": "Your history starts today: watch a movie or an episode on the computer and it will show up here.",
@@ -431,10 +421,14 @@
     "clearConfirm": "Clear all watch history? “My list” is kept.",
     "cleared": "History cleared",
     "error": "Couldn’t do that, try again.",
-    "inList": "In my list",
-    "addList": "Add to my list",
-    "addedList": "Added to my list",
-    "removedList": "Removed from my list",
-    "completed": "Finished"
+    "completed": "Finished",
+    "inProgress": "In progress",
+    "seasonEpisodeLong": "Season {s} · Episode {e}",
+    "episodeLong": "Episode {e}",
+    "remainingMin": {
+      "one": "{count} min left",
+      "other": "{count} min left"
+    },
+    "remainingHours": "{h} h {m} left"
   }
 }

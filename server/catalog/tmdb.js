@@ -93,6 +93,7 @@ export function search(q, type, lang) {
         title: r.title || r.name,
         year: yearOf(r.release_date || r.first_air_date),
         poster: image(r.poster_path, 'w185'),
+        backdrop: image(r.backdrop_path, 'w780'),
       }));
   });
 }

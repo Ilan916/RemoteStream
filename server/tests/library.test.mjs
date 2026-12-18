@@ -272,3 +272,45 @@ test('enrichissement : sans clé TMDB ou en erreur, rien ne change', async () =>
   assert.equal(s.getEntry('netflix:80057281').tmdb, null);
   assert.equal(s.getEntry('netflix:80057281').poster, null);
 });
+
+test('enrichissement : image large pour l’Accueil, cherchée une seule fois', async () => {
+  const s = newStore();
+  const calls = [];
+  const fakeTmdb = {
+    hasKey: () => true,
+    search: async () => (calls.push('search'), [{ id: 157336, type: 'movie', title: 'Interstellar', poster: 'https://image.tmdb.org/p.jpg', backdrop: 'https://image.tmdb.org/b.jpg' }]),
+    title: async () => assert.fail('la recherche suffit'),
+  };
+  const en = createEnricher(s, fakeTmdb);
+  en.maybeEnrich(s.track(ev({ title: 'Interstellar', mediaType: 'movie', position: 40 })));
+  await en.idle();
+  assert.equal(s.getEntry('netflix:80057281').backdrop, 'https://image.tmdb.org/b.jpg');
+  en.maybeEnrich(s.track(ev({ position: 100 })));
+  await en.idle();
+  assert.equal(calls.length, 1);
+
+  // Film déjà identifié sans image large (entrée d'avant) : la fiche la complète, '' si elle n'en a pas
+  const s2 = newStore();
+  const e = s2.track(ev({ title: 'Vieux film', mediaType: 'movie' }));
+  s2.setEnrichment(e.contentId, { tmdb: { type: 'movie', id: 1 }, poster: 'https://image.tmdb.org/p.jpg' });
+  const en2 = createEnricher(s2, { hasKey: () => true, search: async () => assert.fail('déjà identifié'), title: async () => ({ backdrop: null }) });
+  en2.maybeEnrich(s2.rawEntry(e.contentId));
+  await en2.idle();
+  assert.equal(s2.getEntry(e.contentId).backdrop, '');
+});
+
+test('enrichissement : série déjà identifiée sans image large, la fiche la complète', async () => {
+  const s = newStore();
+  const e = s.track(ev({ seriesTitle: 'Dark', season: 1, episode: 1 }));
+  s.setEnrichment(e.seriesKey, { tmdb: { type: 'tv', id: 70523, lastSeason: 3, lastEpisode: 8, checkedAt: Date.now() } });
+  const fake = {
+    hasKey: () => true,
+    search: async () => assert.fail('déjà identifiée'),
+    title: async () => ({ seasons: 3, backdrop: 'https://image.tmdb.org/dark.jpg' }),
+    seasonEpisodeCount: async () => 8,
+  };
+  const en = createEnricher(s, fake);
+  en.maybeEnrich(s.rawEntry(e.contentId));
+  await en.idle();
+  assert.equal(s.getEntry(e.contentId).backdrop, 'https://image.tmdb.org/dark.jpg');
+});

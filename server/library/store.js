@@ -200,6 +200,7 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
         deviceId: ev.deviceId,
         tmdb: null,
         poster: null,
+        backdrop: null, // null : pas encore cherchée ; '' : aucune
       };
       data.entries[ev.contentId] = e;
     }
@@ -219,6 +220,7 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
         if (sib) {
           e.tmdb = sib.tmdb;
           e.poster = e.poster || sib.poster;
+          if (e.backdrop == null) e.backdrop = sib.backdrop ?? null;
         }
       }
     }
@@ -261,7 +263,7 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
   }
 
   // ----- Enrichissement TMDB (affiche, identifiant, fin de série) -----
-  // patch : { tmdb, poster } appliqué à toutes les entrées du groupe (série ou film)
+  // patch : { tmdb, poster, backdrop } appliqué à toutes les entrées du groupe (série ou film)
   function setEnrichment(groupKey, patch) {
     const t = now();
     let changed = false;
@@ -269,6 +271,7 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
       if (e.deletedAt || groupOf(e) !== groupKey) continue;
       if (patch.tmdb) e.tmdb = patch.tmdb;
       if (patch.poster) e.poster = patch.poster;
+      if (typeof patch.backdrop === 'string' && (patch.backdrop || e.backdrop == null)) e.backdrop = patch.backdrop;
       e.updatedAt = t;
       changed = true;
     }
@@ -298,6 +301,7 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
       platform: last.platform,
       tmdb: sorted.find((e) => e.tmdb)?.tmdb || null,
       poster: sorted.find((e) => e.poster)?.poster || null,
+      backdrop: sorted.find((e) => e.backdrop)?.backdrop || null,
       lastWatchedAt: last.lastWatchedAt,
       episodesWatched: eps.length,
       status: seriesStatus(eps),

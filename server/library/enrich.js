@@ -26,6 +26,7 @@ export function createEnricher(store, tmdb, { log = () => {}, now = () => Date.n
 
     let ref = e.tmdb;
     let poster = e.poster;
+    let backdrop = e.backdrop || null; // image large (Accueil)
     if (!ref) {
       const type = series ? 'tv' : e.type === 'movie' ? 'movie' : null;
       const results = await tmdb.search(query, type, LANG);
@@ -35,18 +36,28 @@ export function createEnricher(store, tmdb, { log = () => {}, now = () => Date.n
       if (!hit) return;
       ref = { type: hit.type, id: hit.id };
       poster = hit.poster || poster;
+      backdrop = hit.backdrop || backdrop;
     }
 
     // Série : dernière saison puis son nombre d'épisodes
-    if (ref.type === 'tv' && (!ref.checkedAt || now() - ref.checkedAt > RECHECK)) {
+    // (relue aussi s'il manque l'image large d'une série déjà identifiée)
+    if (ref.type === 'tv' && (!ref.checkedAt || now() - ref.checkedAt > RECHECK || !backdrop)) {
       const details = await tmdb.title('tv', ref.id, REGION, LANG);
       const lastSeason = details.seasons;
       const lastEpisode = lastSeason ? await tmdb.seasonEpisodeCount(ref.id, lastSeason) : null;
       ref = { type: 'tv', id: ref.id, lastSeason: lastSeason || null, lastEpisode: lastEpisode || null, checkedAt: now() };
       poster = poster || details.poster;
+      backdrop = backdrop || details.backdrop;
+    }
+    // Film déjà identifié sans image large (entrée antérieure) : la fiche la donne
+    if (!backdrop && ref.type === 'movie') {
+      const details = await tmdb.title('movie', ref.id, REGION, LANG);
+      backdrop = details.backdrop;
+      poster = poster || details.poster;
     }
 
-    store.setEnrichment(groupOf(e), { tmdb: ref, poster });
+    // '' : cherchée, aucune image large (on ne recherche plus)
+    store.setEnrichment(groupOf(e), { tmdb: ref, poster, backdrop: backdrop || '' });
   }
 
   async function drain() {
@@ -69,7 +80,7 @@ export function createEnricher(store, tmdb, { log = () => {}, now = () => Date.n
   function maybeEnrich(entry) {
     if (!entry || !tmdb.hasKey()) return;
     const key = groupOf(entry);
-    const fresh = entry.tmdb && (entry.tmdb.type !== 'tv' || (entry.tmdb.checkedAt && now() - entry.tmdb.checkedAt <= RECHECK));
+    const fresh = entry.tmdb && entry.backdrop != null && (entry.tmdb.type !== 'tv' || (entry.tmdb.checkedAt && now() - entry.tmdb.checkedAt <= RECHECK));
     if (fresh || attempted.has(key)) return;
     attempted.add(key);
     queue.push({ contentId: entry.contentId, key });
