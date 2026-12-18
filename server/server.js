@@ -132,8 +132,9 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 // Seuls ces messages circulent : commandes du téléphone vers l'extension, états et
 // résultats de l'extension vers le téléphone. Le reste est ignoré.
 const REMOTE_CMDS = new Set(['nav', 'ok', 'back', 'open', 'search', 'pick', 'skip', 'next',
-  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch', 'getTracks', 'setTrack']);
-const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus', 'tracks', 'track']);
+  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch', 'getTracks', 'setTrack',
+  'resume', 'getTrackPref', 'setTrackPref']);
+const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus', 'tracks', 'track', 'trackPref']);
 // Messages de l'hôte traités par le serveur lui-même, jamais relayés aux téléphones
 const HOST_PRIVATE = new Set(['track']);
 
@@ -209,6 +210,7 @@ wss.on('connection', (ws, req) => {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'ping') return send(ws, { type: 'pong' });
     if (role === 'remote') {
+      if (msg.type === 'cmd' && msg.cmd === 'resume') return resumeCommand(ws, msg);
       if (msg.type === 'cmd' && REMOTE_CMDS.has(msg.cmd)) broadcast(hosts, msg);
     } else if (HOST_TYPES.has(msg.type)) {
       if (HOST_PRIVATE.has(msg.type)) return handleTrack(msg.event);
@@ -326,6 +328,23 @@ function handleTrack(event) {
   } catch (err) {
     log('Bibliothèque : événement ignoré :', err.message);
   }
+}
+
+// Reprise : le téléphone ne donne que l'identifiant ; le lien vient de la bibliothèque
+// (jamais du téléphone), et l'extension vérifie encore qu'il mène à la bonne plateforme.
+function resumeCommand(ws, msg) {
+  const entry = library && typeof msg.contentId === 'string' ? library.store.getEntry(msg.contentId) : null;
+  if (!entry || !entry.link) return send(ws, { type: 'error', code: 'resume_missing' });
+  broadcast(hosts, {
+    type: 'cmd',
+    cmd: 'resume',
+    contentId: entry.contentId,
+    platform: entry.platform,
+    link: entry.link,
+    position: entry.position,
+    duration: entry.duration,
+    title: entry.seriesTitle || entry.title || '',
+  });
 }
 
 function unavailableLibrary(req, res) {

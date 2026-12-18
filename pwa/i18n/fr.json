@@ -115,7 +115,8 @@
     "lecture": "Lecture",
     "recherche": "Recherche",
     "apps": "Apps",
-    "reglages": "Réglages"
+    "reglages": "Réglages",
+    "accueil": "Accueil"
   },
   "contextSearch": {
     "rechercher": "Rechercher",
@@ -385,7 +386,52 @@
       "no_video": "Lance une vidéo d’abord",
       "no_player": "Lecteur introuvable",
       "timeout": "L’ordinateur met trop de temps à répondre",
-      "unknown_action": "Action inconnue"
+      "unknown_action": "Action inconnue",
+      "resume_missing": "Ce contenu n’est plus dans l’historique",
+      "resume_invalid": "Lien de reprise refusé"
     }
+  },
+  "home": {
+    "history": "Historique",
+    "backHome": "Retour à l’accueil",
+    "more": "Voir plus",
+    "clearHistory": "Effacer l’historique",
+    "library": "Bibliothèque",
+    "recordHistory": "Enregistrer l’historique",
+    "recordHistorySub": "Ce que tu regardes, gardé sur cet ordinateur",
+    "historySub": "Voir, supprimer ou tout effacer",
+    "seasonEpisode": "S{s} · É{e}",
+    "episodeOnly": "É{e}",
+    "justNow": "à l’instant",
+    "resume": "Reprendre",
+    "resumeAria": "Reprendre {title}",
+    "resuming": "Reprise de « {title} »",
+    "watchlist": "Ma liste",
+    "seriesInProgress": "Séries en cours",
+    "moviesWatched": "Films vus",
+    "seriesCompleted": "Séries terminées",
+    "lastSeen": "Dernier vu : {ep}",
+    "episodesWatched": {
+      "one": "{count} épisode vu",
+      "other": "{count} épisodes vus"
+    },
+    "fullHistory": "Historique complet",
+    "since": "Suivi depuis le {date} sur cet ordinateur. Rien d’avant n’est connu.",
+    "emptyTitle": "Rien à reprendre pour l’instant",
+    "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur l’ordinateur, il apparaîtra ici.",
+    "disabledNote": "L’historique est désactivé dans les Réglages : rien de nouveau n’est enregistré.",
+    "errorTitle": "Bibliothèque indisponible",
+    "errorText": "L’ordinateur ne répond pas. Vérifie que le serveur est lancé.",
+    "historyEmpty": "Aucun historique pour l’instant",
+    "delete": "Supprimer de l’historique",
+    "deleted": "Retiré de l’historique",
+    "clearConfirm": "Effacer tout l’historique de visionnage ? « Ma liste » est conservée.",
+    "cleared": "Historique effacé",
+    "error": "Action impossible, réessaie.",
+    "inList": "Dans ma liste",
+    "addList": "Ajouter à ma liste",
+    "addedList": "Ajouté à ma liste",
+    "removedList": "Retiré de ma liste",
+    "completed": "Terminé"
   }
 }

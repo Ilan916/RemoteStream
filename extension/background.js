@@ -3,7 +3,7 @@
 
 const DEFAULT_SERVER = 'ws://localhost:8787/ws';
 
-importScripts('services.js', 'adapters.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
+importScripts('services.js', 'adapters.js', 'lib/tracker-rules.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
 
 const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) => [id, s.url]));
 const URL_PATTERNS = STREAM_URL_PATTERNS;
@@ -59,7 +59,10 @@ async function connect() {
     if (msg.type === 'info') setState({ pin: msg.pin, urls: msg.urls, remotes: msg.remotes });
     else if (msg.type === 'remotes') {
       // Un téléphone de plus : il reçoit tout de suite les réglages Smart Skip
-      if (msg.count > state.remotes) sendSkipPrefs();
+      if (msg.count > state.remotes) {
+        sendSkipPrefs();
+        sendTrackPref();
+      }
       setState({ remotes: msg.count });
     }
     else if (msg.type === 'cmd') handleCommand(msg).catch((err) => send({ type: 'error', code: 'internal', detail: err.message }));
@@ -206,6 +209,9 @@ async function handleCommand(msg) {
   if (msg.cmd === 'setSkipPrefs') return chrome.storage.local.set({ smartSkip: sanitizeSkipPrefs(msg.prefs) });
   if (msg.cmd === 'open') return openService(msg.service);
   if (msg.cmd === 'watch') return watchTitle(msg);
+  if (msg.cmd === 'resume') return resumeContent(msg);
+  if (msg.cmd === 'getTrackPref') return sendTrackPref();
+  if (msg.cmd === 'setTrackPref') return chrome.storage.local.set({ trackHistory: msg.enabled !== false });
 
   const tab = await refreshTarget();
   if (!tab) {
@@ -324,6 +330,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // Lecteur en iframe : sa lecture ne compte que pour une recherche universelle en cours
     if (sender.frameId !== 0 && (!w || msg.state !== 'playing')) return;
     if (WATCH_END.includes(msg.state)) watchTabs.delete(sender.tab.id);
+    if (msg.state === 'playing' && resumeTabs.has(sender.tab.id)) afterResumePlaying(sender.tab.id);
     send({ type: 'watchStatus', state: msg.state, service: msg.service || w?.service, title: msg.title || w?.title || '' });
   } else if (msg.type === 'status' && sender.tab) {
     if (targetTabId === null) refreshTarget();
@@ -397,12 +404,77 @@ function flushOutbox() {
   });
 }
 
-// Historique désactivé : la file en attente est vidée aussi
+// Réglage « Enregistrer l'historique » : envoyé aux téléphones à chaque changement.
+// Désactivé : la file en attente est vidée aussi.
+async function sendTrackPref() {
+  const { trackHistory } = await chrome.storage.local.get('trackHistory');
+  send({ type: 'trackPref', enabled: trackHistory !== false });
+}
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.trackHistory && changes.trackHistory.newValue === false) {
-    serial(() => chrome.storage.local.remove('trackOutbox'));
-  }
+  if (area !== 'local' || !changes.trackHistory) return;
+  if (changes.trackHistory.newValue === false) serial(() => chrome.storage.local.remove('trackOutbox'));
+  sendTrackPref();
 });
+
+// ---------- Reprise (Fast Start) ----------
+// Lien fourni par la bibliothèque du serveur, revérifié ici : https et site de la plateforme.
+// La plateforme reprend d'elle-même (Netflix, Disney+, Prime) ; sinon on se repositionne
+// une fois la lecture confirmée, si elle est repartie du début.
+const resumeTabs = new Map(); // onglet → position enregistrée
+async function resumeContent(msg) {
+  const platform = String(msg.platform || '');
+  const link = String(msg.link || '');
+  const title = String(msg.title || '').slice(0, 200);
+  if (!SITES[platform] || !TrackerRules.linkAllowed(platform, link)) {
+    send({ type: 'error', code: 'resume_invalid' });
+    return;
+  }
+  const tab = await findTargetTab();
+  let tabId;
+  if (tab) {
+    await chrome.tabs.update(tab.id, { url: link, active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+    tabId = tab.id;
+  } else {
+    const t = await chrome.tabs.create({ url: link, active: true });
+    await chrome.windows.update(t.windowId, { focused: true });
+    tabId = t.id;
+  }
+  targetTabId = tabId;
+  const position = Number(msg.position) || 0;
+  const duration = Number(msg.duration) || 0;
+  // Position utile seulement entre 30 s et 95 % (au-delà, repartir du début ou de la suite est normal)
+  if (position > 30 && (!duration || position < duration * 0.95)) resumeTabs.set(tabId, position);
+  else resumeTabs.delete(tabId);
+  watchTabs.set(tabId, { service: platform, title });
+  send({ type: 'watchStatus', state: 'opening', service: platform, title });
+
+  await waitTabComplete(tabId);
+  const payload = { type: 'remote', cmd: 'resume', title };
+  for (let i = 0; i < 2; i++) {
+    try {
+      await chrome.tabs.sendMessage(tabId, payload, { frameId: 0 });
+      return;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  try {
+    await injectInto(await chrome.tabs.get(tabId));
+    await chrome.tabs.sendMessage(tabId, payload, { frameId: 0 });
+  } catch (err) {
+    send({ type: 'error', code: 'tab_unreachable', detail: err.message });
+  }
+}
+
+// Lecture confirmée : repositionnement si la plateforme est repartie du début
+async function afterResumePlaying(tabId) {
+  const position = resumeTabs.get(tabId);
+  resumeTabs.delete(tabId);
+  if (!position) return;
+  await sleep(2500); // le temps que la plateforme applique sa propre reprise
+  chrome.tabs.sendMessage(tabId, { type: 'remote', cmd: 'resumeSeek', position }).catch(() => {});
+}
 
 // L'onglet cible suit l'onglet que l'utilisateur affiche ; on oublie les onglets fermés
 chrome.tabs.onActivated.addListener(() => refreshTarget());

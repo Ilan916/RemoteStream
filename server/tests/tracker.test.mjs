@@ -107,3 +107,16 @@ test('dernier point seulement si la position a bougé', () => {
   R.sent(st, 'ended', { position: 2700, now: 0 });
   assert.equal(R.needsFinal(st, { position: 2690 }), false);
 });
+
+test('reprise : seuls les liens https vers la plateforme sont rouverts', () => {
+  assert.equal(R.linkAllowed('netflix', 'https://www.netflix.com/watch/81947717'), true);
+  assert.equal(R.linkAllowed('prime', 'https://www.amazon.fr/gp/video/detail/0ABC123'), true);
+  assert.equal(R.linkAllowed('crunchyroll', 'https://www.crunchyroll.com/watch/GRDV0019R'), true);
+  assert.equal(R.linkAllowed('netflix', 'http://www.netflix.com/watch/1'), false);
+  assert.equal(R.linkAllowed('netflix', 'https://netflix.com.evil.example/watch/1'), false);
+  assert.equal(R.linkAllowed('netflix', 'https://evilnetflix.com/watch/1'), false);
+  assert.equal(R.linkAllowed('netflix', 'https://user@www.netflix.com/watch/1'), false);
+  assert.equal(R.linkAllowed('netflix', 'https://www.disneyplus.com/play/1'), false);
+  assert.equal(R.linkAllowed('netflix', 'javascript:alert(1)'), false);
+  assert.equal(R.linkAllowed('inconnu', 'https://www.netflix.com/watch/1'), false);
+});

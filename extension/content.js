@@ -910,6 +910,26 @@
     if ((w.phase === 'opened' || w.phase === 'shown') && v && !v.paused && playerMode(v)) reportWatch('playing');
   }
 
+  // Reprise (Fast Start) : la page du contenu vient d'être ouverte. Même suivi que la recherche
+  // universelle (connexion, abonnement, lecture confirmée), titre déjà ouvert et inclus.
+  function startResume(msg) {
+    sessionStorage.setItem(WATCH_KEY, JSON.stringify({
+      title: String(msg.title || ''), year: null, kind: 'abonnement', phase: 'opened', sent: [], at: Date.now(),
+    }));
+    startWatchMonitor();
+    // Fiche plutôt que lecteur (Prime) : bouton de lecture (« Reprendre »)
+    if (!playerMode(getVideo())) focusAfterOpen('', 10);
+  }
+
+  // Repositionnement si la plateforme est repartie du début (moins de 15 s lues)
+  function resumeSeek(v, position) {
+    // Disney+ n'avance que par sauts de 10 s : on laisse sa reprise native
+    if (SITE === 'disney' || !v || !playerMode(v) || !(position > 0)) return;
+    const { currentTime } = playback(v);
+    if (currentTime > 15 || Math.abs(currentTime - position) < 10) return;
+    seek(v, position - currentTime);
+  }
+
   if (IS_TOP && watchState()) {
     startWatchMonitor();
     // Fiche ouverte par un rechargement complet (Prime) : on reprend la recherche du bouton de lecture
@@ -1224,7 +1244,7 @@
     const navCmd = msg.cmd === 'nav' || msg.cmd === 'ok';
 
     // Dans une iframe (lecteur Crunchyroll) : commandes vidéo, et flèches/OK en mode lecteur
-    if (!IS_TOP && !(v && (videoCmd || msg.cmd === 'skip' || msg.cmd === 'next' || (navCmd && pm)))) return;
+    if (!IS_TOP && !(v && (videoCmd || msg.cmd === 'skip' || msg.cmd === 'next' || msg.cmd === 'resumeSeek' || (navCmd && pm)))) return;
     // Dans la page principale, on laisse l'iframe gérer la vidéo si on n'en a pas
     if (IS_TOP && videoCmd && !v) return;
     if (IS_TOP && navCmd && !v && PLAYER_URL.test(location.pathname) && document.querySelector('iframe')) return;
@@ -1252,6 +1272,8 @@
         case 'volume': return void setVolume(v, msg.delta || 0.1);
         case 'mute': return void toggleMute(v);
         case 'fullscreen': return void toggleVideoFullscreen();
+        case 'resume': return void (IS_TOP && startResume(msg));
+        case 'resumeSeek': return void resumeSeek(v, Number(msg.position));
         case 'getTracks': return void (IS_TOP && getTracks());
         case 'setTrack': return void (IS_TOP && setTrack(msg.kind === 'audio' ? 'audio' : 'subs', String(msg.id)));
       }

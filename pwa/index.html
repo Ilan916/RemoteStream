@@ -79,6 +79,27 @@
   <div id="app" class="app" hidden>
 
     <!-- ---------- Télécommande ---------- -->
+    <!-- ---------- Accueil : reprise et bibliothèque (rempli par app.js) ---------- -->
+    <section class="view" data-view="home" aria-label="Accueil" data-i18n-aria="tabs.accueil" hidden>
+      <h1 class="view-title" data-i18n="tabs.accueil">Accueil</h1>
+      <div id="home-body"></div>
+    </section>
+
+    <!-- ---------- Historique complet (page de l'Accueil) ---------- -->
+    <section class="view" data-view="history" aria-label="Historique" data-i18n-aria="home.history" hidden>
+      <header class="page-head">
+        <button class="page-back" data-goto="home" aria-label="Retour à l'accueil" data-i18n-aria="home.backHome"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1 data-i18n="home.history">Historique</h1>
+      </header>
+      <div class="list" id="history-list"></div>
+      <div class="u-state" id="history-state" hidden></div>
+      <button type="button" class="u-link" id="history-more" data-i18n="home.more" hidden>Voir plus</button>
+      <button type="button" class="list-row card-row danger-row" id="history-clear">
+        <span class="row-ic"><svg class="ic"><use href="#i-close"/></svg></span>
+        <span class="row-main"><strong data-i18n="home.clearHistory">Effacer l'historique</strong></span>
+      </button>
+    </section>
+
     <section class="view" data-view="remote" aria-label="Télécommande" data-i18n-aria="remote.telecommande">
       <header class="remote-top">
         <button class="round" data-cmd="back" aria-label="Retour" data-i18n-aria="remote.retour"><svg class="ic"><use href="#i-back"/></svg></button>
@@ -224,6 +245,20 @@
         </button>
       </div>
 
+      <h3 class="section-label" data-i18n="home.library">Bibliothèque</h3>
+      <div class="list">
+        <label class="list-row">
+          <span class="row-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
+          <span class="row-main"><strong data-i18n="home.recordHistory">Enregistrer l'historique</strong><span class="muted" id="track-pref-sub" data-i18n="home.recordHistorySub">Ce que tu regardes, gardé sur cet ordinateur</span></span>
+          <span class="switch"><input type="checkbox" id="track-pref" aria-label="Enregistrer l'historique" data-i18n-aria="home.recordHistory" disabled /><span></span></span>
+        </label>
+        <button class="list-row" id="settings-history">
+          <span class="row-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="row-main"><strong data-i18n="home.history">Historique</strong><span class="muted" data-i18n="home.historySub">Voir, supprimer ou tout effacer</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+      </div>
+
       <h3 class="section-label" data-i18n="settings.langue">Langue</h3>
       <div class="list">
         <label class="list-row select-row">
@@ -340,6 +375,7 @@
 
     <!-- ---------- Barre d'onglets ---------- -->
     <nav class="tabbar" aria-label="Navigation" data-i18n-aria="tabs.navigation">
+      <button class="tabbar-btn" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span data-i18n="tabs.accueil">Accueil</span></button>
       <button class="tabbar-btn" data-tab="remote"><svg class="ic"><use href="#i-remote"/></svg><span data-i18n="tabs.telecommande">Télécommande</span></button>
       <button class="tabbar-btn" data-tab="play"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="tabs.lecture">Lecture</span></button>
       <button class="tabbar-btn" data-tab="search"><svg class="ic"><use href="#i-search"/></svg><span data-i18n="tabs.recherche">Recherche</span></button>

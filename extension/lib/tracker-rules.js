@@ -41,6 +41,24 @@ var TrackerRules = (() => {
     return `${u.origin}${path.slice(0, at + id.length)}`;
   }
 
+  // Domaines autorisés pour rouvrir un lien enregistré (reprise) : https et site de la plateforme
+  const DOMAINS = {
+    netflix: ['netflix.com'],
+    prime: ['primevideo.com', 'amazon.fr', 'amazon.com', 'amazon.co.uk', 'amazon.de'],
+    disney: ['disneyplus.com'],
+    crunchyroll: ['crunchyroll.com'],
+  };
+  function linkAllowed(site, link) {
+    let u;
+    try {
+      u = new URL(link);
+    } catch {
+      return false;
+    }
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
+    return (DOMAINS[site] || []).some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`));
+  }
+
   // Prime garde la même adresse pour tous les épisodes d'une saison : l'épisode s'ajoute à l'id
   function contentId(site, id, meta = {}) {
     if (site === 'prime' && meta.episode != null) return `prime:${id}-s${meta.season ?? 0}e${meta.episode}`;
@@ -101,5 +119,5 @@ var TrackerRules = (() => {
   // Dernier point à la fermeture ou au changement de contenu : seulement si quelque chose a bougé
   const needsFinal = (st, s) => st.started && st.lastKind !== 'ended' && Math.abs(s.position - st.lastPos) >= 1;
 
-  return { SITES, MIN_WATCHED, pageId, linkFor, contentId, parseEpisode, fromParts, initial, decide, sent, needsFinal };
+  return { SITES, MIN_WATCHED, pageId, linkFor, linkAllowed, contentId, parseEpisode, fromParts, initial, decide, sent, needsFinal };
 })();

@@ -115,7 +115,8 @@
     "lecture": "Playback",
     "recherche": "Search",
     "apps": "Apps",
-    "reglages": "Settings"
+    "reglages": "Settings",
+    "accueil": "Home"
   },
   "contextSearch": {
     "rechercher": "Search",
@@ -385,7 +386,52 @@
       "no_video": "Start a video first",
       "no_player": "Player not found",
       "timeout": "The computer is taking too long to respond",
-      "unknown_action": "Unknown action"
+      "unknown_action": "Unknown action",
+      "resume_missing": "This item is no longer in your history",
+      "resume_invalid": "Resume link refused"
     }
+  },
+  "home": {
+    "history": "History",
+    "backHome": "Back to home",
+    "more": "Show more",
+    "clearHistory": "Clear history",
+    "library": "Library",
+    "recordHistory": "Save watch history",
+    "recordHistorySub": "What you watch, kept on this computer",
+    "historySub": "View, delete or clear everything",
+    "seasonEpisode": "S{s} · E{e}",
+    "episodeOnly": "E{e}",
+    "justNow": "just now",
+    "resume": "Continue watching",
+    "resumeAria": "Resume {title}",
+    "resuming": "Resuming “{title}”",
+    "watchlist": "My list",
+    "seriesInProgress": "Shows in progress",
+    "moviesWatched": "Movies watched",
+    "seriesCompleted": "Finished shows",
+    "lastSeen": "Last watched: {ep}",
+    "episodesWatched": {
+      "one": "{count} episode watched",
+      "other": "{count} episodes watched"
+    },
+    "fullHistory": "Full history",
+    "since": "Tracked since {date} on this computer. Nothing earlier is known.",
+    "emptyTitle": "Nothing to resume yet",
+    "emptyText": "Your history starts today: watch a movie or an episode on the computer and it will show up here.",
+    "disabledNote": "Watch history is turned off in Settings: nothing new is saved.",
+    "errorTitle": "Library unavailable",
+    "errorText": "The computer isn’t responding. Check that the server is running.",
+    "historyEmpty": "No history yet",
+    "delete": "Remove from history",
+    "deleted": "Removed from history",
+    "clearConfirm": "Clear all watch history? “My list” is kept.",
+    "cleared": "History cleared",
+    "error": "Couldn’t do that, try again.",
+    "inList": "In my list",
+    "addList": "Add to my list",
+    "addedList": "Added to my list",
+    "removedList": "Removed from my list",
+    "completed": "Finished"
   }
 }

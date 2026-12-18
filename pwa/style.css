@@ -265,14 +265,15 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 /* ============ Barre d'onglets ============ */
 .tabbar {
   position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 5;
-  width: min(100%, 480px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+  /* Largeur selon le libellé (« Télécommande » est long), place restante partagée */
+  width: min(100%, 480px); display: flex; gap: 0;
   padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px);
   background: rgba(20, 20, 26, .86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid var(--line);
 }
 .tabbar-btn {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0; border-radius: 18px;
-  color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: -.02em; min-width: 0;
+  color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: -.02em; min-width: 0; flex: 1 1 auto; padding-inline: 3px;
 }
 .tabbar-btn span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tabbar-btn .ic { width: 24px; height: 24px; }
@@ -492,3 +493,32 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .select-row { position: relative; }
 .select-row select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .select-row:has(select:focus-visible) { outline: 2px solid #4da3ff; outline-offset: -2px; }
+
+/* ============ Accueil : reprise et bibliothèque ============ */
+.h-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px 4px; scrollbar-width: none; }
+.h-row::-webkit-scrollbar { display: none; }
+.h-card { flex: none; width: 128px; scroll-snap-align: start; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.h-card:active { transform: scale(.97); }
+.h-art { position: relative; width: 128px; height: 192px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.h-art .u-poster { width: 100%; height: 100%; border-radius: 0; }
+.h-art .badge.sm { position: absolute; left: 6px; top: 6px; height: 26px; min-width: 40px; padding: 0 6px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
+.h-art .badge.sm img.word { width: 40px; height: 16px; }
+.h-art .badge.sm img.mark { width: 16px; height: 16px; }
+.h-play { position: absolute; right: 8px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #000; }
+.h-play .ic { width: 16px; height: 16px; fill: currentColor; }
+.h-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); }
+.h-bar span { display: block; height: 100%; background: #4da3ff; }
+.h-card strong { font-size: 14px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.h-card .muted { font-size: 12px; margin-top: -3px; }
+.home-since { color: var(--muted); font-size: 13px; text-align: center; margin: 26px 4px 0; }
+.row-progress { display: block; height: 3px; border-radius: 2px; background: var(--surface-3); margin-top: 8px; overflow: hidden; max-width: 160px; }
+.row-progress span { display: block; height: 100%; background: #4da3ff; }
+.row-del { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.row-del:active { background: var(--surface-3); }
+.row-del .ic { width: 18px; height: 18px; }
+.danger-row { margin-top: 22px; color: #ff453a; }
+.danger-row .row-ic { color: #ff453a; }
+.u-wl { display: inline-flex; align-items: center; gap: 8px; margin: 14px 4px 0; padding: 10px 16px; border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; }
+.u-wl.on { color: #4da3ff; background: rgba(77, 163, 255, .14); }
+.u-wl .ic { width: 18px; height: 18px; }
+.history-row .row-main { cursor: pointer; }

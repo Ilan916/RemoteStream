@@ -117,10 +117,18 @@
       try { msg = JSON.parse(e.data); } catch { return; }
       if (msg.type === 'host') {
         // Chrome vient de se connecter : on récupère les réglages Smart Skip
-        if (msg.connected && !hostConnected) ws.send(JSON.stringify({ type: 'cmd', cmd: 'getSkipPrefs' }));
+        if (msg.connected && !hostConnected) {
+          ws.send(JSON.stringify({ type: 'cmd', cmd: 'getSkipPrefs' }));
+          ws.send(JSON.stringify({ type: 'cmd', cmd: 'getTrackPref' }));
+        }
         hostConnected = msg.connected;
         if (msg.name) setDeviceName(msg.name);
         setDevice(msg.connected ? 'on' : 'warn', msg.connected ? 'device.connected' : 'device.chromeOff');
+        paintTrackPref();
+      } else if (msg.type === 'trackPref') {
+        trackPrefEnabled = !!msg.enabled;
+        paintTrackPref();
+        if (!$('[data-view="home"]').hidden) renderHome();
       } else if (msg.type === 'status') {
         last = msg;
         render(msg);
@@ -152,6 +160,7 @@
         return showPin(t('pin.tooMany', { seconds: e.reason || 30 }));
       }
       hostConnected = false;
+      paintTrackPref();
       setDevice('off', 'device.offline');
       retryTimer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
     };
@@ -212,7 +221,7 @@
 
   // ---------- Onglets ----------
   // Pages rattachées à un onglet (l'onglet reste allumé dans la barre)
-  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings' };
+  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings', history: 'home' };
 
   function showTab(name) {
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name));
@@ -222,11 +231,13 @@
     if (name === 'smartskip') queueMicrotask(openSmartSkip);
     if (name === 'search') queueMicrotask(enterSearch);
     if (name === 'searchsettings') queueMicrotask(buildCatalogSettings);
+    if (name === 'home') queueMicrotask(loadHome);
+    if (name === 'history') queueMicrotask(() => loadHistory(true));
     localStorage.setItem('tab', name);
     scrollTo(0, 0);
   }
   $$('.tabbar-btn').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  showTab(localStorage.getItem('tab') || 'remote');
+  showTab(localStorage.getItem('tab') || 'home');
 
   // ---------- Envoi des commandes ----------
   function send(cmd, extra = {}) {
@@ -1110,7 +1121,7 @@
 
     const watch = el('div');
     watch.id = 'u-watch';
-    const parts = [hero, el('h1', 'u-dtitle', t.title || I18n.t('common.untitled')), el('p', 'u-meta', meta.filter(Boolean).join(' · '))];
+    const parts = [hero, el('h1', 'u-dtitle', t.title || I18n.t('common.untitled')), el('p', 'u-meta', meta.filter(Boolean).join(' · ')), watchlistButton(t)];
     if (loading) {
       parts.push(el('p', 'u-overview'));
       parts.at(-1).innerHTML = '<span class="skel line"></span><span class="skel line"></span><span class="skel line short"></span>';
@@ -1299,6 +1310,303 @@
     }
   })();
 
+  // ---------- Accueil : reprise (Fast Start) et bibliothèque ----------
+  // Les données restent sur l'ordinateur (server/data/library.json) ; lues via /api/library avec le PIN.
+  let library = null; // dernière réponse de GET /api/library
+  let libraryLoading = null;
+  let trackPrefEnabled = null; // réglage de l'extension, inconnu tant que Chrome n'a pas répondu
+
+  async function libraryApi(path, method = 'GET', body) {
+    let res;
+    try {
+      res = await fetch(`/api/library${path}`, {
+        method,
+        cache: 'no-store',
+        headers: { 'X-Pin': localStorage.getItem('pin') || '', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw Object.assign(new Error('network'), { code: navigator.onLine === false ? 'offline' : 'provider_down' });
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    if (!res.ok || !data || data.error) {
+      const code = res.status === 401 ? 'auth' : res.status === 429 ? 'rate_limited' : 'provider_down';
+      throw Object.assign(new Error(code), { code });
+    }
+    return data;
+  }
+  function loadLibrary() {
+    if (!libraryLoading) {
+      libraryLoading = libraryApi('').then((d) => (library = d)).finally(() => (libraryLoading = null));
+    }
+    return libraryLoading;
+  }
+
+  const platformLabel = (id) => (SERVICES[id] ? SERVICES[id].name : id || '');
+  function episodeLabel(e) {
+    if (e.episode == null) return '';
+    return e.season != null ? t('home.seasonEpisode', { s: e.season, e: e.episode }) : t('home.episodeOnly', { e: e.episode });
+  }
+  const mainTitle = (e) => e.seriesTitle || e.title || t('common.untitled');
+  const progressOf = (e) => (e.duration > 0 && e.position != null ? Math.min(1, e.position / e.duration) : 0);
+  const dateText = (ms) => new Intl.DateTimeFormat(I18n.locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(ms);
+  function agoText(ms) {
+    const s = (ms - Date.now()) / 1000;
+    const rtf = new Intl.RelativeTimeFormat(I18n.locale, { numeric: 'auto' });
+    for (const [unit, size] of [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]]) {
+      if (Math.abs(s) >= size) return rtf.format(Math.round(s / size), unit);
+    }
+    return t('home.justNow');
+  }
+  function progressBar(cls, e) {
+    const p = progressOf(e);
+    if (!p) return null;
+    const bar = el('span', cls);
+    const fill = el('span');
+    fill.style.width = `${Math.max(2, Math.round(p * 100))}%`;
+    bar.append(fill);
+    return bar;
+  }
+
+  // Reprise : le téléphone n'envoie que l'identifiant, le serveur fournit le lien enregistré
+  function resume(e) {
+    if (send('resume', { contentId: e.contentId })) toast(t('home.resuming', { title: mainTitle(e) }));
+  }
+  // Titre de la watchlist ou film vu : sa fiche Recherche universelle (plateformes, lecture)
+  function openFromLibrary(r) {
+    showTab('search');
+    queueMicrotask(() => openDetail(r));
+  }
+
+  function resumeCard(e) {
+    const b = el('button', 'h-card');
+    b.type = 'button';
+    const art = el('span', 'h-art');
+    art.append(posterEl(e.poster, 'u-poster'));
+    if (SERVICES[e.platform]) art.append(badge(e.platform, 'sm'));
+    const play = el('span', 'h-play');
+    play.append(icon('i-play'));
+    art.append(play);
+    const bar = progressBar('h-bar', e);
+    if (bar) art.append(bar);
+    b.append(art, el('strong', '', mainTitle(e)), el('span', 'muted', episodeLabel(e) || platformLabel(e.platform)));
+    b.setAttribute('aria-label', t('home.resumeAria', { title: [mainTitle(e), episodeLabel(e)].filter(Boolean).join(' ') }));
+    b.addEventListener('click', () => resume(e));
+    return b;
+  }
+  function watchlistCard(w) {
+    const b = el('button', 'h-card');
+    b.type = 'button';
+    const art = el('span', 'h-art');
+    art.append(posterEl(w.poster, 'u-poster'));
+    b.append(art, el('strong', '', w.title), el('span', 'muted', [w.year, w.tmdb.type === 'tv' ? t('common.series') : t('common.movie')].filter(Boolean).join(' · ')));
+    b.addEventListener('click', () => openFromLibrary({ type: w.tmdb.type, id: w.tmdb.id, title: w.title, year: w.year, poster: w.poster }));
+    return b;
+  }
+  function libraryRow(e, sub, onClick) {
+    const row = el(onClick ? 'button' : 'div', 'list-row');
+    if (onClick) {
+      row.type = 'button';
+      row.addEventListener('click', onClick);
+    }
+    const main = el('span', 'row-main');
+    main.append(el('strong', '', mainTitle(e)), el('span', 'muted', sub));
+    row.append(posterEl(e.poster, 'u-poster'), main);
+    if (onClick) row.append(icon('i-right', 'chevron'));
+    return row;
+  }
+  const tmdbOpener = (x) => (x.tmdb ? () => openFromLibrary({ type: x.tmdb.type, id: x.tmdb.id, title: mainTitle(x), poster: x.poster }) : null);
+
+  function homeState(iconId, title, text, action, tone = '') {
+    const box = el('div', `u-state ${tone}`);
+    box.append(icon(iconId), el('strong', '', title), el('span', 'muted', text));
+    if (action) {
+      const b = el('button', 'u-retry', action[0]);
+      b.type = 'button';
+      b.addEventListener('click', action[1]);
+      box.append(b);
+    }
+    return box;
+  }
+
+  async function loadHome() {
+    if (!library) $('#home-body').replaceChildren(el('p', 'home-since', t('common.loading')));
+    try {
+      await loadLibrary();
+    } catch (e) {
+      const [title, text] = e.code === 'auth' ? catalogError('auth') : [t('home.errorTitle'), t('home.errorText')];
+      $('#home-body').replaceChildren(homeState('i-info', title, text, [t('common.retry'), loadHome], 'warn'));
+      return;
+    }
+    renderHome();
+  }
+
+  function renderHome() {
+    if (!library) return;
+    const L = library;
+    const parts = [];
+    const label = (key) => el('h3', 'section-label', t(key));
+    const hrow = (cards) => {
+      const r = el('div', 'h-row');
+      r.append(...cards);
+      return r;
+    };
+    const list = (rows) => {
+      const l = el('div', 'list');
+      l.append(...rows);
+      return l;
+    };
+    if (trackPrefEnabled === false) parts.push(el('p', 'hint', t('home.disabledNote')));
+    if (L.resume.length) parts.push(label('home.resume'), hrow(L.resume.map(resumeCard)));
+    if (L.watchlist.length) parts.push(label('home.watchlist'), hrow(L.watchlist.map(watchlistCard)));
+    if (L.seriesInProgress.length) {
+      parts.push(label('home.seriesInProgress'), list(L.seriesInProgress.slice(0, 6).map((s) =>
+        libraryRow({ ...s.last, poster: s.poster || s.last.poster }, [t('home.lastSeen', { ep: episodeLabel(s.last) || '—' }), platformLabel(s.platform)].join(' · '), () => resume(s.last)))));
+    }
+    if (L.moviesWatched.length) {
+      parts.push(label('home.moviesWatched'), list(L.moviesWatched.slice(0, 6).map((m) =>
+        libraryRow(m, [platformLabel(m.platform), agoText(m.lastWatchedAt)].join(' · '), tmdbOpener(m)))));
+    }
+    if (L.seriesCompleted.length) {
+      parts.push(label('home.seriesCompleted'), list(L.seriesCompleted.slice(0, 6).map((s) =>
+        libraryRow({ ...s.last, poster: s.poster || s.last.poster }, [tn('home.episodesWatched', s.episodesWatched), platformLabel(s.platform)].join(' · '), tmdbOpener(s)))));
+    }
+    if (!parts.some((p) => p.classList.contains('section-label'))) {
+      parts.push(homeState('i-clock', t('home.emptyTitle'), t('home.emptyText')));
+    }
+    const hist = el('button', 'list-row card-row');
+    hist.type = 'button';
+    const ic = el('span', 'row-ic');
+    ic.append(icon('i-book'));
+    const main = el('span', 'row-main');
+    main.append(el('strong', '', t('home.fullHistory')));
+    hist.append(ic, main, icon('i-right', 'chevron'));
+    hist.addEventListener('click', () => showTab('history'));
+    parts.push(hist, el('p', 'home-since', t('home.since', { date: dateText(L.trackingSince) })));
+    $('#home-body').replaceChildren(...parts);
+  }
+
+  // ----- Historique complet : paginé, suppression d'un élément ou de tout -----
+  let historyNext = null;
+  async function loadHistory(reset) {
+    const list = $('#history-list');
+    const state = $('#history-state');
+    if (reset) {
+      list.replaceChildren();
+      historyNext = null;
+    }
+    let data;
+    try {
+      data = await libraryApi(`/history?limit=30${historyNext ? `&before=${historyNext}` : ''}`);
+    } catch {
+      state.replaceChildren(icon('i-info'), el('strong', '', t('home.errorTitle')), el('span', 'muted', t('home.errorText')));
+      state.className = 'u-state warn';
+      state.hidden = false;
+      return;
+    }
+    list.append(...data.entries.map(historyRow));
+    historyNext = data.next;
+    paintHistory();
+  }
+  function paintHistory() {
+    const list = $('#history-list');
+    const state = $('#history-state');
+    const empty = !list.children.length;
+    list.hidden = empty;
+    $('#history-clear').hidden = empty;
+    $('#history-more').hidden = !historyNext;
+    state.hidden = !empty;
+    if (empty) {
+      state.className = 'u-state';
+      state.replaceChildren(icon('i-clock'), el('strong', '', t('home.historyEmpty')), el('span', 'muted', t('home.emptyText')));
+    }
+  }
+  function historyRow(e) {
+    const sub = [episodeLabel(e), platformLabel(e.platform), agoText(e.lastWatchedAt)].filter(Boolean).join(' · ');
+    const row = libraryRow(e, e.status === 'completed' ? `${sub} · ${t('home.completed')}` : sub, null);
+    const bar = progressBar('row-progress', e);
+    if (bar && e.status !== 'completed') row.querySelector('.row-main').append(bar);
+    // Toucher la ligne relance le contenu ; la croix le retire de l'historique
+    row.classList.add('history-row');
+    row.querySelector('.row-main').addEventListener('click', () => resume(e));
+    const del = el('button', 'row-del');
+    del.type = 'button';
+    del.setAttribute('aria-label', t('home.delete'));
+    del.append(icon('i-close'));
+    del.addEventListener('click', async () => {
+      try {
+        await libraryApi(`/entries/${encodeURIComponent(e.contentId)}`, 'DELETE');
+        row.remove();
+        library = null;
+        paintHistory();
+        toast(t('home.deleted'));
+      } catch {
+        toast(t('home.error'));
+      }
+    });
+    row.append(del);
+    return row;
+  }
+  $('#history-more').addEventListener('click', () => loadHistory(false));
+  $('#history-clear').addEventListener('click', async () => {
+    if (!confirm(t('home.clearConfirm'))) return;
+    try {
+      await libraryApi('/history', 'DELETE');
+      library = null;
+      await loadHistory(true);
+      toast(t('home.cleared'));
+    } catch {
+      toast(t('home.error'));
+    }
+  });
+  $('#settings-history').addEventListener('click', () => showTab('history'));
+
+  // ----- Réglage « Enregistrer l'historique » (fait foi dans l'extension) -----
+  function paintTrackPref() {
+    const box = $('#track-pref');
+    box.checked = trackPrefEnabled !== false;
+    box.disabled = !hostConnected || trackPrefEnabled === null;
+  }
+  $('#track-pref').addEventListener('change', (e) => {
+    if (!send('setTrackPref', { enabled: e.target.checked })) paintTrackPref();
+  });
+
+  // ----- Bouton « Ma liste » des fiches Universal Search -----
+  const inWatchlist = (r) => !!library && library.watchlist.some((w) => w.tmdb.type === r.type && Number(w.tmdb.id) === Number(r.id));
+  function watchlistButton(r) {
+    const b = el('button', 'u-wl');
+    b.type = 'button';
+    const paint = () => {
+      const on = inWatchlist(r);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.replaceChildren(icon(on ? 'i-check' : 'i-plus'), document.createTextNode(t(on ? 'home.inList' : 'home.addList')));
+    };
+    paint();
+    if (!library) loadLibrary().then(paint).catch(() => {});
+    b.addEventListener('click', async () => {
+      const on = inWatchlist(r);
+      try {
+        if (on) await libraryApi(`/watchlist/${r.type}/${r.id}`, 'DELETE');
+        else {
+          const item = { type: r.type, id: Number(r.id), title: String(r.title || '').slice(0, 200) };
+          if (/^\d{4}$/.test(String(r.year || ''))) item.year = String(r.year);
+          if (typeof r.poster === 'string' && r.poster.startsWith('https://image.tmdb.org/')) item.poster = r.poster;
+          await libraryApi('/watchlist', 'POST', item);
+        }
+        await loadLibrary();
+        paint();
+        toast(t(on ? 'home.removedList' : 'home.addedList'));
+      } catch {
+        toast(t('home.error'));
+      }
+    });
+    return b;
+  }
+
   // ---------- Langue ----------
   function buildLanguageSetting() {
     const sel = $('#lang-select');
@@ -1321,6 +1629,8 @@
     updateCatalogSummary();
     buildCatalogSettings();
     if (uResults.length && !$('#u-results').hidden) renderUResults();
+    if (!$('[data-view="home"]').hidden) renderHome();
+    if (!$('[data-view="history"]').hidden) loadHistory(true);
     else if (!uQuery) uIdle();
     if (standalone) {
       $('.installed').textContent = t('install.done');
