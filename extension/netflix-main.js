@@ -32,19 +32,27 @@
   const trackId = (t) => String(t.trackId ?? t.id ?? t.bcp47 ?? t.language ?? '');
   const isNone = (t) => !!(t.isNoneTrack || t.isNone || /^(off|none|désactivés?)$/i.test(t.displayName || ''));
 
+  const isForced = (t) => !!(t.isForcedNarrative || t.isForced);
+
   function listTracks(p, listNames, getNames, subtitles) {
     const list = method(p, listNames);
     if (!list) return null;
     const tracks = p[list]() || [];
     const get = method(p, getNames);
     const active = get ? p[get]() : null;
-    return tracks
-      .filter((t) => !t.isForcedNarrative && !t.isForced) // sous-titres forcés : pas un choix
+    const out = tracks
+      .filter((t) => !isForced(t)) // sous-titres forcés : pas un choix à part entière
       .map((t) => ({
         id: subtitles && isNone(t) ? 'none' : trackId(t),
         label: (subtitles && isNone(t)) ? 'Désactivés' : t.displayName || t.languageDescription || t.label || t.bcp47 || t.language || '?',
         active: !!active && trackId(active) === trackId(t),
       }));
+    // Netflix n'a pas toujours de piste « Désactivés » (ex. audio français : seuls les sous-titres
+    // forcés, pour les passages en langue étrangère) : on l'ajoute, active si rien d'autre ne l'est
+    if (subtitles && !out.some((t) => t.id === 'none')) {
+      out.unshift({ id: 'none', label: 'Désactivés', active: !out.some((t) => t.active) });
+    }
+    return out;
   }
 
   function tracks(p) {
@@ -58,7 +66,11 @@
     const list = method(p, listNames);
     const set = method(p, setNames);
     if (!list || !set) return false;
-    const target = p[list]().find((t) => (subtitles && id === 'none' ? isNone(t) : trackId(t) === id));
+    const all = p[list]();
+    // « Désactivés » : vraie piste vide, sinon le sous-titre forcé (passages traduits seulement)
+    const target = subtitles && id === 'none'
+      ? all.find(isNone) || all.find(isForced)
+      : all.find((t) => trackId(t) === id);
     if (!target) return false;
     p[set](target);
     return true;
