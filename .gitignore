@@ -3,3 +3,4 @@ server/.pin
 .DS_Store
 *.log
 server/.env
+server/data/

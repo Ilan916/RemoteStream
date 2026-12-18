@@ -19,6 +19,16 @@ Promise.all([import('./catalog/tmdb.js'), import('./catalog/http.js')])
   })
   .catch((err) => console.error('Recherche universelle indisponible :', err.message));
 
+// Bibliothèque de visionnage (server/data/library.json) : chargée à part elle aussi
+let library = null; // { store, enricher, handle }
+Promise.all([import('./library/store.js'), import('./library/routes.js'), import('./library/enrich.js'), import('./catalog/tmdb.js')])
+  .then(([st, routes, enrich, tmdb]) => {
+    const store = st.createStore({ log });
+    st.flushOnExit(store, log);
+    library = { store, enricher: enrich.createEnricher(store, tmdb, { log }), handle: routes.handleLibrary };
+  })
+  .catch((err) => console.error('Bibliothèque indisponible :', err.message));
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PWA_DIR = path.resolve(__dirname, '..', 'pwa');
 const PORT = Number(process.env.PORT) || 8787;
@@ -69,6 +79,11 @@ const server = http.createServer(async (req, res) => {
   // QR code de l'URL de la télécommande (PIN inclus) : réservé à cet ordinateur,
   // sinon n'importe qui sur le Wi-Fi pourrait lire le PIN.
   if (url.pathname.startsWith('/api/catalog/')) return handleCatalog(req, res, url);
+  if (url.pathname === '/api/library' || url.pathname.startsWith('/api/library/')) {
+    return (library ? library.handle : unavailableLibrary)(req, res, url, {
+      store: library && library.store, pin: PIN, blockedFor, recordFail, tooManyRequests, json, log,
+    });
+  }
 
   if (url.pathname === '/qr.svg') {
     if (!LOOPBACK.has(req.socket.remoteAddress)) return res.writeHead(403).end('Forbidden');
@@ -118,7 +133,9 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 // résultats de l'extension vers le téléphone. Le reste est ignoré.
 const REMOTE_CMDS = new Set(['nav', 'ok', 'back', 'open', 'search', 'pick', 'skip', 'next',
   'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch', 'getTracks', 'setTrack']);
-const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus', 'tracks']);
+const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus', 'tracks', 'track']);
+// Messages de l'hôte traités par le serveur lui-même, jamais relayés aux téléphones
+const HOST_PRIVATE = new Set(['track']);
 
 // Essais de PIN : 5 erreurs, puis blocage de 30 s qui double à chaque nouvel échec
 const MAX_FAILS = 5;
@@ -194,6 +211,7 @@ wss.on('connection', (ws, req) => {
     if (role === 'remote') {
       if (msg.type === 'cmd' && REMOTE_CMDS.has(msg.cmd)) broadcast(hosts, msg);
     } else if (HOST_TYPES.has(msg.type)) {
+      if (HOST_PRIVATE.has(msg.type)) return handleTrack(msg.event);
       broadcast(remotes, msg);
     }
   });
@@ -294,6 +312,23 @@ async function handleCatalog(req, res, url) {
     if (!err.code) log('Erreur catalogue :', err.message);
     return json(res, ERROR_STATUS[code], { error: code, retryAfter: err.retryAfter || undefined });
   }
+}
+
+// ---------- Bibliothèque de visionnage ----------
+// Événement de lecture de l'extension : validé et enregistré, puis enrichi par TMDB en
+// arrière-plan. Une erreur ici ne touche jamais le relais.
+function handleTrack(event) {
+  if (!library) return;
+  try {
+    const entry = library.store.track(event);
+    if (entry) library.enricher.maybeEnrich(entry);
+  } catch (err) {
+    log('Bibliothèque : événement ignoré :', err.message);
+  }
+}
+
+function unavailableLibrary(req, res) {
+  json(res, 503, { error: 'unavailable' });
 }
 
 // Suivi de la consommation : un résumé toutes les 5 minutes s'il y a eu de l'activité

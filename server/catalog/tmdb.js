@@ -142,3 +142,12 @@ export async function title(type, id, region, lang) {
 // Plateformes TMDB d'un pays (pour relever les identifiants du catalogue)
 export const providerList = (type, region) =>
   cached(`providerlist|${type}|${region}`, 24 * HOUR, () => call(`/watch/providers/${type}`, { watch_region: region }));
+
+// Nombre d'épisodes d'une saison (statut « série terminée » de la bibliothèque)
+export function seasonEpisodeCount(id, season) {
+  if (!Number.isInteger(id) || !Number.isInteger(season)) return Promise.reject(new CatalogError('not_found'));
+  return cached(`season|${id}|${season}`, 24 * HOUR, async () => {
+    const data = await call(`/tv/${id}/season/${season}`);
+    return (data.episodes || []).length || null;
+  });
+}
