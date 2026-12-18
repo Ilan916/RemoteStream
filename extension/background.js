@@ -61,7 +61,7 @@ async function connect() {
       if (msg.count > state.remotes) sendSkipPrefs();
       setState({ remotes: msg.count });
     }
-    else if (msg.type === 'cmd') handleCommand(msg).catch((err) => send({ type: 'error', message: err.message }));
+    else if (msg.type === 'cmd') handleCommand(msg).catch((err) => send({ type: 'error', code: 'internal', detail: err.message }));
   };
   ws.onclose = (e) => {
     if (ws !== sock) return; // ancienne socket remplacée
@@ -166,7 +166,7 @@ async function watchTitle(msg) {
   const service = String(msg.service || '');
   const title = String(msg.title || '').trim().slice(0, 200);
   if (!SITES[service] || !title) {
-    send({ type: 'error', message: 'Recherche universelle : plateforme ou titre manquant' });
+    send({ type: 'error', code: 'watch_missing' });
     return;
   }
   await openService(service);
@@ -196,7 +196,7 @@ async function watchTitle(msg) {
     await injectInto(tab);
     await chrome.tabs.sendMessage(tabId, payload);
   } catch (err) {
-    send({ type: 'error', message: `Recherche universelle : ${err.message}` });
+    send({ type: 'error', code: 'watch_failed', detail: err.message });
   }
 }
 
@@ -208,7 +208,7 @@ async function handleCommand(msg) {
 
   const tab = await refreshTarget();
   if (!tab) {
-    send({ type: 'error', message: 'Aucun onglet de streaming ouvert' });
+    send({ type: 'error', code: 'no_stream_tab' });
     return;
   }
 
@@ -225,7 +225,7 @@ async function handleCommand(msg) {
       await injectInto(tab);
       await chrome.tabs.sendMessage(tab.id, payload);
     } catch (err) {
-      send({ type: 'error', message: `Onglet ${tab.url} : ${err.message}` });
+      send({ type: 'error', code: 'tab_unreachable', detail: err.message });
     }
   }
 }
@@ -278,7 +278,7 @@ async function withDebugger(tabId, run) {
         await chrome.debugger.attach(target, '1.3');
       } catch {
         // Ex. : outils de développement ouverts sur cet onglet
-        return { error: 'Plein écran impossible : ferme les outils de développement de l’onglet' };
+        return { error: 'fullscreen_devtools' };
       }
     }
     debuggerTabs.add(tabId);
@@ -288,7 +288,7 @@ async function withDebugger(tabId, run) {
     return { ok: true };
   } catch (e) {
     releaseDebugger(tabId);
-    return { error: `Plein écran impossible : ${e.message}` };
+    return { error: 'fullscreen_failed', detail: e.message };
   }
 }
 

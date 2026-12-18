@@ -1,10 +1,17 @@
 const $ = (s) => document.querySelector(s);
+const msg = (key, subs) => chrome.i18n.getMessage(key, subs);
+
+// Textes dans _locales/<langue>/messages.json, langue choisie par Chrome
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = msg(el.dataset.i18n)));
+document.querySelectorAll('[data-i18n-html]').forEach((el) => (el.innerHTML = msg(el.dataset.i18nHtml)));
+document.querySelectorAll('[data-i18n-alt]').forEach((el) => (el.alt = msg(el.dataset.i18nAlt)));
 
 function render(state) {
   $('#dot').className = 'dot' + (state.connected ? ' on' : '');
   $('#status').textContent = state.connected
-    ? `Connecté au serveur · ${state.remotes} télécommande(s)`
-    : `Déconnecté${state.error ? ` (${state.error})` : ''}`;
+    ? msg('connected', [String(state.remotes)])
+    : `${msg('disconnected')}${state.error ? ` (${state.error})` : ''}`;
   $('#pair').hidden = !state.connected;
   $('#help').hidden = state.connected;
   if (state.pin) $('#pin').textContent = state.pin;

@@ -487,3 +487,8 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .u-plat-list .switch { margin-top: 0; }
 
 .u-credit { color: var(--muted); font-size: 12px; line-height: 1.45; text-align: center; margin: 28px 8px 0; }
+
+/* Ligne de réglage ouvrant un menu natif (langue) : le select couvre toute la ligne */
+.select-row { position: relative; }
+.select-row select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.select-row:has(select:focus-visible) { outline: 2px solid #4da3ff; outline-offset: -2px; }

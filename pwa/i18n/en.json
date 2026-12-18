@@ -1,0 +1,391 @@
+{
+  "pin": {
+    "entre_le_code_pin": "Enter the PIN shown in the Chrome extension on your computer.",
+    "code_pin_a_6": "6-digit PIN",
+    "connexion": "Connect",
+    "code_incorrect_reessaie": "Wrong code, try again.",
+    "wrongCode": "Wrong code, try again.",
+    "tooMany": "Too many attempts. Try again in {seconds} s."
+  },
+  "remote": {
+    "telecommande": "Remote",
+    "retour": "Back",
+    "appareil_connecte": "Connected device",
+    "haut": "Up",
+    "gauche": "Left",
+    "droite": "Right",
+    "bas": "Down",
+    "accueil_du_service": "Service home",
+    "couper_le_son": "Mute",
+    "plein_ecran": "Full screen",
+    "rechercher": "Search",
+    "monter_le_volume": "Volume up",
+    "baisser_le_volume": "Volume down",
+    "lecture_pause": "Play / Pause",
+    "avancer_de_10_secondes": "Forward 10 seconds",
+    "reculer_de_10_secondes": "Back 10 seconds"
+  },
+  "play": {
+    "lecture": "Playback",
+    "ordinateur": "Computer",
+    "rien_en_lecture": "Nothing playing",
+    "choisis_un_programme_depuis": "Pick something from the Apps tab or the remote.",
+    "reculer_de_10_secondes": "Back 10 seconds",
+    "lecture_pause": "Play / Pause",
+    "avancer_de_10_secondes": "Forward 10 seconds",
+    "passer_l_intro": "Skip<br>intro",
+    "episode_suivant": "Next<br>episode",
+    "plein_ecran": "Full<br>screen",
+    "audio_et_sous_titres": "Audio and subtitles",
+    "disponible_sur_netflix_pendant": "Available on Netflix during playback",
+    "selection": "Selected · {service}",
+    "browsing": "Browsing the catalog",
+    "skipRecap": "Skip<br>recap"
+  },
+  "apps": {
+    "applications": "Apps",
+    "apps_amp_appareils": "Apps & Devices",
+    "appareil_connecte": "Connected device",
+    "ordinateur": "Computer",
+    "connexion": "Connecting…",
+    "toutes_les_applications": "All apps",
+    "touche_une_application_pour": "Tap an app to open it on the computer, then control it with the remote.",
+    "catalogMissing": "App catalog not found",
+    "chooseFirst": "Choose an app first"
+  },
+  "settings": {
+    "reglages": "Settings",
+    "appareil": "Device",
+    "ordinateur": "Computer",
+    "connexion": "Connecting…",
+    "changer_d_appareil": "Change device",
+    "entrer_un_autre_code": "Enter another PIN",
+    "lecture": "Playback",
+    "automatisations_de_lecture": "Playback automations",
+    "recherche": "Search",
+    "recherche_universelle": "Universal search",
+    "pays_et_plateformes": "Country and platforms",
+    "aide": "Help",
+    "mode_d_emploi": "User guide",
+    "a_quoi_sert_chaque": "What each button does",
+    "installer_sur_l_ecran": "Add to home screen",
+    "comme_une_vraie_appli": "Like a real app, with its icon",
+    "stream_remote_netflix_prime": "Stream Remote · Netflix, Prime Video, Disney+ and Crunchyroll",
+    "langue": "Language",
+    "langue_appli": "App language",
+    "langue_systeme": "System language",
+    "langue_auto": "Automatic · {name}"
+  },
+  "smartskip": {
+    "retour_aux_reglages": "Back to settings",
+    "automatisations_actives": "Automations on",
+    "activer_smart_skip": "Turn on Smart Skip",
+    "preferences_par_plateforme": "Per-platform preferences",
+    "plateforme": "Platform",
+    "toutes_les_plateformes": "All platforms",
+    "revenir_aux_reglages_generaux": "Back to general settings",
+    "les_automatisations_disponibles_dependent": "Available automations depend on the platform."
+  },
+  "search": {
+    "rechercher": "Search",
+    "film_serie": "Movie, show…",
+    "rechercher_un_film_ou": "Search for a movie or show",
+    "effacer_la_recherche": "Clear search",
+    "filtrer_les_resultats": "Filter results",
+    "tout": "All",
+    "films": "Movies",
+    "series": "Shows",
+    "mes_plateformes": "My platforms",
+    "recherches_recentes": "Recent searches",
+    "effacer": "Clear",
+    "retour_aux_resultats": "Back to results",
+    "resultats": "Results",
+    "donnees_fournies_par_tmdb": "Data provided by TMDB and JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB."
+  },
+  "searchSettings": {
+    "recherche_universelle": "Universal search",
+    "retour_aux_reglages": "Back to settings",
+    "pays_du_catalogue": "Catalog country",
+    "mes_plateformes": "My platforms",
+    "sert_a_trier_et": "Used to sort and filter; it doesn’t check your subscriptions."
+  },
+  "tabs": {
+    "navigation": "Navigation",
+    "telecommande": "Remote",
+    "lecture": "Playback",
+    "recherche": "Search",
+    "apps": "Apps",
+    "reglages": "Settings"
+  },
+  "contextSearch": {
+    "rechercher": "Search",
+    "fermer": "Close",
+    "titre_serie_anime": "Title, show, anime…",
+    "recherches_recentes": "Recent searches",
+    "resultats": "Results",
+    "titleOn": "Search on {service}",
+    "resultsFor": "Results for “{q}”",
+    "results": "Results",
+    "searching": "Searching on the computer…",
+    "noReadable": "No readable results: choose with the remote’s arrows.",
+    "opening": "Opening “{title}”"
+  },
+  "tracks": {
+    "audio_et_sous_titres": "Audio and subtitles",
+    "fermer": "Close",
+    "chargement": "Loading…",
+    "sous_titres": "Subtitles",
+    "unavailable": "Available on Netflix during playback",
+    "summaryEmpty": "Audio language and subtitles",
+    "subsOff": "Subtitles off",
+    "subsOn": "Subtitles: {label}"
+  },
+  "allApps": {
+    "toutes_les_applications": "All apps",
+    "fermer": "Close",
+    "filtrer_les_applications": "Filter apps"
+  },
+  "guide": {
+    "mode_d_emploi": "User guide",
+    "fermer": "Close",
+    "la_telecommande_pilote_l": "The remote controls the Netflix, Prime Video, Disney+ or Crunchyroll tab open in Chrome on your computer.",
+    "telecommande": "Remote",
+    "fleches": "Arrows",
+    "dans_le_catalogue_deplacent": "<b>In the catalog</b>: move the selection frame. <b>During a video</b>: ◂ ▸ go back or forward 10 s, ▴ ▾ adjust the volume. You can also swipe on the pad.",
+    "ouvre_l_element_selectionne": "Opens the selected item. During a video: pause / play.",
+    "retour": "Back",
+    "ferme_la_fiche_ouverte": "Closes the open page, leaves the player or goes back to the previous page.",
+    "accueil": "Home",
+    "revient_a_l_accueil": "Goes back to the current service’s home page.",
+    "muet": "Mute",
+    "coupe_ou_remet_le": "Turns the sound off or on.",
+    "plein_ecran": "Full screen",
+    "met_la_video_en": "Puts the video in full screen, like the player’s button (only during playback); press again or Back to exit. Chrome then briefly shows a “debugging” bar: this is normal.",
+    "recherche": "Search",
+    "cherche_un_titre_sur": "Searches for a title on the open service. Results appear on the phone: tap one to open it on the computer.",
+    "vol_10_s": "VOL · 10 s",
+    "volume_plus_moins_et": "Volume up / down, and forward / back 10 seconds.",
+    "lecture": "Playback",
+    "passer_l_intro": "Skip intro",
+    "passe_le_generique_de": "Skips the opening credits or the recap, when the button is shown on screen.",
+    "episode_suivant": "Next episode",
+    "lance_l_episode_suivant": "Starts the next episode.",
+    "audio_et_sous_titres": "Audio and subtitles",
+    "change_la_langue_et": "Changes the language and subtitles (Netflix).",
+    "ou_regarder": "Where to watch",
+    "cherche_un_film_ou": "Search for a movie or show across every platform in the country chosen in Settings. Tap a platform to open the title on the computer.",
+    "apps": "Apps",
+    "applications": "Apps",
+    "ouvre_le_service_sur": "Opens the service on the computer and switches to the remote. “All apps” lists every available service. When a video starts, the app switches to the Playback tab on its own.",
+    "etat": "Status",
+    "connecte_tout_est_pret": "<b>Connected</b>: all set. <b>Chrome not connected</b>: open Chrome on the computer. <b>Offline</b>: check that the computer is on, the server is running and you’re on the same Wi-Fi."
+  },
+  "install": {
+    "installer_l_app": "Install the app",
+    "fermer": "Close",
+    "ajoute_la_telecommande_a": "Add the remote to your home screen: it will open like a real app, full screen, with its icon.",
+    "touche_partager_en_bas": "Tap <b>Share</b> <svg class=\"ic inline\"><use href=\"#i-share\"/></svg> at the bottom of the screen (on iOS 26: <b>•••</b> then <b>Share</b>).",
+    "fais_defiler_et_choisis": "Scroll and choose <b>Add to Home Screen</b>.",
+    "touche_ajouter": "Tap <b>Add</b>.",
+    "absent_de_la_liste": "Not in the list? At the very bottom, <b>Edit Actions…</b> to add it.",
+    "touche_partager_dans_la": "Tap <b>Share</b> <svg class=\"ic inline\"><use href=\"#i-share\"/></svg> in the address bar.",
+    "choisis_ajouter_a_l": "Choose <b>Add to Home Screen</b>, then <b>Add</b>.",
+    "option_absente_ouvre_cette": "Option missing? Open this page in Safari.",
+    "touche_en_haut_a": "Tap <b>⋮</b> at the top right.",
+    "choisis_ajouter_a_l_2": "Choose <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Add</b>.",
+    "touche_en_bas_a": "Tap <b>☰</b> at the bottom right.",
+    "choisis_ajouter_la_page": "Choose <b>Add page to</b> then <b>Home screen</b>.",
+    "bon_a_savoir": "Good to know",
+    "sur_iphone_l_appli": "On iPhone, the app will ask for the <b>PIN</b> once more (it’s shown in the Chrome extension).",
+    "le_telephone_doit_etre": "The phone must be on the <b>same Wi-Fi</b> as the computer, and the server must be running.",
+    "si_l_appli_ne": "If the app can’t find the computer anymore, rescan the extension’s QR code and recreate the icon.",
+    "done": "All set: the remote is already on your home screen.",
+    "already": "Already installed"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "untitled": "Untitled",
+    "series": "Show",
+    "movie": "Movie"
+  },
+  "device": {
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "chromeOff": "Chrome not connected",
+    "offline": "Offline"
+  },
+  "conn": {
+    "noServer": "Not connected to the computer",
+    "noChrome": "Chrome isn’t connected on the computer"
+  },
+  "skip": {
+    "summaryOn": {
+      "one": "On · {count} automation",
+      "other": "On · {count} automations"
+    },
+    "summaryOff": "Off",
+    "heroOn": "Automations on",
+    "heroOff": "Automations off",
+    "custom": "Custom",
+    "notYet": "Not available yet",
+    "notOn": "Not available on {service}",
+    "notSaved": "Chrome isn’t connected: setting not saved",
+    "autoDone": "{action} automatically",
+    "noNext": "No next episode found",
+    "noButton": "No button on screen",
+    "items": {
+      "intro": {
+        "title": "Skip intros",
+        "sub": "Automatically skip opening credits",
+        "done": "Intro skipped"
+      },
+      "recap": {
+        "title": "Skip recaps",
+        "sub": "Skip summaries of previous episodes",
+        "done": "Recap skipped"
+      },
+      "credits": {
+        "title": "Skip end credits",
+        "sub": "Skip the credits when possible",
+        "done": "Credits skipped"
+      },
+      "next": {
+        "title": "Next episode",
+        "sub": "Play episodes back to back",
+        "done": "Next episode"
+      },
+      "continue": {
+        "title": "Keep watching",
+        "sub": "Confirm you’re still watching",
+        "done": "Playback continued"
+      },
+      "previews": {
+        "title": "Skip previews",
+        "sub": "Skip clips of the next episode",
+        "done": "Preview skipped"
+      }
+    }
+  },
+  "offers": {
+    "abonnement": {
+      "short": "Included",
+      "long": "Included with subscription"
+    },
+    "gratuit": {
+      "short": "Free",
+      "long": "Free"
+    },
+    "abonnement_supplementaire": {
+      "short": "Add-on subscription",
+      "long": "With a paid add-on"
+    },
+    "location": {
+      "short": "Rent",
+      "long": "To rent"
+    },
+    "achat": {
+      "short": "Buy",
+      "long": "To buy"
+    },
+    "autre": {
+      "short": "Other",
+      "long": "Available"
+    }
+  },
+  "catalog": {
+    "errors": {
+      "no_key": {
+        "title": "TMDB key missing",
+        "text": "Add TMDB_API_KEY to server/.env, then restart the server."
+      },
+      "quota": {
+        "title": "Quota reached",
+        "text": "The search limit has been reached for now. Try again later."
+      },
+      "rate_limited": {
+        "title": "Too many searches in a row",
+        "text": "Wait a few seconds, then try again."
+      },
+      "timeout": {
+        "title": "Service unavailable",
+        "text": "The catalog is taking too long to respond. The remote’s search still works."
+      },
+      "provider_down": {
+        "title": "Service unavailable",
+        "text": "The catalog isn’t responding. The remote’s search still works."
+      },
+      "offline": {
+        "title": "Offline",
+        "text": "The phone isn’t connected to the Internet. Check the Wi-Fi, then try again."
+      },
+      "auth": {
+        "title": "PIN refused",
+        "text": "Reconnect the remote with the code shown in the extension."
+      }
+    },
+    "introTitle": "Where to watch?",
+    "introText": "Search for a movie or show: the remote tells you which platform has it, then opens it on the computer.",
+    "minTitle": "One more character",
+    "minText": "Type at least 2 characters to search.",
+    "nowhere": "Not available in this country",
+    "nowhereText": "No platform offers it right now ({country}).",
+    "unsupportedCount": {
+      "one": "{count} unsupported platform",
+      "other": "{count} unsupported platforms"
+    },
+    "noPlatformsTitle": "No platform chosen",
+    "noPlatformsText": "Pick your platforms in Settings, Universal search.",
+    "choosePlatforms": "Choose my platforms",
+    "notMineTitle": "Nothing on your platforms",
+    "notMineText": "“{q}” isn’t on any of your platforms in this country.",
+    "noResultTitle": "No results",
+    "noResultText": "Nothing found for “{q}”. Check the spelling or try the original title.",
+    "runtimeHours": "{h} h {m}",
+    "runtimeMinutes": "{m} min",
+    "seasons": {
+      "one": "{count} season",
+      "other": "{count} seasons"
+    },
+    "watchOn": "Watch on",
+    "watchOnService": "Watch on {service}",
+    "selected": "Selected",
+    "unsupported": "Not supported by the remote yet",
+    "platform": "Platform",
+    "opening": "Opening “{title}” on {service}",
+    "platformCount": {
+      "one": "{count} platform",
+      "other": "{count} platforms"
+    },
+    "noneChosen": "no platform chosen"
+  },
+  "watch": {
+    "opening": "Opening…",
+    "on_title": "Title page open",
+    "playing": "Playback started",
+    "login_required": "Sign in on the computer",
+    "subscription_required": "Subscription required on this platform",
+    "purchase_required": "Rental or purchase to confirm on the computer",
+    "choose_result": "Choose the right title",
+    "failed": "Couldn’t open the title"
+  },
+  "errors": {
+    "ext": {
+      "internal": "Error on the computer",
+      "watch_missing": "Universal search: platform or title missing",
+      "watch_failed": "Universal search: couldn’t open the title",
+      "no_stream_tab": "No streaming tab open",
+      "tab_unreachable": "The tab isn’t responding: reload it on the computer",
+      "fullscreen_devtools": "Full screen unavailable: close the tab’s developer tools",
+      "fullscreen_failed": "Full screen unavailable",
+      "fullscreen_refused": "Full screen refused by the site",
+      "track_refused": "Language change refused",
+      "search_unavailable": "No search on this site: use the arrows",
+      "result_missing": "Result not found, search again",
+      "no_video": "Start a video first",
+      "no_player": "Player not found",
+      "timeout": "The computer is taking too long to respond",
+      "unknown_action": "Unknown action"
+    }
+  }
+}

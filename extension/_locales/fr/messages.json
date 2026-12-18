@@ -1,0 +1,37 @@
+{
+  "extDescription": {
+    "message": "Contrôle Netflix, Prime Video, Disney+, Crunchyroll et d'autres plateformes depuis ton téléphone."
+  },
+  "scanHint": {
+    "message": "Scanne avec ton téléphone (même Wi-Fi) :"
+  },
+  "qrAlt": {
+    "message": "QR code de la télécommande"
+  },
+  "pinLabel": {
+    "message": "Code PIN"
+  },
+  "urlsHint": {
+    "message": "Sur ton téléphone (même Wi-Fi) :"
+  },
+  "helpHtml": {
+    "message": "Le serveur n'est pas lancé : double-clic sur <b>start.command</b> (Mac) ou <b>start.bat</b> (Windows) dans le dossier du projet. L'extension se reconnecte toute seule.<br><br>Les lignes « WebSocket… ERR_CONNECTION_REFUSED » dans les erreurs de l'extension viennent de là : elles sont normales tant que le serveur est arrêté, et tu peux les effacer."
+  },
+  "settings": {
+    "message": "Paramètres"
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "connected": {
+    "message": "Connecté au serveur · $COUNT$ télécommande(s)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "disconnected": {
+    "message": "Déconnecté"
+  }
+}

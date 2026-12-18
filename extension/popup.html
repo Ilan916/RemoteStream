@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html>
 <head>
   <meta charset="utf-8" />
   <style>
@@ -21,23 +21,18 @@
   <h1>📺 Stream Remote</h1>
   <div class="row"><span id="dot" class="dot"></span><span id="status">…</span></div>
   <div id="pair" hidden>
-    <div class="muted">Scanne avec ton téléphone (même Wi-Fi) :</div>
-    <img id="qr" alt="QR code de la télécommande" />
-    <div class="muted">Code PIN</div>
+    <div class="muted" data-i18n="scanHint"></div>
+    <img id="qr" data-i18n-alt="qrAlt" />
+    <div class="muted" data-i18n="pinLabel"></div>
     <div class="pin" id="pin">----</div>
-    <div class="muted">Sur ton téléphone (même Wi-Fi) :</div>
+    <div class="muted" data-i18n="urlsHint"></div>
     <div id="urls"></div>
   </div>
-  <div id="help" class="muted" hidden>
-    Le serveur n'est pas lancé : double-clic sur <b>start.command</b> (Mac) ou <b>start.bat</b> (Windows)
-    dans le dossier du projet. L'extension se reconnecte toute seule.<br><br>
-    Les lignes « WebSocket… ERR_CONNECTION_REFUSED » dans les erreurs de l'extension viennent de là :
-    elles sont normales tant que le serveur est arrêté, et tu peux les effacer.
-  </div>
+  <div id="help" class="muted" data-i18n-html="helpHtml" hidden></div>
   <details>
-    <summary class="muted">Paramètres</summary>
+    <summary class="muted" data-i18n="settings"></summary>
     <input id="server" placeholder="ws://localhost:8787/ws" />
-    <button id="save">Enregistrer</button>
+    <button id="save" data-i18n="save"></button>
   </details>
   <script src="popup.js"></script>
 </body>

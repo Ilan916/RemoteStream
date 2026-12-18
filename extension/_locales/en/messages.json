@@ -1,0 +1,37 @@
+{
+  "extDescription": {
+    "message": "Control Netflix, Prime Video, Disney+, Crunchyroll and other platforms from your phone."
+  },
+  "scanHint": {
+    "message": "Scan with your phone (same Wi-Fi):"
+  },
+  "qrAlt": {
+    "message": "Remote QR code"
+  },
+  "pinLabel": {
+    "message": "PIN"
+  },
+  "urlsHint": {
+    "message": "On your phone (same Wi-Fi):"
+  },
+  "helpHtml": {
+    "message": "The server isn't running: double-click <b>start.command</b> (Mac) or <b>start.bat</b> (Windows) in the project folder. The extension reconnects on its own.<br><br>The “WebSocket… ERR_CONNECTION_REFUSED” lines in the extension's errors come from this: they're normal while the server is stopped, and you can clear them."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "connected": {
+    "message": "Connected to the server · $COUNT$ remote(s)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "disconnected": {
+    "message": "Disconnected"
+  }
+}

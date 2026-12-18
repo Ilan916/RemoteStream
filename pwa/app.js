@@ -1,5 +1,8 @@
 // Télécommande PWA : envoie des commandes à l'extension Chrome via le serveur relais.
-(() => {
+(async () => {
+  await I18n.init();
+  const t = I18n.t;
+  const tn = I18n.tn;
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
@@ -71,7 +74,7 @@
       buildCatalogSettings();
       if (pendingService || last.site) showBrand(pendingService || last.site);
     })
-    .catch(() => toast('Catalogue des applications introuvable'));
+    .catch(() => toast(t('apps.catalogMissing')));
 
   $('#apps-filter').addEventListener('input', () => {
     const q = $('#apps-filter').value.trim().toLowerCase();
@@ -103,11 +106,11 @@
     showApp();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/ws?role=remote&pin=${encodeURIComponent(pin)}`);
-    setDevice('off', 'Connexion…');
+    setDevice('off', 'device.connecting');
 
     ws.onopen = () => {
       retry = 0;
-      setDevice('warn', 'Chrome non connecté');
+      setDevice('warn', 'device.chromeOff');
     };
     ws.onmessage = (e) => {
       let msg;
@@ -117,7 +120,7 @@
         if (msg.connected && !hostConnected) ws.send(JSON.stringify({ type: 'cmd', cmd: 'getSkipPrefs' }));
         hostConnected = msg.connected;
         if (msg.name) setDeviceName(msg.name);
-        setDevice(msg.connected ? 'on' : 'warn', msg.connected ? 'Connecté' : 'Chrome non connecté');
+        setDevice(msg.connected ? 'on' : 'warn', msg.connected ? 'device.connected' : 'device.chromeOff');
       } else if (msg.type === 'status') {
         last = msg;
         render(msg);
@@ -135,30 +138,40 @@
       } else if (msg.type === 'tracks') {
         onTracks(msg);
       } else if (msg.type === 'error') {
-        toast(msg.message);
+        toast(extError(msg));
       }
     };
     ws.onclose = (e) => {
       if (e.code === 4001) {
         localStorage.removeItem('pin');
-        return showPin('Code incorrect, réessaie.');
+        return showPin(t('pin.wrongCode'));
       }
       if (e.code === 4029) {
         // Trop d'essais : le serveur bloque ce téléphone quelques secondes
         localStorage.removeItem('pin');
-        return showPin(`Trop d’essais. Réessaie dans ${e.reason || 30} s.`);
+        return showPin(t('pin.tooMany', { seconds: e.reason || 30 }));
       }
       hostConnected = false;
-      setDevice('off', 'Hors ligne');
+      setDevice('off', 'device.offline');
       retryTimer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
     };
+  }
+
+  function extError(msg) {
+    if (!msg.code) return msg.message || t('errors.ext.internal');
+    const text = t(`errors.ext.${msg.code}`);
+    return msg.code === 'internal' && msg.detail ? `${text} (${msg.detail})` : text;
   }
 
   function setDeviceName(name) {
     localStorage.setItem('deviceName', name);
     $$('.device-name').forEach((el) => (el.textContent = name));
   }
-  function setDevice(state, text) {
+  // key : clé de traduction de l'état (device.connected…), gardée pour changer de langue
+  let deviceState = ['off', 'device.connecting'];
+  function setDevice(state, key) {
+    deviceState = [state, key];
+    const text = t(key);
     $$('.device-state').forEach((el) => el.classList.toggle('on', state === 'on'));
     $$('.device-state .dot, #remote-dot').forEach((d) => (d.className = 'dot ' + (state === 'off' ? '' : state)));
     $$('.device-state-text').forEach((el) => (el.textContent = text));
@@ -218,8 +231,8 @@
   // ---------- Envoi des commandes ----------
   function send(cmd, extra = {}) {
     if (navigator.vibrate) navigator.vibrate(10);
-    if (!ws || ws.readyState !== WebSocket.OPEN) return toast('Pas de connexion à l’ordinateur');
-    if (!hostConnected) return toast('Chrome n’est pas connecté sur l’ordinateur');
+    if (!ws || ws.readyState !== WebSocket.OPEN) return toast(t('conn.noServer'));
+    if (!hostConnected) return toast(t('conn.noChrome'));
     // type et cmd en dernier : un champ de la commande ne doit jamais les écraser
     ws.send(JSON.stringify({ ...extra, type: 'cmd', cmd }));
     return true;
@@ -238,7 +251,7 @@
       // Accueil du service en cours ; sans service connu, on propose d'en choisir un
       const cur = SERVICES[last.site] ? last.site : pendingService;
       if (cur) return send('open', { service: cur });
-      toast('Choisis d’abord une application');
+      toast(t('apps.chooseFirst'));
       return showTab('apps');
     }
     if (b.dataset.cmd) send(b.dataset.cmd, b.dataset.delta ? { delta: Number(b.dataset.delta) } : {});
@@ -273,7 +286,7 @@
   let tracksLoading = false;
   let tracksRetry; // renvoi de getTracks si la confirmation d'un choix n'arrive pas
   let tracksAvail = false;
-  const TRACKS_OFF = 'Disponible sur Netflix pendant la lecture';
+  const TRACKS_OFF = () => t('tracks.unavailable');
   const tracksAvailable = () => !!(last.inPlayer && last.can && last.can.tracks);
 
   // Demande silencieuse (sans vibration ni message) : remplit le résumé en arrière-plan
@@ -288,11 +301,11 @@
   };
 
   function tracksSummary() {
-    if (!tracksAvailable() || tracksUnsupported) return TRACKS_OFF;
-    if (!tracks) return 'Langue audio et sous-titres';
+    if (!tracksAvailable() || tracksUnsupported) return TRACKS_OFF();
+    if (!tracks) return t('tracks.summaryEmpty');
     const a = (tracks.audio || []).find((x) => x.active);
     const st = (tracks.subtitles || []).find((x) => x.active);
-    const subs = !st || st.id === 'none' ? 'Sous-titres désactivés' : `Sous-titres : ${st.label}`;
+    const subs = !st || st.id === 'none' ? t('tracks.subsOff') : t('tracks.subsOn', { label: st.label });
     return a ? `${a.label} · ${subs}` : subs;
   }
   function paintTracksRow() {
@@ -311,7 +324,7 @@
   }
   function renderTracksSheet() {
     if ($('#sheet-tracks').hidden) return;
-    const msg = !tracksAvailable() || tracksUnsupported ? TRACKS_OFF : tracksLoading || !tracks ? 'Chargement…' : '';
+    const msg = !tracksAvailable() || tracksUnsupported ? TRACKS_OFF() : tracksLoading || !tracks ? t('common.loading') : '';
     $('#tracks-state').hidden = !msg;
     $('#tracks-state').textContent = msg;
     $('#tracks-lists').hidden = !!msg;
@@ -368,11 +381,11 @@
   function openSearch() {
     const service = SERVICES[last.site] ? last.site : pendingService;
     if (!service) {
-      toast('Choisis d’abord une application');
+      toast(t('apps.chooseFirst'));
       return showTab('apps');
     }
     searchService = service;
-    $('#search-title').textContent = `Rechercher sur ${SERVICES[service].name}`;
+    $('#search-title').textContent = t('contextSearch.titleOn', { service: SERVICES[service].name });
     $('#search-logo').replaceChildren(badge(service, 'md'));
     $('#search-input').value = '';
     $('#results-wrap').hidden = true;
@@ -414,8 +427,8 @@
     $('#search-input').blur();
     $('#recent-wrap').hidden = true;
     $('#results-wrap').hidden = false;
-    $('#results-title').textContent = `Résultats pour « ${q} »`;
-    $('#results-state').textContent = 'Recherche sur l’ordinateur…';
+    $('#results-title').textContent = t('contextSearch.resultsFor', { q });
+    $('#results-state').textContent = t('contextSearch.searching');
     $('#results-state').hidden = false;
     $('#results').replaceChildren();
   }
@@ -426,7 +439,7 @@
     const box = $('#results');
     box.replaceChildren();
     $('#results-state').hidden = !!msg.items.length;
-    $('#results-state').textContent = 'Aucun résultat lisible : choisis avec les flèches de la télécommande.';
+    $('#results-state').textContent = t('contextSearch.noReadable');
     for (const it of msg.items) {
       const b = document.createElement('button');
       b.className = 'result';
@@ -443,7 +456,7 @@
         send('pick', { i: it.i });
         closeSheet();
         showTab('remote');
-        toast(`Ouverture de « ${it.label} »`);
+        toast(t('contextSearch.opening', { title: it.label }));
       });
       box.append(b);
     }
@@ -520,9 +533,9 @@
     // Titre
     let title, sub;
     if (s.hasVideo && s.title) [title, sub] = splitTitle(s.title);
-    else if (s.focused) [title, sub] = [s.focused, `Sélection · ${svc ? svc.name : ''}`];
-    else if (svc) [title, sub] = [svc.name, 'Navigation dans le catalogue'];
-    else [title, sub] = ['Rien en lecture', 'Choisis un programme depuis l’onglet Apps ou la télécommande.'];
+    else if (s.focused) [title, sub] = [s.focused, t('play.selection', { service: svc ? svc.name : '' })];
+    else if (svc) [title, sub] = [svc.name, t('play.browsing')];
+    else [title, sub] = [t('play.rien_en_lecture'), t('play.choisis_un_programme_depuis')];
     $('#now-title').textContent = title;
     $('#now-sub').textContent = sub || (svc ? svc.name : '');
 
@@ -552,7 +565,7 @@
     // Tuile « Passer » : active seulement s'il y a une intro ou un récap à passer
     const canSkip = s.inPlayer && s.can && s.can.skip;
     $('#tile-skip').disabled = !canSkip;
-    $('#tile-skip-label').innerHTML = canSkip === 'recap' ? 'Passer<br>le récap' : 'Passer<br>l’intro';
+    $('#tile-skip-label').innerHTML = t(canSkip === 'recap' ? 'play.skipRecap' : 'play.passer_l_intro');
     // Mention AUTO : Smart Skip s'en occupe sur ce service
     $('#tile-skip .tile-auto').hidden = !skipEffective(s.site, canSkip || 'intro');
     $('#tile-next .tile-auto').hidden = !(skipEffective(s.site, 'next') || skipEffective(s.site, 'credits'));
@@ -578,14 +591,16 @@
   // ---------- Smart Skip ----------
   // Les réglages font foi dans l'extension (chrome.storage) ; le téléphone en garde une
   // copie pour s'afficher tout de suite, et envoie l'objet complet à chaque bascule.
+  // Textes dans pwa/i18n (skip.items.<clé>.title / sub / done)
   const SKIP_ITEMS = [
-    { key: 'intro', icon: 'i-next', title: 'Passer les introductions', sub: 'Ignorer automatiquement les génériques de début', done: 'Intro passée' },
-    { key: 'recap', icon: 'i-rewind', title: 'Passer les récapitulatifs', sub: 'Ignorer les résumés des épisodes précédents', done: 'Récap passé' },
-    { key: 'credits', icon: 'i-film', title: 'Passer les génériques de fin', sub: 'Ignorer les crédits lorsque possible', done: 'Générique passé' },
-    { key: 'next', icon: 'i-play', title: 'Épisode suivant', sub: 'Enchaîner automatiquement les épisodes', done: 'Épisode suivant' },
-    { key: 'continue', icon: 'i-loop', title: 'Lecture continue', sub: 'Confirmer la poursuite du visionnage', done: 'Lecture poursuivie' },
-    { key: 'previews', icon: 'i-ff', title: 'Passer les aperçus', sub: 'Ignorer les extraits du prochain épisode', done: 'Aperçu passé' },
+    { key: 'intro', icon: 'i-next' },
+    { key: 'recap', icon: 'i-rewind' },
+    { key: 'credits', icon: 'i-film' },
+    { key: 'next', icon: 'i-play' },
+    { key: 'continue', icon: 'i-loop' },
+    { key: 'previews', icon: 'i-ff' },
   ];
+  const skipText = (it, field) => t(`skip.items.${it.key}.${field}`);
   const SKIP_DEFAULT = {
     prefs: { enabled: true, general: { intro: true, recap: true, credits: false, next: false, continue: false, previews: false }, platforms: {} },
     support: null, // inconnu tant que Chrome n'a pas répondu
@@ -625,9 +640,9 @@
     const over = skipPlatform === 'all' ? {} : prefs.platforms[skipPlatform] || {};
     const activeCount = SKIP_ITEMS.filter((it) => prefs.general[it.key] && skipSupported(it.key, 'all')).length;
 
-    $('#skip-summary').textContent = prefs.enabled ? `Activé · ${activeCount} automatisation${activeCount > 1 ? 's' : ''}` : 'Désactivé';
+    $('#skip-summary').textContent = prefs.enabled ? tn('skip.summaryOn', activeCount) : t('skip.summaryOff');
     $('#skip-enabled').checked = prefs.enabled;
-    $('#skip-hero-state').textContent = prefs.enabled ? 'Automatisations actives' : 'Automatisations désactivées';
+    $('#skip-hero-state').textContent = prefs.enabled ? t('skip.heroOn') : t('skip.heroOff');
     $('#skip-list').classList.toggle('disabled', !prefs.enabled);
     $('#skip-reset').hidden = !Object.keys(over).length;
 
@@ -639,14 +654,14 @@
       row.innerHTML = `<span class="row-ic"><svg class="ic"><use href="#${it.icon}"/></svg></span>
         <span class="row-main"><strong></strong><span class="muted"></span></span>
         <span class="switch"><input type="checkbox" /><span></span></span>`;
-      row.querySelector('strong').textContent = it.title;
-      if (it.key in over) row.querySelector('strong').insertAdjacentHTML('beforeend', '<span class="tag-custom">Personnalisé</span>');
-      row.querySelector('.muted').textContent = supported ? it.sub
-        : skipPlatform === 'all' ? 'Pas encore disponible' : `Non disponible sur ${platformName(skipPlatform)}`;
+      row.querySelector('strong').textContent = skipText(it, 'title');
+      if (it.key in over) row.querySelector('strong').append(Object.assign(document.createElement('span'), { className: 'tag-custom', textContent: t('skip.custom') }));
+      row.querySelector('.muted').textContent = supported ? skipText(it, 'sub')
+        : skipPlatform === 'all' ? t('skip.notYet') : t('skip.notOn', { service: platformName(skipPlatform) });
       const input = row.querySelector('input');
       input.checked = supported && value;
       input.disabled = !supported || !prefs.enabled;
-      input.setAttribute('aria-label', it.title);
+      input.setAttribute('aria-label', skipText(it, 'title'));
       input.addEventListener('change', () => updateSkip((p) => {
         if (skipPlatform === 'all') p.general[it.key] = input.checked;
         else p.platforms[skipPlatform] = { ...p.platforms[skipPlatform], [it.key]: input.checked };
@@ -658,7 +673,7 @@
   // Modification : affichage immédiat, puis envoi à l'extension (qui rediffuse à tous)
   function updateSkip(change) {
     if (!ws || ws.readyState !== WebSocket.OPEN || !hostConnected) {
-      toast('Chrome n’est pas connecté : réglage non enregistré');
+      toast(t('skip.notSaved'));
       return renderSkip(); // on remet l'affichage dans l'état réel
     }
     const prefs = JSON.parse(JSON.stringify(skip.prefs));
@@ -680,45 +695,21 @@
   // Compte rendu d'une action : succès automatique, ou bouton manuel introuvable
   function skipToast({ action, source, ok }) {
     const it = SKIP_ITEMS.find((x) => x.key === action);
-    if (source === 'auto' && ok && it) toast(`${it.done} automatiquement`);
-    else if (source === 'manual' && !ok) toast(action === 'next' ? 'Aucun épisode suivant trouvé' : 'Aucun bouton à l’écran');
+    if (source === 'auto' && ok && it) toast(t('skip.autoDone', { action: skipText(it, 'done') }));
+    else if (source === 'manual' && !ok) toast(action === 'next' ? t('skip.noNext') : t('skip.noButton'));
   }
 
   // ---------- Recherche universelle : où regarder un film ou une série ----------
   // Le serveur interroge TMDB (données JustWatch) ; le téléphone affiche les plateformes
   // puis envoie « watch » à l'extension, qui ouvre la plateforme et va sur le titre.
-  const COUNTRIES = {
-    FR: 'France', BE: 'Belgique', CH: 'Suisse', LU: 'Luxembourg', CA: 'Canada', US: 'États-Unis', GB: 'Royaume-Uni',
-    IE: 'Irlande', DE: 'Allemagne', AT: 'Autriche', ES: 'Espagne', IT: 'Italie', PT: 'Portugal', NL: 'Pays-Bas',
-    AU: 'Australie', JP: 'Japon', BR: 'Brésil', MX: 'Mexique',
-  };
-  const KINDS = [
-    ['abonnement', 'Inclus', 'Inclus dans l’abonnement'],
-    ['gratuit', 'Gratuit', 'Gratuit'],
-    ['abonnement_supplementaire', 'Abonnement supplémentaire', 'Avec une option payante'],
-    ['location', 'Location', 'À louer'],
-    ['achat', 'Achat', 'À acheter'],
-  ];
-  const UNAVAILABLE = 'La recherche de la télécommande reste utilisable.';
-  const ERRORS = {
-    no_key: ['Clé TMDB absente', 'Ajoute TMDB_API_KEY dans server/.env, puis relance le serveur.'],
-    quota: ['Quota atteint', 'La limite de recherches est atteinte pour le moment. Réessaie plus tard.'],
-    rate_limited: ['Trop de recherches d’affilée', 'Patiente quelques secondes, puis réessaie.'],
-    timeout: ['Service indisponible', `Le catalogue met trop de temps à répondre. ${UNAVAILABLE}`],
-    provider_down: ['Service indisponible', `Le catalogue ne répond pas. ${UNAVAILABLE}`],
-    offline: ['Hors ligne', 'Le téléphone n’est pas connecté à Internet. Vérifie le Wi-Fi, puis réessaie.'],
-    auth: ['Code PIN refusé', 'Reconnecte la télécommande avec le code affiché dans l’extension.'],
-  };
-  const WATCH_TEXT = {
-    opening: 'Ouverture…',
-    on_title: 'Fiche ouverte',
-    playing: 'Lecture démarrée',
-    login_required: 'Connecte-toi sur l’ordinateur',
-    subscription_required: 'Abonnement requis sur cette plateforme',
-    purchase_required: 'Location ou achat à confirmer sur l’ordinateur',
-    choose_result: 'Choisis le bon titre',
-    failed: 'Impossible d’ouvrir le titre',
-  };
+  // Pays proposés ; leur nom vient d'Intl.DisplayNames dans la langue de l'appli
+  const COUNTRIES = ['FR', 'BE', 'CH', 'LU', 'CA', 'US', 'GB', 'IE', 'DE', 'AT', 'ES', 'IT', 'PT', 'NL', 'AU', 'JP', 'BR', 'MX'];
+  // Types d'offre ; libellés dans pwa/i18n (offers.<code>.short / long)
+  const KINDS = ['abonnement', 'gratuit', 'abonnement_supplementaire', 'location', 'achat'];
+  // Erreurs du catalogue et états de « watch » : textes dans pwa/i18n (catalog.errors, watch)
+  const CATALOG_ERRORS = ['no_key', 'quota', 'rate_limited', 'timeout', 'provider_down', 'offline', 'auth'];
+  const WATCH_STATES = ['opening', 'on_title', 'playing', 'login_required', 'subscription_required', 'purchase_required', 'choose_result', 'failed'];
+  const catalogError = (code) => [t(`catalog.errors.${code}.title`), t(`catalog.errors.${code}.text`)];
 
   const readList = (key) => {
     try {
@@ -735,9 +726,8 @@
   }
   const region = () => localStorage.getItem('catalogRegion') || defaultRegion();
   function countryName(code) {
-    if (COUNTRIES[code]) return COUNTRIES[code];
     try {
-      return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code);
+      return new Intl.DisplayNames([I18n.lang], { type: 'region' }).of(code);
     } catch {
       return code;
     }
@@ -760,7 +750,7 @@
       body = await res.json();
     } catch {}
     if (!res.ok || !body || body.error) {
-      const code = body && ERRORS[body.error] ? body.error
+      const code = body && CATALOG_ERRORS.includes(body.error) ? body.error
         : res.status === 401 || res.status === 403 ? 'auth'
         : res.status === 429 ? 'rate_limited'
         : 'provider_down'; // 404 compris : l'API n'existe pas encore sur ce serveur
@@ -809,8 +799,8 @@
     box.hidden = false;
   }
   function uError(code, retry) {
-    const [title, text] = ERRORS[code] || ERRORS.provider_down;
-    uShow('i-info', title, text, retry && ['Réessayer', retry], 'warn');
+    const [title, text] = catalogError(CATALOG_ERRORS.includes(code) ? code : 'provider_down');
+    uShow('i-info', title, text, retry && [t('common.retry'), retry], 'warn');
   }
 
   // --- État de la recherche ---
@@ -857,8 +847,8 @@
     $('#u-recent-wrap').hidden = !(empty && recent.length);
     if (empty && recent.length) renderURecent(recent);
     if (empty && uStatus && uStatus !== 'ok') uError(uStatus, () => { uStatus = null; checkCatalog(); });
-    else if (empty && !recent.length) uShow('i-search', 'Où regarder ?', 'Cherche un film ou une série : la télécommande te dit sur quelle plateforme le trouver, puis l’ouvre sur l’ordinateur.');
-    else if (!empty) uShow('i-search', 'Encore un caractère', 'Tape au moins 2 caractères pour lancer la recherche.');
+    else if (empty && !recent.length) uShow('i-search', t('catalog.introTitle'), t('catalog.introText'));
+    else if (!empty) uShow('i-search', t('catalog.minTitle'), t('catalog.minText'));
     else $('#u-state').hidden = true;
   }
 
@@ -899,7 +889,7 @@
     uQuery = q;
     uSkeleton();
     try {
-      const params = new URLSearchParams({ q, type, region: region(), lang: 'fr-FR' });
+      const params = new URLSearchParams({ q, type, region: region(), lang: I18n.locale });
       const data = await catalogApi(`/api/catalog/search?${params}`, ctrl.signal);
       if (seq !== uSeq) return; // une recherche plus récente a pris le relais
       uResults = Array.isArray(data.results) ? data.results.filter((r) => r && r.id != null) : [];
@@ -961,11 +951,11 @@
     }
     if (list === null) return cell.replaceChildren(); // échec : on n'affiche rien
     const all = uniqueProviders(list);
-    if (!all.length) return cell.replaceChildren(el('span', 'u-none', 'Disponible nulle part dans ce pays'));
+    if (!all.length) return cell.replaceChildren(el('span', 'u-none', t('catalog.nowhere')));
     const shown = all.filter((p) => supported(p.service)).sort((a, b) => rank(a) - rank(b)).slice(0, 3);
     cell.replaceChildren(...shown.map((p) => badge(p.service, 'sm')));
     const more = all.length - shown.length;
-    if (more > 0) cell.append(el('span', 'u-more', shown.length ? `+${more}` : `${more} plateforme${more > 1 ? 's' : ''} non prise${more > 1 ? 's' : ''} en charge`));
+    if (more > 0) cell.append(el('span', 'u-more', shown.length ? `+${more}` : tn('catalog.unsupportedCount', more)));
   }
 
   function resultRow(r) {
@@ -975,8 +965,8 @@
     const main = el('span', 'row-main');
     const prov = el('span', 'u-prov');
     main.append(
-      el('strong', '', r.title || 'Sans titre'),
-      el('span', 'muted', [r.year, r.type === 'tv' ? 'Série' : 'Film'].filter(Boolean).join(' · ')),
+      el('strong', '', r.title || t('common.untitled')),
+      el('span', 'muted', [r.year, r.type === 'tv' ? t('common.series') : t('common.movie')].filter(Boolean).join(' · ')),
       prov,
     );
     b.append(posterEl(r.poster, 'u-poster'), main, icon('i-right', 'chevron'));
@@ -993,7 +983,7 @@
     if (uFilter === 'mine') {
       if (!myPlatforms().length) {
         box.replaceChildren();
-        return uShow('i-settings', 'Aucune plateforme choisie', 'Indique tes plateformes dans Réglages, Recherche universelle.', ['Choisir mes plateformes', () => showTab('searchsettings')]);
+        return uShow('i-settings', t('catalog.noPlatformsTitle'), t('catalog.noPlatformsText'), [t('catalog.choosePlatforms'), () => showTab('searchsettings')]);
       }
       // En attendant les plateformes, le résultat reste affiché (avec son squelette)
       list = uResults.filter((r) => {
@@ -1004,8 +994,8 @@
     if (!list.length) {
       box.replaceChildren();
       return uFilter === 'mine' && uResults.length
-        ? uShow('i-search', 'Rien sur tes plateformes', `« ${uQuery} » n’est sur aucune de tes plateformes dans ce pays.`)
-        : uShow('i-search', 'Aucun résultat', `Rien trouvé pour « ${uQuery} ». Vérifie l’orthographe ou essaie le titre original.`);
+        ? uShow('i-search', t('catalog.notMineTitle'), t('catalog.notMineText', { q: uQuery }))
+        : uShow('i-search', t('catalog.noResultTitle'), t('catalog.noResultText', { q: uQuery }));
     }
     box.replaceChildren(...list.map(resultRow));
   }
@@ -1059,7 +1049,7 @@
   let dCtrl = null;
   let listScroll = 0;
 
-  const runtimeText = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}` : `${min} min`);
+  const runtimeText = (min) => (min >= 60 ? t('catalog.runtimeHours', { h: Math.floor(min / 60), m: min % 60 ? String(min % 60).padStart(2, '0') : '' }).trim() : t('catalog.runtimeMinutes', { m: min }));
 
   async function openDetail(r) {
     if (dCtrl) dCtrl.abort();
@@ -1071,15 +1061,15 @@
     renderDetail(r, true);
     scrollTo(0, 0);
     try {
-      const params = new URLSearchParams({ region: region(), lang: 'fr-FR' });
+      const params = new URLSearchParams({ region: region(), lang: I18n.locale });
       const t = await catalogApi(`/api/catalog/title/${encodeURIComponent(r.type)}/${encodeURIComponent(r.id)}?${params}`, ctrl.signal);
       if (ctrl !== dCtrl) return;
       renderDetail({ ...r, ...t }, false);
     } catch (e) {
       if (e.name === 'AbortError' || ctrl !== dCtrl) return;
-      const [title, text] = ERRORS[e.code] || ERRORS.provider_down;
+      const [title, text] = catalogError(CATALOG_ERRORS.includes(e.code) ? e.code : 'provider_down');
       const box = el('div', 'u-state warn');
-      const retry = el('button', 'u-retry', 'Réessayer');
+      const retry = el('button', 'u-retry', t('common.retry'));
       retry.type = 'button';
       retry.addEventListener('click', () => openDetail(r));
       box.append(icon('i-info'), el('strong', '', title), el('span', 'muted', text), retry);
@@ -1114,17 +1104,17 @@
 
     const meta = [t.year];
     if (Array.isArray(t.genres) && t.genres.length) meta.push(t.genres.slice(0, 3).join(', '));
-    if (t.type === 'tv' && t.seasons > 0) meta.push(`${t.seasons} saison${t.seasons > 1 ? 's' : ''}`);
+    if (t.type === 'tv' && t.seasons > 0) meta.push(tn('catalog.seasons', t.seasons));
     else if (t.type !== 'tv' && t.runtime > 0) meta.push(runtimeText(t.runtime));
-    if (meta.length === 1 && !loading) meta.push(t.type === 'tv' ? 'Série' : 'Film');
+    if (meta.length === 1 && !loading) meta.push(t.type === 'tv' ? I18n.t('common.series') : I18n.t('common.movie'));
 
     const watch = el('div');
     watch.id = 'u-watch';
-    const parts = [hero, el('h1', 'u-dtitle', t.title || 'Sans titre'), el('p', 'u-meta', meta.filter(Boolean).join(' · '))];
+    const parts = [hero, el('h1', 'u-dtitle', t.title || I18n.t('common.untitled')), el('p', 'u-meta', meta.filter(Boolean).join(' · '))];
     if (loading) {
       parts.push(el('p', 'u-overview'));
       parts.at(-1).innerHTML = '<span class="skel line"></span><span class="skel line"></span><span class="skel line short"></span>';
-      watch.innerHTML = '<h3 class="caps-label">Regarder sur</h3><div class="list"><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div></div>';
+      watch.innerHTML = `<h3 class="caps-label">${I18n.t('catalog.watchOn')}</h3>` + '<div class="list"><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div></div>';
     } else {
       if (t.overview) parts.push(el('p', 'u-overview', t.overview));
       renderWatch(watch, t);
@@ -1134,17 +1124,16 @@
 
   function renderWatch(box, t) {
     const provs = uniqueByKind(Array.isArray(t.providers) ? t.providers : []);
-    box.append(el('h3', 'caps-label', 'Regarder sur'));
+    box.append(el('h3', 'caps-label', I18n.t('catalog.watchOn')));
     if (!provs.length) {
       const s = el('div', 'u-state');
-      s.append(icon('i-monitor'), el('strong', '', 'Disponible nulle part dans ce pays'), el('span', 'muted', `Aucune plateforme ne le propose en ce moment (${countryName(region())}).`));
+      s.append(icon('i-monitor'), el('strong', '', I18n.t('catalog.nowhere')), el('span', 'muted', I18n.t('catalog.nowhereText', { country: countryName(region()) })));
       return box.append(s);
     }
-    const known = KINDS.map((k) => k[0]);
-    const groups = [...KINDS, ['autre', 'Autres', 'Disponible']];
-    for (const [kind, label, sub] of groups) {
+    for (const kind of [...KINDS, 'autre']) {
+      const [label, sub] = [I18n.t(`offers.${kind}.short`), I18n.t(`offers.${kind}.long`)];
       const items = provs
-        .filter((p) => (kind === 'autre' ? !known.includes(p.kind) : p.kind === kind))
+        .filter((p) => (kind === 'autre' ? !KINDS.includes(p.kind) : p.kind === kind))
         .sort((a, b) => rank(a) - rank(b));
       if (!items.length) continue;
       const list = el('div', 'list');
@@ -1182,15 +1171,15 @@
       row.append(logo);
     }
     const main = el('span', 'row-main');
-    const name = el('strong', '', ok ? SERVICES[p.service].name : p.name || 'Plateforme');
-    if (isMine(p.service)) name.append(el('span', 'tag-custom', 'Sélectionnée'));
-    main.append(name, el('span', 'muted', ok ? sub : 'Pas encore prise en charge par la télécommande'));
+    const name = el('strong', '', ok ? SERVICES[p.service].name : p.name || I18n.t('catalog.platform'));
+    if (isMine(p.service)) name.append(el('span', 'tag-custom', I18n.t('catalog.selected')));
+    main.append(name, el('span', 'muted', ok ? sub : I18n.t('catalog.unsupported')));
     row.append(main);
     if (ok) {
       const go = el('span', 'u-go');
       go.append(icon('i-play'));
       row.append(go);
-      row.setAttribute('aria-label', `Regarder sur ${SERVICES[p.service].name}`);
+      row.setAttribute('aria-label', I18n.t('catalog.watchOnService', { service: SERVICES[p.service].name }));
       row.addEventListener('click', () => watchOn(p.service, t, p.kind));
     }
     return row;
@@ -1201,14 +1190,13 @@
     pendingService = service;
     showBrand(service);
     showTab('remote');
-    toast(`Ouverture de « ${t.title} » sur ${SERVICES[service].name}`);
+    toast(I18n.t('catalog.opening', { title: t.title, service: SERVICES[service].name }));
   }
 
   // Suivi envoyé par l'extension pendant l'ouverture du titre
   function watchStatus(msg) {
-    const text = WATCH_TEXT[msg.state];
-    if (!text) return;
-    toast(text);
+    if (!WATCH_STATES.includes(msg.state)) return;
+    toast(t(`watch.${msg.state}`));
     if (msg.state === 'choose_result') openChooser(msg);
   }
 
@@ -1216,13 +1204,13 @@
   function openChooser(msg) {
     const service = supported(msg.service) ? msg.service : SERVICES[last.site] ? last.site : pendingService;
     searchService = service;
-    $('#search-title').textContent = 'Choisis le bon titre';
+    $('#search-title').textContent = t('watch.choose_result');
     $('#search-logo').replaceChildren(...(supported(service) ? [badge(service, 'md')] : []));
     $('#search-input').value = msg.title || '';
     $('#recent-wrap').hidden = true;
     $('#results-wrap').hidden = false;
-    $('#results-title').textContent = msg.title ? `Résultats pour « ${msg.title} »` : 'Résultats';
-    $('#results-state').textContent = 'Recherche sur l’ordinateur…';
+    $('#results-title').textContent = msg.title ? t('contextSearch.resultsFor', { q: msg.title }) : t('contextSearch.results');
+    $('#results-state').textContent = t('contextSearch.searching');
     $('#results-state').hidden = false;
     $('#results').replaceChildren();
     openSheet('search', false);
@@ -1233,13 +1221,13 @@
   // --- Réglages : pays et plateformes ---
   function updateCatalogSummary() {
     const n = myPlatforms().length;
-    $('#catalog-summary').textContent = `${countryName(region())} · ${n ? `${n} plateforme${n > 1 ? 's' : ''}` : 'aucune plateforme choisie'}`;
+    $('#catalog-summary').textContent = `${countryName(region())} · ${n ? tn('catalog.platformCount', n) : t('catalog.noneChosen')}`;
   }
 
   function buildCatalogSettings() {
     const sel = $('#u-region');
     const cur = region();
-    const codes = Object.keys(COUNTRIES);
+    const codes = [...COUNTRIES];
     if (!codes.includes(cur)) codes.push(cur);
     sel.replaceChildren(...codes.map((c) => new Option(countryName(c), c)));
     sel.value = cur;
@@ -1305,11 +1293,40 @@
     if (standalone) {
       const ok = document.createElement('p');
       ok.className = 'installed';
-      ok.textContent = 'C’est fait : la télécommande est déjà installée sur ton écran d’accueil.';
+      ok.textContent = t('install.done');
       $('#install-lead').after(ok);
-      $('#install-state').textContent = 'Déjà installée';
+      $('#install-state').textContent = t('install.already');
     }
   })();
+
+  // ---------- Langue ----------
+  function buildLanguageSetting() {
+    const sel = $('#lang-select');
+    sel.replaceChildren(new Option(t('settings.langue_systeme'), 'system'), ...I18n.languages.map((l) => new Option(l.name, l.code)));
+    sel.value = I18n.preference;
+    const cur = I18n.languages.find((l) => l.code === I18n.lang);
+    $('#lang-summary').textContent = I18n.preference === 'system' ? t('settings.langue_auto', { name: cur ? cur.name : I18n.lang }) : cur ? cur.name : '';
+  }
+  $('#lang-select').addEventListener('change', (e) => I18n.setLanguage(e.target.value));
+  buildLanguageSetting();
+
+  // Changement de langue sans rechargement : I18n.apply a retraduit le HTML, on refait les textes calculés
+  I18n.onChange(() => {
+    buildLanguageSetting();
+    setDevice(...deviceState);
+    if (localStorage.getItem('deviceName')) setDeviceName(localStorage.getItem('deviceName'));
+    if (last.site || last.inPlayer) render(last);
+    renderSkip();
+    paintTracksRow();
+    updateCatalogSummary();
+    buildCatalogSettings();
+    if (uResults.length && !$('#u-results').hidden) renderUResults();
+    else if (!uQuery) uIdle();
+    if (standalone) {
+      $('.installed').textContent = t('install.done');
+      $('#install-state').textContent = t('install.already');
+    }
+  });
 
   // Première visite dans le navigateur du téléphone : on propose l'installation
   if (!standalone && detectOS() && !localStorage.getItem('helpSeen')) {

@@ -44,6 +44,7 @@
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.5-4.5"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
@@ -65,12 +66,12 @@
     <div class="pin-card">
       <img src="icon.svg" alt="" class="pin-logo" />
       <h1>Stream Remote</h1>
-      <p>Entre le code PIN affiché dans l'extension Chrome de ton ordinateur.</p>
+      <p data-i18n="pin.entre_le_code_pin">Entre le code PIN affiché dans l'extension Chrome de ton ordinateur.</p>
       <form id="pin-form">
-        <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="Code PIN à 6 chiffres" />
-        <button type="submit" class="btn-primary">Connexion</button>
+        <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="Code PIN à 6 chiffres" data-i18n-aria="pin.code_pin_a_6" />
+        <button type="submit" class="btn-primary" data-i18n="pin.connexion">Connexion</button>
       </form>
-      <p id="pin-error" class="error" hidden>Code incorrect, réessaie.</p>
+      <p id="pin-error" class="error" hidden data-i18n="pin.code_incorrect_reessaie">Code incorrect, réessaie.</p>
     </div>
   </section>
 
@@ -78,52 +79,52 @@
   <div id="app" class="app" hidden>
 
     <!-- ---------- Télécommande ---------- -->
-    <section class="view" data-view="remote" aria-label="Télécommande">
+    <section class="view" data-view="remote" aria-label="Télécommande" data-i18n-aria="remote.telecommande">
       <header class="remote-top">
-        <button class="round" data-cmd="back" aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
+        <button class="round" data-cmd="back" aria-label="Retour" data-i18n-aria="remote.retour"><svg class="ic"><use href="#i-back"/></svg></button>
         <div class="remote-brand" id="remote-brand" aria-live="polite"></div>
-        <button class="round" data-goto="settings" aria-label="Appareil connecté">
+        <button class="round" data-goto="settings" aria-label="Appareil connecté" data-i18n-aria="remote.appareil_connecte">
           <span class="dot" id="remote-dot"></span>
         </button>
       </header>
 
       <div class="dpad" id="pad">
-        <button class="dpad-btn up" data-nav="up" aria-label="Haut"><svg class="ic"><use href="#i-up"/></svg></button>
-        <button class="dpad-btn left" data-nav="left" aria-label="Gauche"><svg class="ic"><use href="#i-left"/></svg></button>
+        <button class="dpad-btn up" data-nav="up" aria-label="Haut" data-i18n-aria="remote.haut"><svg class="ic"><use href="#i-up"/></svg></button>
+        <button class="dpad-btn left" data-nav="left" aria-label="Gauche" data-i18n-aria="remote.gauche"><svg class="ic"><use href="#i-left"/></svg></button>
         <button class="dpad-ok" data-cmd="ok">OK</button>
-        <button class="dpad-btn right" data-nav="right" aria-label="Droite"><svg class="ic"><use href="#i-right"/></svg></button>
-        <button class="dpad-btn down" data-nav="down" aria-label="Bas"><svg class="ic"><use href="#i-down"/></svg></button>
+        <button class="dpad-btn right" data-nav="right" aria-label="Droite" data-i18n-aria="remote.droite"><svg class="ic"><use href="#i-right"/></svg></button>
+        <button class="dpad-btn down" data-nav="down" aria-label="Bas" data-i18n-aria="remote.bas"><svg class="ic"><use href="#i-down"/></svg></button>
       </div>
 
       <div class="remote-row">
-        <button class="round lg" data-cmd="home" aria-label="Accueil du service"><svg class="ic"><use href="#i-home"/></svg></button>
-        <button class="round lg" data-cmd="mute" aria-label="Couper le son"><svg class="ic"><use href="#i-mute"/></svg></button>
-        <button class="round lg" data-cmd="fullscreen" aria-label="Plein écran"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
-        <button class="round lg" data-action="search" aria-label="Rechercher"><svg class="ic"><use href="#i-search"/></svg></button>
+        <button class="round lg" data-cmd="home" aria-label="Accueil du service" data-i18n-aria="remote.accueil_du_service"><svg class="ic"><use href="#i-home"/></svg></button>
+        <button class="round lg" data-cmd="mute" aria-label="Couper le son" data-i18n-aria="remote.couper_le_son"><svg class="ic"><use href="#i-mute"/></svg></button>
+        <button class="round lg" data-cmd="fullscreen" aria-label="Plein écran" data-i18n-aria="remote.plein_ecran"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
+        <button class="round lg" data-action="search" aria-label="Rechercher" data-i18n-aria="remote.rechercher"><svg class="ic"><use href="#i-search"/></svg></button>
       </div>
 
       <div class="remote-bottom">
         <div class="rocker">
-          <button data-cmd="volume" data-delta="0.1" aria-label="Monter le volume"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <button data-cmd="volume" data-delta="0.1" aria-label="Monter le volume" data-i18n-aria="remote.monter_le_volume"><svg class="ic"><use href="#i-plus"/></svg></button>
           <span>VOL</span>
-          <button data-cmd="volume" data-delta="-0.1" aria-label="Baisser le volume"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <button data-cmd="volume" data-delta="-0.1" aria-label="Baisser le volume" data-i18n-aria="remote.baisser_le_volume"><svg class="ic"><use href="#i-minus"/></svg></button>
         </div>
-        <button class="play-big" data-cmd="playpause" aria-label="Lecture / Pause">
+        <button class="play-big" data-cmd="playpause" aria-label="Lecture / Pause" data-i18n-aria="remote.lecture_pause">
           <svg class="ic play-ic"><use href="#i-play"/></svg>
         </button>
         <div class="rocker">
-          <button data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
+          <button data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes" data-i18n-aria="remote.avancer_de_10_secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
           <span>10 s</span>
-          <button data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
+          <button data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes" data-i18n-aria="remote.reculer_de_10_secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
         </div>
       </div>
     </section>
 
     <!-- ---------- Lecture ---------- -->
-    <section class="view" data-view="play" aria-label="Lecture" hidden>
+    <section class="view" data-view="play" aria-label="Lecture" data-i18n-aria="play.lecture" hidden>
       <button class="device-pill" data-goto="settings">
         <svg class="ic"><use href="#i-monitor"/></svg>
-        <span class="device-name">Ordinateur</span>
+        <span class="device-name" data-i18n="play.ordinateur">Ordinateur</span>
         <svg class="ic chevron"><use href="#i-right"/></svg>
       </button>
 
@@ -132,8 +133,8 @@
         <div class="now-shade"></div>
         <span class="now-logo" id="now-logo" hidden></span>
         <div class="now-text">
-          <h2 id="now-title">Rien en lecture</h2>
-          <p id="now-sub">Choisis un programme depuis l'onglet Apps ou la télécommande.</p>
+          <h2 id="now-title" data-i18n="play.rien_en_lecture">Rien en lecture</h2>
+          <p id="now-sub" data-i18n="play.choisis_un_programme_depuis">Choisis un programme depuis l'onglet Apps ou la télécommande.</p>
         </div>
       </article>
 
@@ -143,120 +144,130 @@
       </div>
 
       <div class="transport">
-        <button class="round xl" data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
-        <button class="play-hero" data-cmd="playpause" aria-label="Lecture / Pause"><svg class="ic play-ic"><use href="#i-play"/></svg></button>
-        <button class="round xl" data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
+        <button class="round xl" data-cmd="seek" data-delta="-10" aria-label="Reculer de 10 secondes" data-i18n-aria="play.reculer_de_10_secondes"><svg class="ic"><use href="#i-rewind10"/></svg></button>
+        <button class="play-hero" data-cmd="playpause" aria-label="Lecture / Pause" data-i18n-aria="play.lecture_pause"><svg class="ic play-ic"><use href="#i-play"/></svg></button>
+        <button class="round xl" data-cmd="seek" data-delta="10" aria-label="Avancer de 10 secondes" data-i18n-aria="play.avancer_de_10_secondes"><svg class="ic"><use href="#i-forward10"/></svg></button>
       </div>
 
       <div class="tiles3">
-        <button class="tile" data-cmd="skip" id="tile-skip" disabled><span class="tile-auto" hidden>AUTO</span><svg class="ic"><use href="#i-skip"/></svg><span id="tile-skip-label">Passer<br>l'intro</span></button>
-        <button class="tile" data-cmd="next" id="tile-next"><span class="tile-auto" hidden>AUTO</span><svg class="ic"><use href="#i-next"/></svg><span>Épisode<br>suivant</span></button>
-        <button class="tile" data-cmd="fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg><span>Plein<br>écran</span></button>
+        <button class="tile" data-cmd="skip" id="tile-skip" disabled><span class="tile-auto" hidden>AUTO</span><svg class="ic"><use href="#i-skip"/></svg><span id="tile-skip-label" data-i18n-html="play.passer_l_intro">Passer<br>l'intro</span></button>
+        <button class="tile" data-cmd="next" id="tile-next"><span class="tile-auto" hidden>AUTO</span><svg class="ic"><use href="#i-next"/></svg><span data-i18n-html="play.episode_suivant">Épisode<br>suivant</span></button>
+        <button class="tile" data-cmd="fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg><span data-i18n-html="play.plein_ecran">Plein<br>écran</span></button>
       </div>
 
       <div class="list tracks-card">
         <button class="list-row" id="tracks-row" disabled>
           <span class="row-ic"><svg class="ic"><use href="#i-subs"/></svg></span>
-          <span class="row-main"><strong>Audio et sous-titres</strong><span class="muted" id="tracks-summary">Disponible sur Netflix pendant la lecture</span></span>
+          <span class="row-main"><strong data-i18n="play.audio_et_sous_titres">Audio et sous-titres</strong><span class="muted" id="tracks-summary" data-i18n="play.disponible_sur_netflix_pendant">Disponible sur Netflix pendant la lecture</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
     </section>
 
     <!-- ---------- Apps ---------- -->
-    <section class="view" data-view="apps" aria-label="Applications" hidden>
-      <h1 class="view-title">Apps &amp; Appareils</h1>
+    <section class="view" data-view="apps" aria-label="Applications" data-i18n-aria="apps.applications" hidden>
+      <h1 class="view-title" data-i18n="apps.apps_amp_appareils">Apps &amp; Appareils</h1>
 
-      <h3 class="section-label">Appareil connecté</h3>
+      <h3 class="section-label" data-i18n="apps.appareil_connecte">Appareil connecté</h3>
       <button class="device-card" data-goto="settings">
         <span class="device-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
         <span class="device-info">
-          <strong class="device-name">Ordinateur</strong>
-          <span class="device-state"><span class="dot"></span><span class="device-state-text">Connexion…</span></span>
+          <strong class="device-name" data-i18n="apps.ordinateur">Ordinateur</strong>
+          <span class="device-state"><span class="dot"></span><span class="device-state-text" data-i18n="apps.connexion">Connexion…</span></span>
         </span>
         <svg class="ic chevron"><use href="#i-right"/></svg>
       </button>
 
-      <h3 class="section-label">Applications</h3>
+      <h3 class="section-label" data-i18n="apps.applications">Applications</h3>
       <div class="apps-grid" id="featured-apps"></div>
 
       <button class="list-row card-row" data-sheet="apps">
         <span class="row-ic"><svg class="ic"><use href="#i-grid"/></svg></span>
-        <span class="row-main"><strong>Toutes les applications</strong></span>
+        <span class="row-main"><strong data-i18n="apps.toutes_les_applications">Toutes les applications</strong></span>
         <svg class="ic chevron"><use href="#i-right"/></svg>
       </button>
-      <p class="hint">Touche une application pour l'ouvrir sur l'ordinateur, puis pilote-la avec la télécommande.</p>
+      <p class="hint" data-i18n="apps.touche_une_application_pour">Touche une application pour l'ouvrir sur l'ordinateur, puis pilote-la avec la télécommande.</p>
     </section>
 
     <!-- ---------- Réglages ---------- -->
-    <section class="view" data-view="settings" aria-label="Réglages" hidden>
-      <h1 class="view-title">Réglages</h1>
+    <section class="view" data-view="settings" aria-label="Réglages" data-i18n-aria="settings.reglages" hidden>
+      <h1 class="view-title" data-i18n="settings.reglages">Réglages</h1>
 
-      <h3 class="section-label">Appareil</h3>
+      <h3 class="section-label" data-i18n="settings.appareil">Appareil</h3>
       <div class="list">
         <div class="list-row">
           <span class="row-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
-          <span class="row-main"><strong class="device-name">Ordinateur</strong><span class="device-state"><span class="dot"></span><span class="device-state-text">Connexion…</span></span></span>
+          <span class="row-main"><strong class="device-name" data-i18n="settings.ordinateur">Ordinateur</strong><span class="device-state"><span class="dot"></span><span class="device-state-text" data-i18n="settings.connexion">Connexion…</span></span></span>
         </div>
         <button class="list-row" id="change-pin">
           <span class="row-ic"><svg class="ic"><use href="#i-lock"/></svg></span>
-          <span class="row-main"><strong>Changer d'appareil</strong><span class="muted">Entrer un autre code PIN</span></span>
+          <span class="row-main"><strong data-i18n="settings.changer_d_appareil">Changer d'appareil</strong><span class="muted" data-i18n="settings.entrer_un_autre_code">Entrer un autre code PIN</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
 
-      <h3 class="section-label">Lecture</h3>
+      <h3 class="section-label" data-i18n="settings.lecture">Lecture</h3>
       <div class="list">
         <button class="list-row" data-goto="smartskip">
           <span class="row-ic"><svg class="ic bolt"><use href="#i-bolt"/></svg></span>
-          <span class="row-main"><strong>Smart Skip</strong><span class="muted" id="skip-summary">Automatisations de lecture</span></span>
+          <span class="row-main"><strong>Smart Skip</strong><span class="muted" id="skip-summary" data-i18n="settings.automatisations_de_lecture">Automatisations de lecture</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
 
-      <h3 class="section-label">Recherche</h3>
+      <h3 class="section-label" data-i18n="settings.recherche">Recherche</h3>
       <div class="list">
         <button class="list-row" data-goto="searchsettings">
           <span class="row-ic"><svg class="ic blue"><use href="#i-search"/></svg></span>
-          <span class="row-main"><strong>Recherche universelle</strong><span class="muted" id="catalog-summary">Pays et plateformes</span></span>
+          <span class="row-main"><strong data-i18n="settings.recherche_universelle">Recherche universelle</strong><span class="muted" id="catalog-summary" data-i18n="settings.pays_et_plateformes">Pays et plateformes</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
 
-      <h3 class="section-label">Aide</h3>
+      <h3 class="section-label" data-i18n="settings.langue">Langue</h3>
+      <div class="list">
+        <label class="list-row select-row">
+          <span class="row-ic"><svg class="ic"><use href="#i-globe"/></svg></span>
+          <span class="row-main"><strong data-i18n="settings.langue_appli">Langue de l'appli</strong><span class="muted" id="lang-summary"></span></span>
+          <svg class="ic chevron"><use href="#i-down"/></svg>
+          <select id="lang-select" aria-label="Langue de l'appli" data-i18n-aria="settings.langue_appli"></select>
+        </label>
+      </div>
+
+      <h3 class="section-label" data-i18n="settings.aide">Aide</h3>
       <div class="list">
         <button class="list-row" data-sheet="guide">
           <span class="row-ic"><svg class="ic"><use href="#i-book"/></svg></span>
-          <span class="row-main"><strong>Mode d'emploi</strong><span class="muted">À quoi sert chaque bouton</span></span>
+          <span class="row-main"><strong data-i18n="settings.mode_d_emploi">Mode d'emploi</strong><span class="muted" data-i18n="settings.a_quoi_sert_chaque">À quoi sert chaque bouton</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
         <button class="list-row" data-sheet="install">
           <span class="row-ic"><svg class="ic"><use href="#i-phone"/></svg></span>
-          <span class="row-main"><strong>Installer sur l'écran d'accueil</strong><span class="muted" id="install-state">Comme une vraie appli, avec son icône</span></span>
+          <span class="row-main"><strong data-i18n="settings.installer_sur_l_ecran">Installer sur l'écran d'accueil</strong><span class="muted" id="install-state" data-i18n="settings.comme_une_vraie_appli">Comme une vraie appli, avec son icône</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
-      <p class="hint center">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
+      <p class="hint center" data-i18n="settings.stream_remote_netflix_prime">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
     </section>
 
     <!-- ---------- Smart Skip (page de Réglages) ---------- -->
     <section class="view" data-view="smartskip" aria-label="Smart Skip" hidden>
       <header class="page-head">
-        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages" data-i18n-aria="smartskip.retour_aux_reglages"><svg class="ic"><use href="#i-left"/></svg></button>
         <h1>Smart Skip</h1>
         <svg class="ic bolt" aria-hidden="true"><use href="#i-bolt"/></svg>
       </header>
 
       <label class="skip-hero">
         <span class="row-ic big"><svg class="ic bolt"><use href="#i-bolt"/></svg></span>
-        <span class="row-main"><strong>Smart Skip</strong><span class="muted" id="skip-hero-state">Automatisations actives</span></span>
-        <span class="switch"><input type="checkbox" id="skip-enabled" aria-label="Activer Smart Skip" /><span></span></span>
+        <span class="row-main"><strong>Smart Skip</strong><span class="muted" id="skip-hero-state" data-i18n="smartskip.automatisations_actives">Automatisations actives</span></span>
+        <span class="switch"><input type="checkbox" id="skip-enabled" aria-label="Activer Smart Skip" data-i18n-aria="smartskip.activer_smart_skip" /><span></span></span>
       </label>
 
-      <h3 class="caps-label">Préférences par plateforme</h3>
+      <h3 class="caps-label" data-i18n="smartskip.preferences_par_plateforme">Préférences par plateforme</h3>
       <div class="pill-select">
-        <select id="skip-platform" aria-label="Plateforme">
-          <option value="all">Toutes les plateformes</option>
+        <select id="skip-platform" aria-label="Plateforme" data-i18n-aria="smartskip.plateforme">
+          <option value="all" data-i18n="smartskip.toutes_les_plateformes">Toutes les plateformes</option>
           <option value="netflix">Netflix</option>
           <option value="prime">Prime Video</option>
           <option value="disney">Disney+</option>
@@ -266,31 +277,31 @@
       </div>
 
       <div class="list skip-list" id="skip-list"></div>
-      <button class="reset-link" id="skip-reset" hidden>Revenir aux réglages généraux</button>
+      <button class="reset-link" id="skip-reset" hidden data-i18n="smartskip.revenir_aux_reglages_generaux">Revenir aux réglages généraux</button>
 
-      <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> Les automatisations disponibles dépendent de la plateforme.</p>
+      <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> <span data-i18n="smartskip.les_automatisations_disponibles_dependent">Les automatisations disponibles dépendent de la plateforme.</span></p>
     </section>
 
     <!-- ---------- Recherche universelle (où regarder) ---------- -->
-    <section class="view" data-view="search" aria-label="Rechercher" hidden>
+    <section class="view" data-view="search" aria-label="Rechercher" data-i18n-aria="search.rechercher" hidden>
       <div id="u-list-page">
-        <h1 class="view-title">Rechercher</h1>
+        <h1 class="view-title" data-i18n="search.rechercher">Rechercher</h1>
         <form class="search u-search" id="u-form" role="search">
           <svg class="ic"><use href="#i-search"/></svg>
-          <input id="u-input" type="search" placeholder="Film, série…" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un film ou une série" />
-          <button type="button" class="u-clear" id="u-clear" aria-label="Effacer la recherche" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+          <input id="u-input" type="search" placeholder="Film, série…" data-i18n-placeholder="search.film_serie" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un film ou une série" data-i18n-aria="search.rechercher_un_film_ou" />
+          <button type="button" class="u-clear" id="u-clear" aria-label="Effacer la recherche" data-i18n-aria="search.effacer_la_recherche" hidden><svg class="ic"><use href="#i-close"/></svg></button>
         </form>
-        <div class="u-filters" aria-label="Filtrer les résultats">
-          <button type="button" class="u-filter active" data-ufilter="all" aria-pressed="true">Tout</button>
-          <button type="button" class="u-filter" data-ufilter="movie" aria-pressed="false">Films</button>
-          <button type="button" class="u-filter" data-ufilter="tv" aria-pressed="false">Séries</button>
-          <button type="button" class="u-filter" data-ufilter="mine" aria-pressed="false">Mes plateformes</button>
+        <div class="u-filters" aria-label="Filtrer les résultats" data-i18n-aria="search.filtrer_les_resultats">
+          <button type="button" class="u-filter active" data-ufilter="all" aria-pressed="true" data-i18n="search.tout">Tout</button>
+          <button type="button" class="u-filter" data-ufilter="movie" aria-pressed="false" data-i18n="search.films">Films</button>
+          <button type="button" class="u-filter" data-ufilter="tv" aria-pressed="false" data-i18n="search.series">Séries</button>
+          <button type="button" class="u-filter" data-ufilter="mine" aria-pressed="false" data-i18n="search.mes_plateformes">Mes plateformes</button>
         </div>
         <div class="u-state" id="u-state" role="status" hidden></div>
         <div id="u-recent-wrap" hidden>
           <div class="u-recent-head">
-            <h3 class="section-label">Recherches récentes</h3>
-            <button type="button" class="u-link" id="u-recent-clear">Effacer</button>
+            <h3 class="section-label" data-i18n="search.recherches_recentes">Recherches récentes</h3>
+            <button type="button" class="u-link" id="u-recent-clear" data-i18n="search.effacer">Effacer</button>
           </div>
           <div class="chips" id="u-recent"></div>
         </div>
@@ -299,41 +310,41 @@
 
       <div id="u-detail" hidden>
         <header class="page-head u-dhead">
-          <button type="button" class="page-back" id="u-back" aria-label="Retour aux résultats"><svg class="ic"><use href="#i-left"/></svg></button>
-          <span class="u-dhead-label">Résultats</span>
+          <button type="button" class="page-back" id="u-back" aria-label="Retour aux résultats" data-i18n-aria="search.retour_aux_resultats"><svg class="ic"><use href="#i-left"/></svg></button>
+          <span class="u-dhead-label" data-i18n="search.resultats">Résultats</span>
         </header>
         <div id="u-detail-body"></div>
       </div>
 
-      <p class="u-credit">Données fournies par TMDB et JustWatch. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
+      <p class="u-credit" data-i18n="search.donnees_fournies_par_tmdb">Données fournies par TMDB et JustWatch. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
     </section>
 
     <!-- ---------- Recherche universelle (page de Réglages) ---------- -->
-    <section class="view" data-view="searchsettings" aria-label="Recherche universelle" hidden>
+    <section class="view" data-view="searchsettings" aria-label="Recherche universelle" data-i18n-aria="searchSettings.recherche_universelle" hidden>
       <header class="page-head">
-        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages"><svg class="ic"><use href="#i-left"/></svg></button>
-        <h1>Recherche universelle</h1>
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages" data-i18n-aria="searchSettings.retour_aux_reglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1 data-i18n="searchSettings.recherche_universelle">Recherche universelle</h1>
       </header>
 
-      <h3 class="caps-label">Pays du catalogue</h3>
+      <h3 class="caps-label" data-i18n="searchSettings.pays_du_catalogue">Pays du catalogue</h3>
       <div class="pill-select">
-        <select id="u-region" aria-label="Pays du catalogue"></select>
+        <select id="u-region" aria-label="Pays du catalogue" data-i18n-aria="searchSettings.pays_du_catalogue"></select>
         <svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>
       </div>
 
-      <h3 class="caps-label">Mes plateformes</h3>
+      <h3 class="caps-label" data-i18n="searchSettings.mes_plateformes">Mes plateformes</h3>
       <div class="list u-plat-list" id="u-platforms"></div>
 
-      <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> Sert à trier et filtrer ; ne vérifie pas tes abonnements.</p>
+      <p class="skip-foot"><svg class="ic"><use href="#i-info"/></svg> <span data-i18n="searchSettings.sert_a_trier_et">Sert à trier et filtrer ; ne vérifie pas tes abonnements.</span></p>
     </section>
 
     <!-- ---------- Barre d'onglets ---------- -->
-    <nav class="tabbar" aria-label="Navigation">
-      <button class="tabbar-btn" data-tab="remote"><svg class="ic"><use href="#i-remote"/></svg><span>Télécommande</span></button>
-      <button class="tabbar-btn" data-tab="play"><svg class="ic"><use href="#i-play"/></svg><span>Lecture</span></button>
-      <button class="tabbar-btn" data-tab="search"><svg class="ic"><use href="#i-search"/></svg><span>Recherche</span></button>
-      <button class="tabbar-btn" data-tab="apps"><svg class="ic"><use href="#i-grid"/></svg><span>Apps</span></button>
-      <button class="tabbar-btn" data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg><span>Réglages</span></button>
+    <nav class="tabbar" aria-label="Navigation" data-i18n-aria="tabs.navigation">
+      <button class="tabbar-btn" data-tab="remote"><svg class="ic"><use href="#i-remote"/></svg><span data-i18n="tabs.telecommande">Télécommande</span></button>
+      <button class="tabbar-btn" data-tab="play"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="tabs.lecture">Lecture</span></button>
+      <button class="tabbar-btn" data-tab="search"><svg class="ic"><use href="#i-search"/></svg><span data-i18n="tabs.recherche">Recherche</span></button>
+      <button class="tabbar-btn" data-tab="apps"><svg class="ic"><use href="#i-grid"/></svg><span data-i18n="tabs.apps">Apps</span></button>
+      <button class="tabbar-btn" data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg><span data-i18n="tabs.reglages">Réglages</span></button>
     </nav>
   </div>
 
@@ -344,19 +355,19 @@
   <section class="sheet floating" id="sheet-search" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
     <header class="sheet-head">
       <span class="sheet-logo" id="search-logo"></span>
-      <h2 id="search-title">Rechercher</h2>
-      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="search-title" data-i18n="contextSearch.rechercher">Rechercher</h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="contextSearch.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <form class="search" id="search-form">
       <svg class="ic"><use href="#i-search"/></svg>
-      <input id="search-input" type="search" placeholder="Titre, série, anime…" enterkeyhint="search" autocomplete="off" />
+      <input id="search-input" type="search" placeholder="Titre, série, anime…" data-i18n-placeholder="contextSearch.titre_serie_anime" enterkeyhint="search" autocomplete="off" />
     </form>
     <div id="recent-wrap">
-      <h3 class="section-label">Recherches récentes</h3>
+      <h3 class="section-label" data-i18n="contextSearch.recherches_recentes">Recherches récentes</h3>
       <div class="chips" id="recent"></div>
     </div>
     <div id="results-wrap" hidden>
-      <h3 class="section-label" id="results-title">Résultats</h3>
+      <h3 class="section-label" id="results-title" data-i18n="contextSearch.resultats">Résultats</h3>
       <p class="results-state" id="results-state"></p>
       <div class="results" id="results"></div>
     </div>
@@ -365,14 +376,14 @@
   <!-- Audio et sous-titres (Netflix) -->
   <section class="sheet floating" id="sheet-tracks" role="dialog" aria-modal="true" aria-labelledby="tracks-title" hidden>
     <header class="sheet-head">
-      <h2 id="tracks-title">Audio et sous-titres</h2>
-      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="tracks-title" data-i18n="tracks.audio_et_sous_titres">Audio et sous-titres</h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="tracks.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
-    <p class="results-state" id="tracks-state">Chargement…</p>
+    <p class="results-state" id="tracks-state" data-i18n="tracks.chargement">Chargement…</p>
     <div id="tracks-lists" hidden>
       <h3 class="section-label">Audio</h3>
       <div class="list tracks-list" id="tracks-audio"></div>
-      <h3 class="section-label">Sous-titres</h3>
+      <h3 class="section-label" data-i18n="tracks.sous_titres">Sous-titres</h3>
       <div class="list tracks-list" id="tracks-subs"></div>
     </div>
   </section>
@@ -380,12 +391,12 @@
   <!-- Toutes les applications -->
   <section class="sheet tall" id="sheet-apps" role="dialog" aria-modal="true" aria-labelledby="apps-title" hidden>
     <header class="sheet-head">
-      <h2 id="apps-title">Toutes les applications</h2>
-      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="apps-title" data-i18n="allApps.toutes_les_applications">Toutes les applications</h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="allApps.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <form class="search" id="apps-filter-form">
       <svg class="ic"><use href="#i-search"/></svg>
-      <input id="apps-filter" type="search" placeholder="Filtrer les applications" autocomplete="off" />
+      <input id="apps-filter" type="search" placeholder="Filtrer les applications" data-i18n-placeholder="allApps.filtrer_les_applications" autocomplete="off" />
     </form>
     <div class="list apps-list" id="all-apps"></div>
   </section>
@@ -393,54 +404,54 @@
   <!-- Mode d'emploi -->
   <section class="sheet tall" id="sheet-guide" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
     <header class="sheet-head">
-      <h2 id="guide-title">Mode d'emploi</h2>
-      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="guide-title" data-i18n="guide.mode_d_emploi">Mode d'emploi</h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="guide.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <div class="sheet-body">
-      <p class="lead">La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.</p>
+      <p class="lead" data-i18n="guide.la_telecommande_pilote_l">La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.</p>
 
-      <h3 class="section-label">Télécommande</h3>
+      <h3 class="section-label" data-i18n="guide.telecommande">Télécommande</h3>
       <dl class="guide">
-        <dt><svg class="ic"><use href="#i-up"/></svg> Flèches</dt>
-        <dd><b>Dans le catalogue</b> : déplacent le cadre de sélection. <b>Pendant une vidéo</b> : ◂ ▸ reculent ou avancent de 10 s, ▴ ▾ règlent le volume. Tu peux aussi glisser le doigt sur le pavé.</dd>
+        <dt><svg class="ic"><use href="#i-up"/></svg> <span data-i18n="guide.fleches">Flèches</span></dt>
+        <dd data-i18n-html="guide.dans_le_catalogue_deplacent"><b>Dans le catalogue</b> : déplacent le cadre de sélection. <b>Pendant une vidéo</b> : ◂ ▸ reculent ou avancent de 10 s, ▴ ▾ règlent le volume. Tu peux aussi glisser le doigt sur le pavé.</dd>
         <dt><span class="k">OK</span></dt>
-        <dd>Ouvre l'élément sélectionné. Pendant une vidéo : pause / lecture.</dd>
-        <dt><svg class="ic"><use href="#i-back"/></svg> Retour</dt>
-        <dd>Ferme la fiche ouverte, quitte le lecteur ou revient à la page précédente.</dd>
-        <dt><svg class="ic"><use href="#i-home"/></svg> Accueil</dt>
-        <dd>Revient à l'accueil du service en cours.</dd>
-        <dt><svg class="ic"><use href="#i-mute"/></svg> Muet</dt>
-        <dd>Coupe ou remet le son.</dd>
-        <dt><svg class="ic"><use href="#i-fullscreen"/></svg> Plein écran</dt>
-        <dd>Met la vidéo en plein écran, comme le bouton du lecteur (seulement pendant la lecture) ; appuie encore ou fais Retour pour en sortir. Chrome affiche alors brièvement une barre « débogage » : c'est normal.</dd>
-        <dt><svg class="ic"><use href="#i-search"/></svg> Recherche</dt>
-        <dd>Cherche un titre sur le service ouvert. Les résultats s'affichent sur le téléphone : touche-en un pour l'ouvrir sur l'ordinateur.</dd>
-        <dt><svg class="ic"><use href="#i-plus"/></svg> VOL · 10 s</dt>
-        <dd>Volume plus / moins, et avance / recul de 10 secondes.</dd>
+        <dd data-i18n="guide.ouvre_l_element_selectionne">Ouvre l'élément sélectionné. Pendant une vidéo : pause / lecture.</dd>
+        <dt><svg class="ic"><use href="#i-back"/></svg> <span data-i18n="guide.retour">Retour</span></dt>
+        <dd data-i18n="guide.ferme_la_fiche_ouverte">Ferme la fiche ouverte, quitte le lecteur ou revient à la page précédente.</dd>
+        <dt><svg class="ic"><use href="#i-home"/></svg> <span data-i18n="guide.accueil">Accueil</span></dt>
+        <dd data-i18n="guide.revient_a_l_accueil">Revient à l'accueil du service en cours.</dd>
+        <dt><svg class="ic"><use href="#i-mute"/></svg> <span data-i18n="guide.muet">Muet</span></dt>
+        <dd data-i18n="guide.coupe_ou_remet_le">Coupe ou remet le son.</dd>
+        <dt><svg class="ic"><use href="#i-fullscreen"/></svg> <span data-i18n="guide.plein_ecran">Plein écran</span></dt>
+        <dd data-i18n="guide.met_la_video_en">Met la vidéo en plein écran, comme le bouton du lecteur (seulement pendant la lecture) ; appuie encore ou fais Retour pour en sortir. Chrome affiche alors brièvement une barre « débogage » : c'est normal.</dd>
+        <dt><svg class="ic"><use href="#i-search"/></svg> <span data-i18n="guide.recherche">Recherche</span></dt>
+        <dd data-i18n="guide.cherche_un_titre_sur">Cherche un titre sur le service ouvert. Les résultats s'affichent sur le téléphone : touche-en un pour l'ouvrir sur l'ordinateur.</dd>
+        <dt><svg class="ic"><use href="#i-plus"/></svg> <span data-i18n="guide.vol_10_s">VOL · 10 s</span></dt>
+        <dd data-i18n="guide.volume_plus_moins_et">Volume plus / moins, et avance / recul de 10 secondes.</dd>
       </dl>
 
-      <h3 class="section-label">Lecture</h3>
+      <h3 class="section-label" data-i18n="guide.lecture">Lecture</h3>
       <dl class="guide">
-        <dt><svg class="ic"><use href="#i-skip"/></svg> Passer l'intro</dt>
-        <dd>Passe le générique de début ou le récap, quand le bouton est affiché à l'écran.</dd>
-        <dt><svg class="ic"><use href="#i-next"/></svg> Épisode suivant</dt>
-        <dd>Lance l'épisode suivant.</dd>
-        <dt><svg class="ic"><use href="#i-subs"/></svg> Audio et sous-titres</dt>
-        <dd>Change la langue et les sous-titres (Netflix).</dd>
+        <dt><svg class="ic"><use href="#i-skip"/></svg> <span data-i18n="guide.passer_l_intro">Passer l'intro</span></dt>
+        <dd data-i18n="guide.passe_le_generique_de">Passe le générique de début ou le récap, quand le bouton est affiché à l'écran.</dd>
+        <dt><svg class="ic"><use href="#i-next"/></svg> <span data-i18n="guide.episode_suivant">Épisode suivant</span></dt>
+        <dd data-i18n="guide.lance_l_episode_suivant">Lance l'épisode suivant.</dd>
+        <dt><svg class="ic"><use href="#i-subs"/></svg> <span data-i18n="guide.audio_et_sous_titres">Audio et sous-titres</span></dt>
+        <dd data-i18n="guide.change_la_langue_et">Change la langue et les sous-titres (Netflix).</dd>
       </dl>
 
-      <h3 class="section-label">Recherche</h3>
+      <h3 class="section-label" data-i18n="guide.recherche">Recherche</h3>
       <dl class="guide">
-        <dt><svg class="ic"><use href="#i-search"/></svg> Où regarder</dt>
-        <dd>Cherche un film ou une série sur toutes les plateformes du pays choisi dans les Réglages. Touche une plateforme pour ouvrir le titre sur l'ordinateur.</dd>
+        <dt><svg class="ic"><use href="#i-search"/></svg> <span data-i18n="guide.ou_regarder">Où regarder</span></dt>
+        <dd data-i18n="guide.cherche_un_film_ou">Cherche un film ou une série sur toutes les plateformes du pays choisi dans les Réglages. Touche une plateforme pour ouvrir le titre sur l'ordinateur.</dd>
       </dl>
 
-      <h3 class="section-label">Apps</h3>
+      <h3 class="section-label" data-i18n="guide.apps">Apps</h3>
       <dl class="guide">
-        <dt><svg class="ic"><use href="#i-grid"/></svg> Applications</dt>
-        <dd>Ouvre le service sur l'ordinateur et bascule sur la télécommande. « Toutes les applications » liste tous les services disponibles. Quand une vidéo démarre, l'appli passe toute seule sur l'onglet Lecture.</dd>
-        <dt><span class="dot on"></span> État</dt>
-        <dd><b>Connecté</b> : tout est prêt. <b>Chrome non connecté</b> : ouvre Chrome sur l'ordinateur. <b>Hors ligne</b> : vérifie que l'ordinateur est allumé, le serveur lancé et que tu es sur le même Wi-Fi.</dd>
+        <dt><svg class="ic"><use href="#i-grid"/></svg> <span data-i18n="guide.applications">Applications</span></dt>
+        <dd data-i18n="guide.ouvre_le_service_sur">Ouvre le service sur l'ordinateur et bascule sur la télécommande. « Toutes les applications » liste tous les services disponibles. Quand une vidéo démarre, l'appli passe toute seule sur l'onglet Lecture.</dd>
+        <dt><span class="dot on"></span> <span data-i18n="guide.etat">État</span></dt>
+        <dd data-i18n-html="guide.connecte_tout_est_pret"><b>Connecté</b> : tout est prêt. <b>Chrome non connecté</b> : ouvre Chrome sur l'ordinateur. <b>Hors ligne</b> : vérifie que l'ordinateur est allumé, le serveur lancé et que tu es sur le même Wi-Fi.</dd>
       </dl>
     </div>
   </section>
@@ -448,55 +459,56 @@
   <!-- Installation -->
   <section class="sheet tall" id="sheet-install" role="dialog" aria-modal="true" aria-labelledby="install-title" hidden>
     <header class="sheet-head">
-      <h2 id="install-title">Installer l'app</h2>
-      <button class="round sm" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="install-title" data-i18n="install.installer_l_app">Installer l'app</h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="install.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <div class="sheet-body">
-      <p class="lead" id="install-lead">Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.</p>
+      <p class="lead" id="install-lead" data-i18n="install.ajoute_la_telecommande_a">Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.</p>
 
       <div class="os" data-os="ios-safari">
         <h3>iPhone · Safari</h3>
         <ol>
-          <li>Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).</li>
-          <li>Fais défiler et choisis <b>Sur l'écran d'accueil</b>.</li>
-          <li>Touche <b>Ajouter</b>.</li>
+          <li data-i18n-html="install.touche_partager_en_bas">Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).</li>
+          <li data-i18n-html="install.fais_defiler_et_choisis">Fais défiler et choisis <b>Sur l'écran d'accueil</b>.</li>
+          <li data-i18n-html="install.touche_ajouter">Touche <b>Ajouter</b>.</li>
         </ol>
-        <p class="note">Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.</p>
+        <p class="note" data-i18n-html="install.absent_de_la_liste">Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.</p>
       </div>
       <div class="os" data-os="ios-chrome">
         <h3>iPhone · Chrome</h3>
         <ol>
-          <li>Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> dans la barre d'adresse.</li>
-          <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+          <li data-i18n-html="install.touche_partager_dans_la">Touche <b>Partager</b> <svg class="ic inline"><use href="#i-share"/></svg> dans la barre d'adresse.</li>
+          <li data-i18n-html="install.choisis_ajouter_a_l">Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
         </ol>
-        <p class="note">Option absente ? Ouvre cette page dans Safari.</p>
+        <p class="note" data-i18n="install.option_absente_ouvre_cette">Option absente ? Ouvre cette page dans Safari.</p>
       </div>
       <div class="os" data-os="android-chrome">
         <h3>Android · Chrome</h3>
         <ol>
-          <li>Touche <b>⋮</b> en haut à droite.</li>
-          <li>Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.</li>
+          <li data-i18n-html="install.touche_en_haut_a">Touche <b>⋮</b> en haut à droite.</li>
+          <li data-i18n-html="install.choisis_ajouter_a_l_2">Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.</li>
         </ol>
       </div>
       <div class="os" data-os="android-samsung">
         <h3>Android · Samsung Internet</h3>
         <ol>
-          <li>Touche <b>☰</b> en bas à droite.</li>
-          <li>Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.</li>
+          <li data-i18n-html="install.touche_en_bas_a">Touche <b>☰</b> en bas à droite.</li>
+          <li data-i18n-html="install.choisis_ajouter_la_page">Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.</li>
         </ol>
       </div>
 
-      <h3 class="section-label">Bon à savoir</h3>
+      <h3 class="section-label" data-i18n="install.bon_a_savoir">Bon à savoir</h3>
       <ul class="tips">
-        <li>Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).</li>
-        <li>Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.</li>
-        <li>Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.</li>
+        <li data-i18n-html="install.sur_iphone_l_appli">Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).</li>
+        <li data-i18n-html="install.le_telephone_doit_etre">Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.</li>
+        <li data-i18n="install.si_l_appli_ne">Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.</li>
       </ul>
     </div>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

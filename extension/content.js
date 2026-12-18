@@ -106,7 +106,7 @@
       const list = kind === 'audio' ? after.audio : after.subtitles;
       if (list && list.some((t) => t.id === String(id) && t.active)) return sendTracks(after);
     }
-    chrome.runtime.sendMessage({ type: 'error', message: 'Changement de langue refusé' }).catch(() => {});
+    chrome.runtime.sendMessage({ type: 'error', code: 'track_refused' }).catch(() => {});
     if (after && !after.error) sendTracks(after);
     else getTracks();
   }
@@ -695,7 +695,7 @@
         return;
       } else {
         sessionStorage.removeItem('stream-remote-results');
-        chrome.runtime.sendMessage({ type: 'error', message: 'Recherche introuvable sur ce site : utilise les flèches' });
+        chrome.runtime.sendMessage({ type: 'error', code: 'search_unavailable' });
         return;
       }
     }
@@ -767,7 +767,7 @@
   // Le téléphone a choisi un résultat : on le sélectionne et on l'ouvre
   function pickResult(i) {
     const el = resultEls[i];
-    if (!el || !el.isConnected) return chrome.runtime.sendMessage({ type: 'error', message: 'Résultat introuvable, relance la recherche' });
+    if (!el || !el.isConnected) return chrome.runtime.sendMessage({ type: 'error', code: 'result_missing' });
     // Recherche universelle en cours (choix automatique ou fait sur le téléphone) : la fiche
     // ouverte décidera de la lecture (focusAfterOpen → watchOpened)
     const w = watchState();
@@ -1033,7 +1033,7 @@
   async function toggleVideoFullscreen() {
     if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
     const v = getVideo();
-    if (!playerMode(v)) return chrome.runtime.sendMessage({ type: 'error', message: 'Lance une vidéo d’abord' }).catch(() => {});
+    if (!playerMode(v)) return chrome.runtime.sendMessage({ type: 'error', code: 'no_video' }).catch(() => {});
     // Le bouton n'est visible qu'avec les commandes du lecteur
     revealControls(v);
     await new Promise((r) => setTimeout(r, 400));
@@ -1042,12 +1042,12 @@
     const res = btn
       ? await chrome.runtime.sendMessage({ type: 'trustedClick', ...centerOf(btn) })
       : await chrome.runtime.sendMessage({ type: 'trustedKey', key: 'f' }); // raccourci des lecteurs
-    if (res && res.error) return chrome.runtime.sendMessage({ type: 'error', message: res.error }).catch(() => {});
+    if (res && res.error) return chrome.runtime.sendMessage({ type: 'error', code: res.error, detail: res.detail }).catch(() => {});
     // Vérification : le site est-il vraiment passé en plein écran ? Sinon on libère le débogueur
     setTimeout(() => {
       if (document.fullscreenElement) return;
       chrome.runtime.sendMessage({ type: 'releaseDebugger' }).catch(() => {});
-      chrome.runtime.sendMessage({ type: 'error', message: 'Plein écran refusé par le site' }).catch(() => {});
+      chrome.runtime.sendMessage({ type: 'error', code: 'fullscreen_refused' }).catch(() => {});
     }, 1200);
   }
 
@@ -1257,7 +1257,7 @@
       }
     } catch (err) {
       // Remonte l'erreur jusqu'au téléphone (et à send.js) au lieu d'échouer en silence
-      chrome.runtime.sendMessage({ type: 'error', message: `${msg.cmd} : ${err.message}`, stack: String(err.stack).slice(0, 600) });
+      chrome.runtime.sendMessage({ type: 'error', code: 'internal', detail: `${msg.cmd} : ${err.message}`, stack: String(err.stack).slice(0, 600) });
     }
   });
 

@@ -1,0 +1,7 @@
+{
+  "default": "fr",
+  "languages": [
+    { "code": "fr", "name": "Français", "locale": "fr-FR" },
+    { "code": "en", "name": "English", "locale": "en-US" }
+  ]
+}

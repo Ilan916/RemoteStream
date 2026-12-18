@@ -1,0 +1,391 @@
+{
+  "pin": {
+    "entre_le_code_pin": "Entre le code PIN affiché dans l'extension Chrome de ton ordinateur.",
+    "code_pin_a_6": "Code PIN à 6 chiffres",
+    "connexion": "Connexion",
+    "code_incorrect_reessaie": "Code incorrect, réessaie.",
+    "wrongCode": "Code incorrect, réessaie.",
+    "tooMany": "Trop d’essais. Réessaie dans {seconds} s."
+  },
+  "remote": {
+    "telecommande": "Télécommande",
+    "retour": "Retour",
+    "appareil_connecte": "Appareil connecté",
+    "haut": "Haut",
+    "gauche": "Gauche",
+    "droite": "Droite",
+    "bas": "Bas",
+    "accueil_du_service": "Accueil du service",
+    "couper_le_son": "Couper le son",
+    "plein_ecran": "Plein écran",
+    "rechercher": "Rechercher",
+    "monter_le_volume": "Monter le volume",
+    "baisser_le_volume": "Baisser le volume",
+    "lecture_pause": "Lecture / Pause",
+    "avancer_de_10_secondes": "Avancer de 10 secondes",
+    "reculer_de_10_secondes": "Reculer de 10 secondes"
+  },
+  "play": {
+    "lecture": "Lecture",
+    "ordinateur": "Ordinateur",
+    "rien_en_lecture": "Rien en lecture",
+    "choisis_un_programme_depuis": "Choisis un programme depuis l'onglet Apps ou la télécommande.",
+    "reculer_de_10_secondes": "Reculer de 10 secondes",
+    "lecture_pause": "Lecture / Pause",
+    "avancer_de_10_secondes": "Avancer de 10 secondes",
+    "passer_l_intro": "Passer<br>l'intro",
+    "episode_suivant": "Épisode<br>suivant",
+    "plein_ecran": "Plein<br>écran",
+    "audio_et_sous_titres": "Audio et sous-titres",
+    "disponible_sur_netflix_pendant": "Disponible sur Netflix pendant la lecture",
+    "selection": "Sélection · {service}",
+    "browsing": "Navigation dans le catalogue",
+    "skipRecap": "Passer<br>le récap"
+  },
+  "apps": {
+    "applications": "Applications",
+    "apps_amp_appareils": "Apps & Appareils",
+    "appareil_connecte": "Appareil connecté",
+    "ordinateur": "Ordinateur",
+    "connexion": "Connexion…",
+    "toutes_les_applications": "Toutes les applications",
+    "touche_une_application_pour": "Touche une application pour l'ouvrir sur l'ordinateur, puis pilote-la avec la télécommande.",
+    "catalogMissing": "Catalogue des applications introuvable",
+    "chooseFirst": "Choisis d’abord une application"
+  },
+  "settings": {
+    "reglages": "Réglages",
+    "appareil": "Appareil",
+    "ordinateur": "Ordinateur",
+    "connexion": "Connexion…",
+    "changer_d_appareil": "Changer d'appareil",
+    "entrer_un_autre_code": "Entrer un autre code PIN",
+    "lecture": "Lecture",
+    "automatisations_de_lecture": "Automatisations de lecture",
+    "recherche": "Recherche",
+    "recherche_universelle": "Recherche universelle",
+    "pays_et_plateformes": "Pays et plateformes",
+    "aide": "Aide",
+    "mode_d_emploi": "Mode d'emploi",
+    "a_quoi_sert_chaque": "À quoi sert chaque bouton",
+    "installer_sur_l_ecran": "Installer sur l'écran d'accueil",
+    "comme_une_vraie_appli": "Comme une vraie appli, avec son icône",
+    "stream_remote_netflix_prime": "Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll",
+    "langue": "Langue",
+    "langue_appli": "Langue de l’appli",
+    "langue_systeme": "Langue du système",
+    "langue_auto": "Automatique · {name}"
+  },
+  "smartskip": {
+    "retour_aux_reglages": "Retour aux réglages",
+    "automatisations_actives": "Automatisations actives",
+    "activer_smart_skip": "Activer Smart Skip",
+    "preferences_par_plateforme": "Préférences par plateforme",
+    "plateforme": "Plateforme",
+    "toutes_les_plateformes": "Toutes les plateformes",
+    "revenir_aux_reglages_generaux": "Revenir aux réglages généraux",
+    "les_automatisations_disponibles_dependent": "Les automatisations disponibles dépendent de la plateforme."
+  },
+  "search": {
+    "rechercher": "Rechercher",
+    "film_serie": "Film, série…",
+    "rechercher_un_film_ou": "Rechercher un film ou une série",
+    "effacer_la_recherche": "Effacer la recherche",
+    "filtrer_les_resultats": "Filtrer les résultats",
+    "tout": "Tout",
+    "films": "Films",
+    "series": "Séries",
+    "mes_plateformes": "Mes plateformes",
+    "recherches_recentes": "Recherches récentes",
+    "effacer": "Effacer",
+    "retour_aux_resultats": "Retour aux résultats",
+    "resultats": "Résultats",
+    "donnees_fournies_par_tmdb": "Données fournies par TMDB et JustWatch. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB."
+  },
+  "searchSettings": {
+    "recherche_universelle": "Recherche universelle",
+    "retour_aux_reglages": "Retour aux réglages",
+    "pays_du_catalogue": "Pays du catalogue",
+    "mes_plateformes": "Mes plateformes",
+    "sert_a_trier_et": "Sert à trier et filtrer ; ne vérifie pas tes abonnements."
+  },
+  "tabs": {
+    "navigation": "Navigation",
+    "telecommande": "Télécommande",
+    "lecture": "Lecture",
+    "recherche": "Recherche",
+    "apps": "Apps",
+    "reglages": "Réglages"
+  },
+  "contextSearch": {
+    "rechercher": "Rechercher",
+    "fermer": "Fermer",
+    "titre_serie_anime": "Titre, série, anime…",
+    "recherches_recentes": "Recherches récentes",
+    "resultats": "Résultats",
+    "titleOn": "Rechercher sur {service}",
+    "resultsFor": "Résultats pour « {q} »",
+    "results": "Résultats",
+    "searching": "Recherche sur l’ordinateur…",
+    "noReadable": "Aucun résultat lisible : choisis avec les flèches de la télécommande.",
+    "opening": "Ouverture de « {title} »"
+  },
+  "tracks": {
+    "audio_et_sous_titres": "Audio et sous-titres",
+    "fermer": "Fermer",
+    "chargement": "Chargement…",
+    "sous_titres": "Sous-titres",
+    "unavailable": "Disponible sur Netflix pendant la lecture",
+    "summaryEmpty": "Langue audio et sous-titres",
+    "subsOff": "Sous-titres désactivés",
+    "subsOn": "Sous-titres : {label}"
+  },
+  "allApps": {
+    "toutes_les_applications": "Toutes les applications",
+    "fermer": "Fermer",
+    "filtrer_les_applications": "Filtrer les applications"
+  },
+  "guide": {
+    "mode_d_emploi": "Mode d'emploi",
+    "fermer": "Fermer",
+    "la_telecommande_pilote_l": "La télécommande pilote l'onglet Netflix, Prime Video, Disney+ ou Crunchyroll ouvert dans Chrome sur ton ordinateur.",
+    "telecommande": "Télécommande",
+    "fleches": "Flèches",
+    "dans_le_catalogue_deplacent": "<b>Dans le catalogue</b> : déplacent le cadre de sélection. <b>Pendant une vidéo</b> : ◂ ▸ reculent ou avancent de 10 s, ▴ ▾ règlent le volume. Tu peux aussi glisser le doigt sur le pavé.",
+    "ouvre_l_element_selectionne": "Ouvre l'élément sélectionné. Pendant une vidéo : pause / lecture.",
+    "retour": "Retour",
+    "ferme_la_fiche_ouverte": "Ferme la fiche ouverte, quitte le lecteur ou revient à la page précédente.",
+    "accueil": "Accueil",
+    "revient_a_l_accueil": "Revient à l'accueil du service en cours.",
+    "muet": "Muet",
+    "coupe_ou_remet_le": "Coupe ou remet le son.",
+    "plein_ecran": "Plein écran",
+    "met_la_video_en": "Met la vidéo en plein écran, comme le bouton du lecteur (seulement pendant la lecture) ; appuie encore ou fais Retour pour en sortir. Chrome affiche alors brièvement une barre « débogage » : c'est normal.",
+    "recherche": "Recherche",
+    "cherche_un_titre_sur": "Cherche un titre sur le service ouvert. Les résultats s'affichent sur le téléphone : touche-en un pour l'ouvrir sur l'ordinateur.",
+    "vol_10_s": "VOL · 10 s",
+    "volume_plus_moins_et": "Volume plus / moins, et avance / recul de 10 secondes.",
+    "lecture": "Lecture",
+    "passer_l_intro": "Passer l'intro",
+    "passe_le_generique_de": "Passe le générique de début ou le récap, quand le bouton est affiché à l'écran.",
+    "episode_suivant": "Épisode suivant",
+    "lance_l_episode_suivant": "Lance l'épisode suivant.",
+    "audio_et_sous_titres": "Audio et sous-titres",
+    "change_la_langue_et": "Change la langue et les sous-titres (Netflix).",
+    "ou_regarder": "Où regarder",
+    "cherche_un_film_ou": "Cherche un film ou une série sur toutes les plateformes du pays choisi dans les Réglages. Touche une plateforme pour ouvrir le titre sur l'ordinateur.",
+    "apps": "Apps",
+    "applications": "Applications",
+    "ouvre_le_service_sur": "Ouvre le service sur l'ordinateur et bascule sur la télécommande. « Toutes les applications » liste tous les services disponibles. Quand une vidéo démarre, l'appli passe toute seule sur l'onglet Lecture.",
+    "etat": "État",
+    "connecte_tout_est_pret": "<b>Connecté</b> : tout est prêt. <b>Chrome non connecté</b> : ouvre Chrome sur l'ordinateur. <b>Hors ligne</b> : vérifie que l'ordinateur est allumé, le serveur lancé et que tu es sur le même Wi-Fi."
+  },
+  "install": {
+    "installer_l_app": "Installer l'app",
+    "fermer": "Fermer",
+    "ajoute_la_telecommande_a": "Ajoute la télécommande à ton écran d'accueil : elle s'ouvrira comme une vraie appli, en plein écran, avec son icône.",
+    "touche_partager_en_bas": "Touche <b>Partager</b> <svg class=\"ic inline\"><use href=\"#i-share\"/></svg> en bas de l'écran (sur iOS 26 : <b>•••</b> puis <b>Partager</b>).",
+    "fais_defiler_et_choisis": "Fais défiler et choisis <b>Sur l'écran d'accueil</b>.",
+    "touche_ajouter": "Touche <b>Ajouter</b>.",
+    "absent_de_la_liste": "Absent de la liste ? Tout en bas, <b>Modifier les actions…</b> pour l'ajouter.",
+    "touche_partager_dans_la": "Touche <b>Partager</b> <svg class=\"ic inline\"><use href=\"#i-share\"/></svg> dans la barre d'adresse.",
+    "choisis_ajouter_a_l": "Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Ajouter</b>.",
+    "option_absente_ouvre_cette": "Option absente ? Ouvre cette page dans Safari.",
+    "touche_en_haut_a": "Touche <b>⋮</b> en haut à droite.",
+    "choisis_ajouter_a_l_2": "Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis <b>Ajouter</b>.",
+    "touche_en_bas_a": "Touche <b>☰</b> en bas à droite.",
+    "choisis_ajouter_la_page": "Choisis <b>Ajouter la page à</b> puis <b>Écran d'accueil</b>.",
+    "bon_a_savoir": "Bon à savoir",
+    "sur_iphone_l_appli": "Sur iPhone, l'appli te redemandera le <b>code PIN</b> une fois (il est affiché dans l'extension Chrome).",
+    "le_telephone_doit_etre": "Le téléphone doit être sur le <b>même Wi-Fi</b> que l'ordinateur, et le serveur doit être lancé.",
+    "si_l_appli_ne": "Si l'appli ne trouve plus l'ordinateur, rescanne le QR code de l'extension et recrée l'icône.",
+    "done": "C’est fait : la télécommande est déjà installée sur ton écran d’accueil.",
+    "already": "Déjà installée"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "untitled": "Sans titre",
+    "series": "Série",
+    "movie": "Film"
+  },
+  "device": {
+    "connecting": "Connexion…",
+    "connected": "Connecté",
+    "chromeOff": "Chrome non connecté",
+    "offline": "Hors ligne"
+  },
+  "conn": {
+    "noServer": "Pas de connexion à l’ordinateur",
+    "noChrome": "Chrome n’est pas connecté sur l’ordinateur"
+  },
+  "skip": {
+    "summaryOn": {
+      "one": "Activé · {count} automatisation",
+      "other": "Activé · {count} automatisations"
+    },
+    "summaryOff": "Désactivé",
+    "heroOn": "Automatisations actives",
+    "heroOff": "Automatisations désactivées",
+    "custom": "Personnalisé",
+    "notYet": "Pas encore disponible",
+    "notOn": "Non disponible sur {service}",
+    "notSaved": "Chrome n’est pas connecté : réglage non enregistré",
+    "autoDone": "{action} automatiquement",
+    "noNext": "Aucun épisode suivant trouvé",
+    "noButton": "Aucun bouton à l’écran",
+    "items": {
+      "intro": {
+        "title": "Passer les introductions",
+        "sub": "Ignorer automatiquement les génériques de début",
+        "done": "Intro passée"
+      },
+      "recap": {
+        "title": "Passer les récapitulatifs",
+        "sub": "Ignorer les résumés des épisodes précédents",
+        "done": "Récap passé"
+      },
+      "credits": {
+        "title": "Passer les génériques de fin",
+        "sub": "Ignorer les crédits lorsque possible",
+        "done": "Générique passé"
+      },
+      "next": {
+        "title": "Épisode suivant",
+        "sub": "Enchaîner automatiquement les épisodes",
+        "done": "Épisode suivant"
+      },
+      "continue": {
+        "title": "Lecture continue",
+        "sub": "Confirmer la poursuite du visionnage",
+        "done": "Lecture poursuivie"
+      },
+      "previews": {
+        "title": "Passer les aperçus",
+        "sub": "Ignorer les extraits du prochain épisode",
+        "done": "Aperçu passé"
+      }
+    }
+  },
+  "offers": {
+    "abonnement": {
+      "short": "Inclus",
+      "long": "Inclus dans l’abonnement"
+    },
+    "gratuit": {
+      "short": "Gratuit",
+      "long": "Gratuit"
+    },
+    "abonnement_supplementaire": {
+      "short": "Abonnement supplémentaire",
+      "long": "Avec une option payante"
+    },
+    "location": {
+      "short": "Location",
+      "long": "À louer"
+    },
+    "achat": {
+      "short": "Achat",
+      "long": "À acheter"
+    },
+    "autre": {
+      "short": "Autres",
+      "long": "Disponible"
+    }
+  },
+  "catalog": {
+    "errors": {
+      "no_key": {
+        "title": "Clé TMDB absente",
+        "text": "Ajoute TMDB_API_KEY dans server/.env, puis relance le serveur."
+      },
+      "quota": {
+        "title": "Quota atteint",
+        "text": "La limite de recherches est atteinte pour le moment. Réessaie plus tard."
+      },
+      "rate_limited": {
+        "title": "Trop de recherches d’affilée",
+        "text": "Patiente quelques secondes, puis réessaie."
+      },
+      "timeout": {
+        "title": "Service indisponible",
+        "text": "Le catalogue met trop de temps à répondre. La recherche de la télécommande reste utilisable."
+      },
+      "provider_down": {
+        "title": "Service indisponible",
+        "text": "Le catalogue ne répond pas. La recherche de la télécommande reste utilisable."
+      },
+      "offline": {
+        "title": "Hors ligne",
+        "text": "Le téléphone n’est pas connecté à Internet. Vérifie le Wi-Fi, puis réessaie."
+      },
+      "auth": {
+        "title": "Code PIN refusé",
+        "text": "Reconnecte la télécommande avec le code affiché dans l’extension."
+      }
+    },
+    "introTitle": "Où regarder ?",
+    "introText": "Cherche un film ou une série : la télécommande te dit sur quelle plateforme le trouver, puis l’ouvre sur l’ordinateur.",
+    "minTitle": "Encore un caractère",
+    "minText": "Tape au moins 2 caractères pour lancer la recherche.",
+    "nowhere": "Disponible nulle part dans ce pays",
+    "nowhereText": "Aucune plateforme ne le propose en ce moment ({country}).",
+    "unsupportedCount": {
+      "one": "{count} plateforme non prise en charge",
+      "other": "{count} plateformes non prises en charge"
+    },
+    "noPlatformsTitle": "Aucune plateforme choisie",
+    "noPlatformsText": "Indique tes plateformes dans Réglages, Recherche universelle.",
+    "choosePlatforms": "Choisir mes plateformes",
+    "notMineTitle": "Rien sur tes plateformes",
+    "notMineText": "« {q} » n’est sur aucune de tes plateformes dans ce pays.",
+    "noResultTitle": "Aucun résultat",
+    "noResultText": "Rien trouvé pour « {q} ». Vérifie l’orthographe ou essaie le titre original.",
+    "runtimeHours": "{h} h {m}",
+    "runtimeMinutes": "{m} min",
+    "seasons": {
+      "one": "{count} saison",
+      "other": "{count} saisons"
+    },
+    "watchOn": "Regarder sur",
+    "watchOnService": "Regarder sur {service}",
+    "selected": "Sélectionnée",
+    "unsupported": "Pas encore prise en charge par la télécommande",
+    "platform": "Plateforme",
+    "opening": "Ouverture de « {title} » sur {service}",
+    "platformCount": {
+      "one": "{count} plateforme",
+      "other": "{count} plateformes"
+    },
+    "noneChosen": "aucune plateforme choisie"
+  },
+  "watch": {
+    "opening": "Ouverture…",
+    "on_title": "Fiche ouverte",
+    "playing": "Lecture démarrée",
+    "login_required": "Connecte-toi sur l’ordinateur",
+    "subscription_required": "Abonnement requis sur cette plateforme",
+    "purchase_required": "Location ou achat à confirmer sur l’ordinateur",
+    "choose_result": "Choisis le bon titre",
+    "failed": "Impossible d’ouvrir le titre"
+  },
+  "errors": {
+    "ext": {
+      "internal": "Erreur sur l’ordinateur",
+      "watch_missing": "Recherche universelle : plateforme ou titre manquant",
+      "watch_failed": "Recherche universelle : impossible d’ouvrir le titre",
+      "no_stream_tab": "Aucun onglet de streaming ouvert",
+      "tab_unreachable": "L’onglet ne répond pas : recharge-le sur l’ordinateur",
+      "fullscreen_devtools": "Plein écran impossible : ferme les outils de développement de l’onglet",
+      "fullscreen_failed": "Plein écran impossible",
+      "fullscreen_refused": "Plein écran refusé par le site",
+      "track_refused": "Changement de langue refusé",
+      "search_unavailable": "Recherche introuvable sur ce site : utilise les flèches",
+      "result_missing": "Résultat introuvable, relance la recherche",
+      "no_video": "Lance une vidéo d’abord",
+      "no_player": "Lecteur introuvable",
+      "timeout": "L’ordinateur met trop de temps à répondre",
+      "unknown_action": "Action inconnue"
+    }
+  }
+}
