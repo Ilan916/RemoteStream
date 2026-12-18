@@ -81,6 +81,8 @@
       "js": [
         "services.js",
         "adapters.js",
+        "lib/tracker-rules.js",
+        "tracker.js",
         "content.js"
       ],
       "all_frames": true,

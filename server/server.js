@@ -322,6 +322,7 @@ function handleTrack(event) {
   try {
     const entry = library.store.track(event);
     if (entry) library.enricher.maybeEnrich(entry);
+    else log('Bibliothèque : événement refusé', JSON.stringify(event).slice(0, 400));
   } catch (err) {
     log('Bibliothèque : événement ignoré :', err.message);
   }

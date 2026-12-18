@@ -1335,6 +1335,9 @@
     if (msg.type === 'remotes') remotes = msg.count;
   });
 
+  // ================= Suivi de visionnage (tracker.js) =================
+  StreamTracker.start({ site: SITE, isTop: IS_TOP, getVideo, playerMode, playback, netflixAsk, deepQueryAll });
+
   let tick = 0;
   const statusTimer = setInterval(() => {
     if (!chrome.runtime?.id) return clearInterval(statusTimer); // extension rechargée

@@ -89,6 +89,50 @@
     return { methods, audioSample: sample(AUDIO_LIST), subsSample: sample(SUBS_LIST) };
   }
 
+  // ---------- Métadonnées du titre en cours (suivi de visionnage) ----------
+  // Série : titre de la série, saison et épisode (numéros « seq ») ; film : son titre.
+  // Structure interne non documentée : on essaie plusieurs chemins, sinon on décrit ce qu'on a trouvé.
+  function meta(p) {
+    const app = window.netflix.appContext.state.playerApp;
+    const id = Number((typeof p.getMovieId === 'function' && p.getMovieId()) || (location.pathname.match(/\/watch\/(\d+)/) || [])[1]);
+    let md = null;
+    try {
+      md = app.getAPI().getVideoMetadataByVideoId(id);
+    } catch {}
+    if (!md) {
+      try {
+        md = app.getState().videoPlayer.videoMetadata[id];
+      } catch {}
+    }
+    let video = null;
+    for (const get of [(m) => m._metadata.video, (m) => m.getMetadata()._metadata.video, (m) => m.getVideo()._video,
+      (m) => m._video._video, (m) => m._video, (m) => m.video]) {
+      try {
+        video = get(md);
+      } catch {}
+      if (video && video.title) break;
+      video = null;
+    }
+    if (!video) {
+      // Description de ce qui a été trouvé, pour relever les bons noms
+      const keys = (o) => (o && typeof o === 'object' ? [...new Set([...Object.keys(o), ...Object.getOwnPropertyNames(Object.getPrototypeOf(o) || {})])].slice(0, 40) : typeof o);
+      return { videoId: id, probe: { md: keys(md), meta: keys(md && md._metadata), api: keys(app.getAPI()).filter((k) => /meta|video/i.test(k)) } };
+    }
+    if (video.type === 'movie') return { videoId: id, title: String(video.title), mediaType: 'movie' };
+    if (video.type !== 'show') return { videoId: id, title: String(video.title) };
+    const out = { videoId: id, seriesTitle: String(video.title), mediaType: 'episode' };
+    for (const s of video.seasons || []) {
+      for (const e of s.episodes || []) {
+        if (Number(e.id ?? e.episodeId) === id) {
+          out.season = s.seq;
+          out.episode = e.seq;
+          if (e.title) out.title = String(e.title);
+        }
+      }
+    }
+    return out;
+  }
+
   const reply = (reqId, result) => window.postMessage({ source: 'stream-remote-reply', reqId, result }, '*');
 
   function onMessage(e) {
@@ -103,6 +147,7 @@
       try {
         if (action === 'tracks') return reply(reqId, tracks(p));
         if (action === 'inspect') return reply(reqId, inspect(p));
+        if (action === 'meta') return reply(reqId, meta(p));
         if (action === 'setaudio') return reply(reqId, { ok: setTrack(p, AUDIO_LIST, AUDIO_SET, String(value), false) });
         if (action === 'setsubs') return reply(reqId, { ok: setTrack(p, SUBS_LIST, SUBS_SET, String(value), true) });
       } catch (err) {

@@ -51,6 +51,7 @@ async function connect() {
     // Un message toutes les 20 s maintient le service worker MV3 éveillé.
     clearInterval(keepAlive);
     keepAlive = setInterval(() => send({ type: 'ping' }), 20000);
+    flushOutbox(); // événements de visionnage gardés pendant la coupure
   };
   ws.onmessage = (e) => {
     let msg;
@@ -231,7 +232,7 @@ async function handleCommand(msg) {
 }
 
 async function injectInto(tab) {
-  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'adapters.js', 'content.js'] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'adapters.js', 'lib/tracker-rules.js', 'tracker.js', 'content.js'] });
   if (/netflix\.com/.test(tab.url || '')) {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['netflix-main.js'], world: 'MAIN' });
   }
@@ -340,6 +341,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // réponse asynchrone
   } else if (msg.type === 'releaseDebugger' && sender.tab) {
     releaseDebugger(sender.tab.id);
+  } else if (msg.type === 'track' && sender.tab && sender.frameId === 0 && msg.event) {
+    trackEvent(msg.event);
+  } else if (msg.type === 'trackFrame' && sender.tab && sender.frameId !== 0) {
+    // Position du lecteur en iframe, transmise à la page principale du même onglet
+    chrome.tabs.sendMessage(sender.tab.id, { type: 'trackFrame', sample: msg.sample }, { frameId: 0 }).catch(() => {});
   } else if (msg.type === 'getRemotes') {
     sendResponse(state.remotes);
   } else if (msg.type === 'getState') {
@@ -350,6 +356,51 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (ws) ws.close();
       else connect();
     });
+  }
+});
+
+// ---------- Suivi de visionnage ----------
+// Événements du tracker (tracker.js) : complétés par l'identifiant de cet ordinateur, puis
+// envoyés au serveur. Serveur injoignable : gardés dans une file (chrome.storage, 500 au plus)
+// vidée à la reconnexion. Opérations sur la file mises bout à bout pour ne rien perdre.
+const OUTBOX_MAX = 500;
+let trackChain = Promise.resolve();
+const serial = (fn) => (trackChain = trackChain.then(fn).catch(() => {}));
+
+async function deviceId() {
+  const { deviceId: id } = await chrome.storage.local.get('deviceId');
+  if (id) return id;
+  const fresh = crypto.randomUUID();
+  await chrome.storage.local.set({ deviceId: fresh });
+  return fresh;
+}
+
+function trackEvent(event) {
+  serial(async () => {
+    const { trackHistory, trackOutbox = [] } = await chrome.storage.local.get(['trackHistory', 'trackOutbox']);
+    if (trackHistory === false) return; // historique désactivé : rien ne part
+    const ev = { ...event, deviceId: await deviceId() };
+    if (ws && ws.readyState === WebSocket.OPEN && !trackOutbox.length) return send({ type: 'track', event: ev });
+    trackOutbox.push(ev);
+    await chrome.storage.local.set({ trackOutbox: trackOutbox.slice(-OUTBOX_MAX) });
+    flushOutbox();
+  });
+}
+
+function flushOutbox() {
+  serial(async () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const { trackOutbox = [] } = await chrome.storage.local.get('trackOutbox');
+    if (!trackOutbox.length) return;
+    for (const event of trackOutbox) send({ type: 'track', event });
+    await chrome.storage.local.remove('trackOutbox');
+  });
+}
+
+// Historique désactivé : la file en attente est vidée aussi
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.trackHistory && changes.trackHistory.newValue === false) {
+    serial(() => chrome.storage.local.remove('trackOutbox'));
   }
 });
 
