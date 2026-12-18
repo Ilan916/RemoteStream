@@ -316,7 +316,7 @@ const trustedKey = (tabId, key) => withDebugger(tabId, async (cmd) => {
 
 // ---------- Messages des content scripts et du popup ----------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results' || msg.type === 'skipEvent') {
+  if (msg.type === 'debug' || msg.type === 'error' || msg.type === 'results' || msg.type === 'skipEvent' || msg.type === 'tracks') {
     send(msg);
   } else if (msg.type === 'watchStatus' && sender.tab) {
     const w = watchTabs.get(sender.tab.id);

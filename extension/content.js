@@ -63,6 +63,54 @@
     window.postMessage({ source: 'stream-remote', action, value }, '*');
   }
 
+  // Question au lecteur Netflix avec réponse (pistes audio / sous-titres), 2 s au plus
+  let netflixReq = 0;
+  function netflixAsk(action, value) {
+    return new Promise((resolve) => {
+      const reqId = `${Date.now()}-${++netflixReq}`;
+      const onReply = (e) => {
+        if (e.source !== window || !e.data || e.data.source !== 'stream-remote-reply' || e.data.reqId !== reqId) return;
+        window.removeEventListener('message', onReply);
+        clearTimeout(timer);
+        resolve(e.data.result);
+      };
+      const timer = setTimeout(() => {
+        window.removeEventListener('message', onReply);
+        resolve({ error: 'timeout' });
+      }, 2000);
+      window.addEventListener('message', onReply);
+      window.postMessage({ source: 'stream-remote', action, value, reqId }, '*');
+    });
+  }
+
+  // ---------- Audio et sous-titres (Netflix seulement pour l'instant) ----------
+  const sendTracks = (data) => chrome.runtime.sendMessage({ type: 'tracks', ...data }).catch(() => {});
+
+  async function getTracks() {
+    if (SITE !== 'netflix' || !playerMode(getVideo())) return sendTracks({ unsupported: true });
+    const res = await netflixAsk('tracks');
+    if (res.error) return sendTracks({ unsupported: true, reason: res.error });
+    // Méthodes introuvables : on joint la description de l'API réelle (diagnostic)
+    if (!res.audio || !res.subtitles) return sendTracks({ ...res, unsupported: true, api: await netflixAsk('inspect') });
+    sendTracks(res);
+  }
+
+  async function setTrack(kind, id) {
+    if (SITE !== 'netflix') return sendTracks({ unsupported: true });
+    const res = await netflixAsk(kind === 'audio' ? 'setaudio' : 'setsubs', id);
+    // Vérification : la piste demandée est-elle devenue active ?
+    let after = null;
+    for (let i = 0; i < 6 && res.ok; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      after = await netflixAsk('tracks');
+      const list = kind === 'audio' ? after.audio : after.subtitles;
+      if (list && list.some((t) => t.id === String(id) && t.active)) return sendTracks(after);
+    }
+    chrome.runtime.sendMessage({ type: 'error', message: 'Changement de langue refusé' }).catch(() => {});
+    if (after && !after.error) sendTracks(after);
+    else getTracks();
+  }
+
   // Sur Netflix, tout passe par l'API du lecteur (netflix-main.js)
   function playPause(v) {
     if (SITE === 'netflix') return netflixCall('playpause');
@@ -1204,6 +1252,8 @@
         case 'volume': return void setVolume(v, msg.delta || 0.1);
         case 'mute': return void toggleMute(v);
         case 'fullscreen': return void toggleVideoFullscreen();
+        case 'getTracks': return void (IS_TOP && getTracks());
+        case 'setTrack': return void (IS_TOP && setTrack(msg.kind === 'audio' ? 'audio' : 'subs', String(msg.id)));
       }
     } catch (err) {
       // Remonte l'erreur jusqu'au téléphone (et à send.js) au lieu d'échouer en silence
@@ -1305,7 +1355,7 @@
       paused: v ? v.paused : true,
       ...playback(v),
       inPlayer,
-      can: inPlayer ? { skip: skipAvailable() } : null,
+      can: inPlayer ? { skip: skipAvailable(), tracks: SITE === 'netflix' } : null,
       artwork: IS_TOP || v ? artwork() : '',
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,

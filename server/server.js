@@ -117,8 +117,8 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 // Seuls ces messages circulent : commandes du téléphone vers l'extension, états et
 // résultats de l'extension vers le téléphone. Le reste est ignoré.
 const REMOTE_CMDS = new Set(['nav', 'ok', 'back', 'open', 'search', 'pick', 'skip', 'next',
-  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch']);
-const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus']);
+  'playpause', 'seek', 'volume', 'setvolume', 'mute', 'fullscreen', 'debug', 'getSkipPrefs', 'setSkipPrefs', 'watch', 'getTracks', 'setTrack']);
+const HOST_TYPES = new Set(['status', 'results', 'error', 'debug', 'skipPrefs', 'skipEvent', 'watchStatus', 'tracks']);
 
 // Essais de PIN : 5 erreurs, puis blocage de 30 s qui double à chaque nouvel échec
 const MAX_FAILS = 5;

@@ -1,10 +1,10 @@
 // Exécuté dans le monde "MAIN" de netflix.com pour piloter le lecteur via son API.
 // Netflix garde son propre état : agir directement sur <video> (play, currentTime…)
 // est annulé ou provoque une erreur, d'où ce passage obligé par l'API.
+// Les actions avec « reqId » attendent une réponse (message « stream-remote-reply »).
 (() => {
-  // Le script peut être injecté plusieurs fois (manifest + réinjection) : un seul écouteur.
-  if (window.__streamRemoteMain) return;
-  window.__streamRemoteMain = true;
+  // Une nouvelle version (extension mise à jour, réinjection) remplace l'écouteur précédent
+  if (window.__streamRemoteMainHandler) window.removeEventListener('message', window.__streamRemoteMainHandler);
 
   function player() {
     try {
@@ -19,11 +19,85 @@
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  window.addEventListener('message', (e) => {
+  // ---------- Pistes audio et sous-titres ----------
+  // Premier nom de méthode présent sur le lecteur parmi plusieurs candidats
+  const method = (p, names) => names.find((n) => typeof p[n] === 'function');
+  const AUDIO_LIST = ['getAudioTrackList', 'getAudioTracks'];
+  const AUDIO_GET = ['getAudioTrack'];
+  const AUDIO_SET = ['setAudioTrack'];
+  const SUBS_LIST = ['getTimedTextTrackList', 'getTextTrackList', 'getTimedTextTracks'];
+  const SUBS_GET = ['getTimedTextTrack', 'getTextTrack'];
+  const SUBS_SET = ['setTimedTextTrack', 'setTextTrack'];
+
+  const trackId = (t) => String(t.trackId ?? t.id ?? t.bcp47 ?? t.language ?? '');
+  const isNone = (t) => !!(t.isNoneTrack || t.isNone || /^(off|none|désactivés?)$/i.test(t.displayName || ''));
+
+  function listTracks(p, listNames, getNames, subtitles) {
+    const list = method(p, listNames);
+    if (!list) return null;
+    const tracks = p[list]() || [];
+    const get = method(p, getNames);
+    const active = get ? p[get]() : null;
+    return tracks
+      .filter((t) => !t.isForcedNarrative && !t.isForced) // sous-titres forcés : pas un choix
+      .map((t) => ({
+        id: subtitles && isNone(t) ? 'none' : trackId(t),
+        label: (subtitles && isNone(t)) ? 'Désactivés' : t.displayName || t.languageDescription || t.label || t.bcp47 || t.language || '?',
+        active: !!active && trackId(active) === trackId(t),
+      }));
+  }
+
+  function tracks(p) {
+    return {
+      audio: listTracks(p, AUDIO_LIST, AUDIO_GET, false),
+      subtitles: listTracks(p, SUBS_LIST, SUBS_GET, true),
+    };
+  }
+
+  function setTrack(p, listNames, setNames, id, subtitles) {
+    const list = method(p, listNames);
+    const set = method(p, setNames);
+    if (!list || !set) return false;
+    const target = p[list]().find((t) => (subtitles && id === 'none' ? isNone(t) : trackId(t) === id));
+    if (!target) return false;
+    p[set](target);
+    return true;
+  }
+
+  // Description de l'API réelle (méthodes et champs d'une piste) : sert à relever les noms
+  function inspect(p) {
+    const proto = Object.getPrototypeOf(p) || {};
+    const methods = [...new Set([...Object.keys(p), ...Object.getOwnPropertyNames(proto)])]
+      .filter((k) => /audio|text|track|subtitle|caption/i.test(k));
+    const sample = (names) => {
+      const m = method(p, names);
+      const t = m && (p[m]() || [])[0];
+      return t ? Object.fromEntries(Object.entries(t).filter(([, v]) => typeof v !== 'object' || v === null).slice(0, 20)) : null;
+    };
+    return { methods, audioSample: sample(AUDIO_LIST), subsSample: sample(SUBS_LIST) };
+  }
+
+  const reply = (reqId, result) => window.postMessage({ source: 'stream-remote-reply', reqId, result }, '*');
+
+  function onMessage(e) {
     if (e.source !== window || !e.data || e.data.source !== 'stream-remote') return;
     const p = player();
     const v = document.querySelector('video');
-    const { action, value } = e.data;
+    const { action, value, reqId } = e.data;
+
+    // Questions (réponse attendue)
+    if (reqId) {
+      if (!p) return reply(reqId, { error: 'no_player' });
+      try {
+        if (action === 'tracks') return reply(reqId, tracks(p));
+        if (action === 'inspect') return reply(reqId, inspect(p));
+        if (action === 'setaudio') return reply(reqId, { ok: setTrack(p, AUDIO_LIST, AUDIO_SET, String(value), false) });
+        if (action === 'setsubs') return reply(reqId, { ok: setTrack(p, SUBS_LIST, SUBS_SET, String(value), true) });
+      } catch (err) {
+        return reply(reqId, { error: String(err && err.message) });
+      }
+      return reply(reqId, { error: 'unknown_action' });
+    }
 
     if (!p) {
       // API indisponible (bande-annonce de l'accueil…) : on agit sur la vidéo
@@ -50,5 +124,8 @@
         p.setVolume(clamp(value, 0, 1));
         break;
     }
-  });
+  }
+
+  window.__streamRemoteMainHandler = onMessage;
+  window.addEventListener('message', onMessage);
 })();
