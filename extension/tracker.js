@@ -46,9 +46,12 @@ var StreamTracker = {
     const sample = () => videoSample() || (frame && Date.now() - frame.at < SAMPLE_MS * 2.5 ? frame : null);
 
     // ----- Métadonnées par plateforme (seulement ce qui est affiché ou fourni par le lecteur)
+    // textContent : les lecteurs masquent leurs commandes (et le titre) pendant la lecture,
+    // innerText est alors vide
+    const textOf = (e) => (e.innerText || e.textContent || '').trim().replace(/\s+/g, ' ');
     const text = (sel) => {
-      const el = deepQueryAll(sel).find((e) => e.innerText && e.innerText.trim());
-      return el ? el.innerText.trim().replace(/\s+/g, ' ') : '';
+      const el = deepQueryAll(sel).find((e) => textOf(e));
+      return el ? textOf(el) : '';
     };
     async function readMeta() {
       if (site === 'netflix') {
@@ -56,8 +59,8 @@ var StreamTracker = {
         if (m && !m.error && (m.title || m.seriesTitle)) return m;
         const el = deepQueryAll('[data-uia="video-title"]')[0];
         if (!el) return {};
-        const parts = [...el.children].map((c) => c.innerText.trim()).filter(Boolean);
-        return parts.length ? R.fromParts(parts[0], parts.slice(1).join(' ')) : R.fromParts(el.innerText, '');
+        const parts = [...el.children].map(textOf).filter(Boolean);
+        return parts.length ? R.fromParts(parts[0], parts.slice(1).join(' ')) : R.fromParts(textOf(el), '');
       }
       if (site === 'prime') return R.fromParts(text('.atvwebplayersdk-title-text'), text('.atvwebplayersdk-subtitle-text'));
       if (site === 'disney') return R.fromParts(text('.title-field, [data-testid="title-field"]'), text('.subtitle-field, [data-testid="subtitle-field"]'));
@@ -123,6 +126,11 @@ var StreamTracker = {
         } else if (meta.title || meta.seriesTitle) cur.meta = meta;
 
         if (!s.paused && !s.ended) cur.st.watched += elapsed;
+        // Sans titre, l'entrée ne servirait à rien : on attend de le connaître pour enregistrer
+        if (!cur.st.started && !cur.meta.title && !cur.meta.seriesTitle) {
+          cur.last = s;
+          return;
+        }
         const kind = R.decide(cur.st, { ...s, now });
         if (kind) emit(cur, kind, s);
         cur.last = s;
