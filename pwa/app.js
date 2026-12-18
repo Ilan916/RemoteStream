@@ -132,6 +132,8 @@
         renderSkip();
       } else if (msg.type === 'skipEvent') {
         skipToast(msg);
+      } else if (msg.type === 'tracks') {
+        onTracks(msg);
       } else if (msg.type === 'error') {
         toast(msg.message);
       }
@@ -263,19 +265,89 @@
     setTimeout(() => pad.classList.remove('flash'), 150);
   });
 
-  // Curseur de volume : on n'envoie qu'une fois le geste posé
-  const volume = $('#volume');
-  let volDragging = false;
-  let volTimer;
-  const paintVolume = () => volume.style.setProperty('--vol', `${volume.value}%`);
-  volume.addEventListener('input', () => {
-    volDragging = true;
-    paintVolume();
-    clearTimeout(volTimer);
-    volTimer = setTimeout(() => send('setvolume', { value: Number(volume.value) / 100 }), 120);
+  // ---------- Audio et sous-titres (Netflix) ----------
+  // L'extension répond à getTracks / setTrack par un message `tracks` :
+  // { audio: [{ id, label, active }], subtitles: [...], unsupported? } ; la piste « Désactivés » a l'id `none`.
+  let tracks = null; // dernière liste reçue (null = inconnue)
+  let tracksUnsupported = false;
+  let tracksLoading = false;
+  let tracksRetry; // renvoi de getTracks si la confirmation d'un choix n'arrive pas
+  let tracksAvail = false;
+  const TRACKS_OFF = 'Disponible sur Netflix pendant la lecture';
+  const tracksAvailable = () => !!(last.inPlayer && last.can && last.can.tracks);
+
+  // Demande silencieuse (sans vibration ni message) : remplit le résumé en arrière-plan
+  function askTracks() {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !hostConnected) return;
+    ws.send(JSON.stringify({ type: 'cmd', cmd: 'getTracks' }));
+  }
+  // « Désactivés » en tête des sous-titres
+  const subsList = (t) => {
+    const l = t.subtitles || [];
+    return [...l.filter((x) => x.id === 'none'), ...l.filter((x) => x.id !== 'none')];
+  };
+
+  function tracksSummary() {
+    if (!tracksAvailable() || tracksUnsupported) return TRACKS_OFF;
+    if (!tracks) return 'Langue audio et sous-titres';
+    const a = (tracks.audio || []).find((x) => x.active);
+    const st = (tracks.subtitles || []).find((x) => x.active);
+    const subs = !st || st.id === 'none' ? 'Sous-titres désactivés' : `Sous-titres : ${st.label}`;
+    return a ? `${a.label} · ${subs}` : subs;
+  }
+  function paintTracksRow() {
+    $('#tracks-row').disabled = !tracksAvailable();
+    $('#tracks-summary').textContent = tracksSummary();
+  }
+
+  function trackRow(kind, t) {
+    const b = document.createElement('button');
+    b.className = 'list-row' + (t.active ? ' active' : '');
+    b.setAttribute('aria-pressed', String(!!t.active));
+    b.innerHTML = '<span class="row-main"><strong></strong></span><svg class="ic track-check" aria-hidden="true"><use href="#i-check"/></svg>';
+    b.querySelector('strong').textContent = t.label;
+    b.addEventListener('click', () => chooseTrack(kind, t));
+    return b;
+  }
+  function renderTracksSheet() {
+    if ($('#sheet-tracks').hidden) return;
+    const msg = !tracksAvailable() || tracksUnsupported ? TRACKS_OFF : tracksLoading || !tracks ? 'Chargement…' : '';
+    $('#tracks-state').hidden = !msg;
+    $('#tracks-state').textContent = msg;
+    $('#tracks-lists').hidden = !!msg;
+    if (msg) return;
+    $('#tracks-audio').replaceChildren(...(tracks.audio || []).map((t) => trackRow('audio', t)));
+    $('#tracks-subs').replaceChildren(...subsList(tracks).map((t) => trackRow('subs', t)));
+  }
+
+  function chooseTrack(kind, t) {
+    if (t.active || !tracks) return;
+    if (!send('setTrack', { kind, id: t.id })) return;
+    // Affichage optimiste : la coche bouge tout de suite, le prochain `tracks` fait foi
+    const key = kind === 'audio' ? 'audio' : 'subtitles';
+    tracks = { ...tracks, [key]: (tracks[key] || []).map((x) => ({ ...x, active: x === t })) };
+    renderTracksSheet();
+    paintTracksRow();
+    clearTimeout(tracksRetry);
+    tracksRetry = setTimeout(askTracks, 3000);
+  }
+
+  function onTracks(msg) {
+    clearTimeout(tracksRetry);
+    tracksLoading = false;
+    tracksUnsupported = !!msg.unsupported;
+    tracks = msg.unsupported ? null : { audio: msg.audio || [], subtitles: msg.subtitles || [] };
+    paintTracksRow();
+    renderTracksSheet();
+  }
+
+  $('#tracks-row').addEventListener('click', () => {
+    if (!tracksAvailable()) return;
+    tracksLoading = true;
+    openSheet('tracks', false);
+    renderTracksSheet();
+    send('getTracks');
   });
-  volume.addEventListener('change', () => setTimeout(() => (volDragging = false), 1500));
-  paintVolume();
 
   // ---------- Applications et recherche ----------
   let searchService = null;
@@ -440,7 +512,8 @@
     }
 
     // Une vidéo démarre dans le lecteur : on passe sur « Lecture » ; on revient à la télécommande en sortant
-    if (s.inPlayer && !wasInPlayer) showTab('play');
+    const enteredPlayer = s.inPlayer && !wasInPlayer;
+    if (enteredPlayer) showTab('play');
     else if (!s.inPlayer && wasInPlayer && localStorage.getItem('tab') === 'play') showTab('remote');
     wasInPlayer = !!s.inPlayer;
 
@@ -488,12 +561,18 @@
     const icon = s.hasVideo && !s.paused ? '#i-pause' : '#i-play';
     $$('.play-ic use').forEach((u) => u.setAttribute('href', icon));
 
-    // Volume
-    if (s.hasVideo && !volDragging) {
-      volume.value = Math.round((s.muted ? 0 : s.volume) * 100);
-      paintVolume();
+    // Audio et sous-titres : une demande à l'entrée dans le lecteur pour remplir le résumé
+    if (enteredPlayer) {
+      tracks = null;
+      tracksUnsupported = false;
+      askTracks();
     }
-    $('#vol-icon use').setAttribute('href', s.muted || s.volume === 0 ? '#i-mute' : '#i-vol-low');
+    paintTracksRow();
+    const avail = tracksAvailable();
+    if (avail !== tracksAvail) {
+      tracksAvail = avail;
+      renderTracksSheet();
+    }
   }
 
   // ---------- Smart Skip ----------
