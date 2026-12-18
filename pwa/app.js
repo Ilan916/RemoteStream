@@ -1097,6 +1097,33 @@
   }
   $('#u-back').addEventListener('click', closeDetail);
 
+  // Casting (8 rôles) et réalisation / création : affichés seulement s'ils existent
+  function castSection(r) {
+    const out = [];
+    if (Array.isArray(r.directors) && r.directors.length) {
+      out.push(el('p', 'u-people', I18n.t(r.type === 'tv' ? 'catalog.createdBy' : 'catalog.directedBy', { names: r.directors.join(', ') })));
+    }
+    if (!Array.isArray(r.cast) || !r.cast.length) return out;
+    const row = el('div', 'h-row u-cast');
+    row.append(...r.cast.map((p) => {
+      const card = el('div', 'u-person');
+      const ph = el('span', 'u-face u-ph');
+      ph.append(icon('i-user'));
+      let face = ph;
+      if (p.photo) {
+        face = el('img', 'u-face');
+        face.src = p.photo;
+        face.alt = '';
+        face.loading = 'lazy';
+        face.referrerPolicy = 'no-referrer';
+        face.onerror = () => face.replaceWith(ph);
+      }
+      card.append(face, el('strong', '', p.name), el('span', 'muted', p.role));
+      return card;
+    }));
+    out.push(el('h3', 'caps-label', I18n.t('catalog.cast')), row);
+    return out;
+  }
   function renderDetail(t, loading) {
     const body = $('#u-detail-body');
     const hero = el('div', 'u-hero');
@@ -1128,6 +1155,7 @@
       watch.innerHTML = `<h3 class="caps-label">${I18n.t('catalog.watchOn')}</h3>` + '<div class="list"><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div><div class="list-row"><span class="skel badge-skel"></span><span class="row-main"><span class="skel line"></span></span></div></div>';
     } else {
       if (t.overview) parts.push(el('p', 'u-overview', t.overview));
+      parts.push(...castSection(t));
       renderWatch(watch, t);
     }
     body.replaceChildren(...parts, watch);

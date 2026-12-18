@@ -36,7 +36,7 @@ function loadCatalog() {
   }
 }
 loadCatalog();
-fs.watchFile(CATALOG_FILE, { interval: 5000 }, loadCatalog); // pris en compte sans redémarrer
+fs.watchFile(CATALOG_FILE, { interval: 5000 }, loadCatalog).unref(); // pris en compte sans redémarrer
 
 // ---------- Mise en forme ----------
 const image = (path, size) => (path ? `${IMG}${size}${path}` : null);
@@ -121,9 +121,28 @@ export async function providersBatch(ids, region) {
 }
 
 // ---------- Fiche détaillée (chargée seulement à l'ouverture) ----------
+// Casting : 8 premiers rôles (nom, personnage, photo) ; réalisateurs d'un film, créateurs d'une série
+export function formatCredits(type, details) {
+  const credits = details.credits || {};
+  const cast = (credits.cast || [])
+    .filter((p) => p && p.name)
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+    .slice(0, 8)
+    .map((p) => ({ name: p.name, role: p.character || '', photo: image(p.profile_path, 'w185') }));
+  const people = type === 'tv'
+    ? (details.created_by || []).map((p) => p.name)
+    : (credits.crew || []).filter((p) => p.job === 'Director').map((p) => p.name);
+  return { cast, directors: [...new Set(people.filter(Boolean))].slice(0, 3) };
+}
+
 export async function title(type, id, region, lang) {
   if (!normType(type) || !Number.isInteger(id)) throw new CatalogError('not_found');
-  const details = await cached(`details|${type}|${id}|${lang}`, 24 * HOUR, () => call(`/${type}/${id}`, { language: lang }));
+  // Crédits dans le même appel (append_to_response) : aucune requête de plus, même cache
+  // (l'équipe complète peut peser lourd : seul le résumé reste en cache)
+  const details = await cached(`details+credits|${type}|${id}|${lang}`, 24 * HOUR, async () => {
+    const { credits, ...d } = await call(`/${type}/${id}`, { language: lang, append_to_response: 'credits' });
+    return { ...d, people: formatCredits(type, { ...d, credits }) };
+  });
   return {
     id,
     type,
@@ -135,6 +154,8 @@ export async function title(type, id, region, lang) {
     genres: (details.genres || []).map((g) => g.name),
     runtime: type === 'movie' ? details.runtime || null : (details.episode_run_time || [])[0] || null,
     seasons: type === 'tv' ? details.number_of_seasons || null : null,
+    cast: details.people.cast,
+    directors: details.people.directors,
     providers: await providers(type, id, region),
   };
 }

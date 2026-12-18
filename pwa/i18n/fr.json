@@ -358,7 +358,10 @@
       "one": "{count} plateforme",
       "other": "{count} plateformes"
     },
-    "noneChosen": "aucune plateforme choisie"
+    "noneChosen": "aucune plateforme choisie",
+    "cast": "Casting",
+    "directedBy": "Réalisation : {names}",
+    "createdBy": "Création : {names}"
   },
   "watch": {
     "opening": "Ouverture…",

@@ -358,7 +358,10 @@
       "one": "{count} platform",
       "other": "{count} platforms"
     },
-    "noneChosen": "no platform chosen"
+    "noneChosen": "no platform chosen",
+    "cast": "Cast",
+    "directedBy": "Directed by {names}",
+    "createdBy": "Created by {names}"
   },
   "watch": {
     "opening": "Opening…",
