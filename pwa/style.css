@@ -545,3 +545,40 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .h-hero-foot .muted { font-size: 15px; }
 .h-hero-play { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--brand) 45%, transparent); }
 .h-hero-play .ic { width: 22px; height: 22px; fill: currentColor; }
+
+/* ============ Compte : connexion et inscription ============ */
+.auth-card { position: relative; }
+.auth-card h1 { font-size: 26px; }
+.auth-back { position: absolute; left: -6px; top: -4px; }
+.auth-card[data-auth-step="email"] h1, .auth-card[data-auth-step="reset"] h1 { margin-top: 52px; }
+.auth-actions, .auth-form { display: grid; gap: 12px; margin-top: 28px; text-align: left; }
+.auth-btn {
+  min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  color: var(--text); font-size: 17px; font-weight: 600; padding: 0 18px;
+}
+.auth-btn:active { background: var(--surface-2); }
+.auth-btn .ic { width: 20px; height: 20px; }
+.auth-apple { background: #fff; color: #000; border-color: #fff; }
+.auth-apple:active { background: #e6e6e6; }
+.auth-sep { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.auth-link { min-height: 44px; color: #c9c9d4; font-size: 16px; font-weight: 500; }
+.auth-form .btn-primary { min-height: 52px; font-size: 17px; margin-top: 4px; }
+.auth-field { display: grid; gap: 8px; color: #c9c9d4; font-size: 15px; font-weight: 500; }
+.auth-field input {
+  width: 100%; min-height: 52px; padding: 0 16px; font-size: 17px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+}
+.auth-field input:focus-visible { outline: 2px solid #4da3ff; outline-offset: 1px; }
+.auth-pass { position: relative; display: block; }
+.auth-pass input { padding-right: 52px; }
+.auth-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
+.auth-eye[aria-pressed="true"] { color: #4da3ff; }
+.auth-error { color: #ff6961 !important; font-size: 15px; line-height: 1.4; margin: 0; text-align: left; }
+.auth-btn:disabled, .btn-primary:disabled { opacity: .55; }
+.auth-badge { width: 72px; height: 72px; margin: 0 auto; border-radius: 22px; display: grid; place-items: center; background: rgba(77, 163, 255, .14); color: #4da3ff; }
+.auth-badge .ic { width: 34px; height: 34px; }
+.auth-card[data-auth-step="sent"] .auth-btn { margin-top: 24px; width: 100%; }
+/* Carte de compte (Réglages) */
+.account-card { margin-top: 4px; }
+.avatar { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text); font-size: 17px; font-weight: 700; letter-spacing: .02em; }

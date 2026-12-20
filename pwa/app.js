@@ -1,6 +1,7 @@
 // Télécommande PWA : envoie des commandes à l'extension Chrome via le serveur relais.
 (async () => {
   await I18n.init();
+  await Auth.init(); // session de compte éventuelle (retour de Google ou d'un lien e-mail compris)
   const t = I18n.t;
   const tn = I18n.tn;
   const $ = (s, root = document) => root.querySelector(s);
@@ -100,7 +101,7 @@
     // Une seule connexion à la fois : le retour dans l'appli et le délai de reconnexion
     // pouvaient chacun en ouvrir une (rendus en double, connexions qui s'accumulent)
     clearTimeout(retryTimer);
-    if (ws && ws.readyState <= WebSocket.OPEN) return;
+    if (ws && ws.readyState <= WebSocket.OPEN) return showApp(); // déjà connecté : on réaffiche l'appli (retour de l'écran de compte)
     const pin = localStorage.getItem('pin');
     if (!pin) return showPin();
     showApp();
@@ -189,6 +190,7 @@
 
   function showPin(error = '') {
     $('#app').hidden = true;
+    $('#auth-screen').hidden = true;
     $('#pin-screen').hidden = false;
     $('#pin-error').hidden = !error;
     $('#pin-error').textContent = error;
@@ -197,6 +199,7 @@
   }
   function showApp() {
     $('#pin-screen').hidden = true;
+    $('#auth-screen').hidden = true;
     $('#app').hidden = false;
   }
 
@@ -1602,6 +1605,161 @@
     if (!send('setTrackPref', { enabled: e.target.checked })) paintTrackPref();
   });
 
+  // ---------- Compte (connexion, mode invité) ----------
+  // Sans compte : « Essayer sans compte » garde le fonctionnement actuel (code PIN, Wi-Fi).
+  function showAuth(step = 'welcome') {
+    $('#app').hidden = true;
+    $('#pin-screen').hidden = true;
+    $('#auth-screen').hidden = false;
+    $$('[data-auth-step]').forEach((el) => (el.hidden = el.dataset.authStep !== step));
+    $$('[data-auth-provider]').forEach((b) => (b.hidden = !Auth.hasProvider(b.dataset.authProvider)));
+    $$('.auth-error').forEach((el) => (el.hidden = true));
+    if (step === 'email') setTimeout(() => $('#auth-email').focus(), 50);
+  }
+  function authFail(id, e) {
+    const el = $(id);
+    el.textContent = t(`auth.errors.${(e && e.code) || 'unknown'}`);
+    el.hidden = false;
+  }
+  // Bouton occupé pendant une requête (pas de double envoi)
+  async function busy(btn, fn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      await fn();
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  function leaveAuth() {
+    $('#auth-screen').hidden = true;
+    paintAccount();
+    connect();
+  }
+  function startApp() {
+    if (Auth.recovery) return showAuth('reset');
+    if (!Auth.available || Auth.user || localStorage.getItem('guest') === '1') {
+      paintAccount();
+      return connect();
+    }
+    showAuth();
+  }
+
+  function paintAccount() {
+    const user = Auth.user;
+    $('#account-card').hidden = !Auth.available;
+    $('#account-signed').hidden = !user;
+    $('#account-signout').hidden = !user;
+    $('#account-signin').hidden = !!user;
+    if (!user) return;
+    const meta = user.user_metadata || {};
+    const name = meta.full_name || meta.name || (user.email || '').split('@')[0];
+    $('#account-name').textContent = name;
+    $('#account-email').textContent = user.email || '';
+    $('#account-avatar').textContent = name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  }
+
+  Auth.onChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') return showAuth('reset');
+    if (event === 'SIGNED_IN' && !$('#auth-screen').hidden && !Auth.recovery) {
+      localStorage.removeItem('guest');
+      leaveAuth();
+    } else if (event === 'SIGNED_OUT') {
+      paintAccount();
+      showAuth();
+    } else {
+      paintAccount();
+    }
+  });
+
+  $$('[data-auth-go]').forEach((b) => b.addEventListener('click', () => showAuth(b.dataset.authGo)));
+  $$('[data-auth-provider]').forEach((b) => b.addEventListener('click', () => busy(b, async () => {
+    try {
+      await Auth.signInWithProvider(b.dataset.authProvider); // la page part chez Google, puis revient
+    } catch (e) {
+      authFail('#auth-welcome-error', e);
+    }
+  })));
+  $('#auth-guest').addEventListener('click', () => {
+    localStorage.setItem('guest', '1');
+    leaveAuth();
+  });
+  $('#auth-eye').addEventListener('click', (e) => {
+    const input = $('#auth-password');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    e.currentTarget.setAttribute('aria-pressed', String(show));
+  });
+
+  const credentials = () => ({ email: $('#auth-email').value.trim(), password: $('#auth-password').value });
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  $('#auth-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { email, password } = credentials();
+    if (!validEmail(email)) return authFail('#auth-error', { code: 'email_address_invalid' });
+    if (!password) return authFail('#auth-error', { code: 'missing_password' });
+    busy($('#auth-signin'), async () => {
+      try {
+        await Auth.signIn(email, password); // la suite passe par Auth.onChange (SIGNED_IN)
+      } catch (err) {
+        authFail('#auth-error', err);
+      }
+    });
+  });
+  $('#auth-signup').addEventListener('click', (e) => {
+    const { email, password } = credentials();
+    if (!validEmail(email)) return authFail('#auth-error', { code: 'email_address_invalid' });
+    if (password.length < 8) return authFail('#auth-error', { code: 'weak_password' });
+    busy(e.currentTarget, async () => {
+      try {
+        const data = await Auth.signUp(email, password);
+        // Adresse déjà utilisée : Supabase répond comme pour une nouvelle (pas d'indice pour un tiers)
+        if (!data.session) {
+          $('#auth-sent-text').textContent = t('auth.sentConfirm', { email });
+          showAuth('sent');
+        }
+      } catch (err) {
+        authFail('#auth-error', err);
+      }
+    });
+  });
+  $('#auth-forgot').addEventListener('click', (e) => {
+    const { email } = credentials();
+    if (!validEmail(email)) return authFail('#auth-error', { code: 'email_for_reset' });
+    busy(e.currentTarget, async () => {
+      try {
+        await Auth.resetPassword(email);
+        $('#auth-sent-text').textContent = t('auth.sentReset', { email });
+        showAuth('sent');
+      } catch (err) {
+        authFail('#auth-error', err);
+      }
+    });
+  });
+  $('#auth-reset-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const password = $('#auth-new-password').value;
+    if (password.length < 8) return authFail('#auth-reset-error', { code: 'weak_password' });
+    busy(e.submitter || e.currentTarget.querySelector('button'), async () => {
+      try {
+        await Auth.updatePassword(password);
+        Auth.clearRecovery();
+        toast(t('auth.passwordSaved'));
+        leaveAuth();
+      } catch (err) {
+        authFail('#auth-reset-error', err);
+      }
+    });
+  });
+  $('#account-signin').addEventListener('click', () => showAuth());
+  $('#account-signout').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    try {
+      await Auth.signOut();
+    } catch {
+      toast(t('auth.errors.network'));
+    }
+  }));
+
   // ---------- Langue ----------
   function buildLanguageSetting() {
     const sel = $('#lang-select');
@@ -1644,8 +1802,8 @@
 
   // Reconnexion rapide au retour dans l'app
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') connect(); // sans effet si déjà connecté
+    if (document.visibilityState === 'visible' && $('#auth-screen').hidden) connect(); // sans effet si déjà connecté
   });
 
-  connect();
+  startApp();
 })();

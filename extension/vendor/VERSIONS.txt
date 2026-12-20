@@ -1,0 +1,1 @@
+supabase.js : @supabase/supabase-js 2.120.1 (dist/umd), licence MIT — https://github.com/supabase/supabase-js

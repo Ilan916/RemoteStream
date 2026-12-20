@@ -1,6 +1,6 @@
 // Service worker minimal : met en cache l'interface pour un démarrage instantané.
-const CACHE = 'stream-remote-v14';
-const ASSETS = ['./', 'index.html', 'style.css', 'i18n.js', 'i18n/index.json', 'i18n/fr.json', 'i18n/en.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+const CACHE = 'stream-remote-v15';
+const ASSETS = ['./', 'index.html', 'style.css', 'vendor/supabase.js', 'auth.js', 'i18n.js', 'i18n/index.json', 'i18n/fr.json', 'i18n/en.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'logos/netflix-icon.svg', 'logos/prime-video.svg', 'logos/disneyplus.svg', 'logos/crunchyroll.svg',
   'logos/youtube.svg', 'logos/apple.svg', 'logos/hulu.svg', 'logos/twitch.svg', 'services.json'];
 
@@ -20,7 +20,9 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   // API du catalogue : toujours en direct, jamais mise en cache
-  if (new URL(e.request.url).pathname.startsWith('/api/')) return;
+  const url = new URL(e.request.url);
+  // Seuls les fichiers de l'appli sont mis en cache : jamais l'API locale ni Supabase (données de compte)
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

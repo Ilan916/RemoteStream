@@ -430,5 +430,45 @@
       "other": "{count} min left"
     },
     "remainingHours": "{h} h {m} left"
+  },
+  "auth": {
+    "tagline": "Your entertainment, at your fingertips.",
+    "continueApple": "Continue with Apple",
+    "continueGoogle": "Continue with Google",
+    "continueEmail": "Continue with email",
+    "guest": "Try without an account",
+    "back": "Back",
+    "email": "Email address",
+    "password": "Password",
+    "showPassword": "Show password",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "forgot": "Forgot password?",
+    "checkMail": "Check your inbox",
+    "sentConfirm": "If {email} can be used, a confirmation link has just been sent there. Open it on this phone to activate your account.",
+    "sentReset": "If an account exists for {email}, a link to choose a new password has just been sent there.",
+    "backToSignIn": "Back to sign in",
+    "newPassword": "New password",
+    "passwordRule": "At least 8 characters.",
+    "savePassword": "Save password",
+    "passwordSaved": "Password saved",
+    "signOut": "Sign out",
+    "signInOrUp": "Sign in or create an account",
+    "signInWhy": "To find your history on all your devices",
+    "errors": {
+      "invalid_credentials": "Wrong email or password.",
+      "email_not_confirmed": "Confirm your email first with the link we sent you.",
+      "user_already_exists": "An account already exists with this email: sign in.",
+      "weak_password": "Choose a password of at least 8 characters.",
+      "same_password": "Choose a password different from the old one.",
+      "over_email_send_rate_limit": "Too many emails sent: try again in a few minutes.",
+      "over_request_rate_limit": "Too many attempts: try again in a few minutes.",
+      "email_address_invalid": "Enter a valid email address.",
+      "email_for_reset": "Enter your email first, then tap “Forgot password?”.",
+      "missing_password": "Enter your password.",
+      "validation_failed": "Check the email and password.",
+      "network": "Can’t connect: check your Internet connection.",
+      "unknown": "Something went wrong, try again."
+    }
   }
 }

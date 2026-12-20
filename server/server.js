@@ -80,6 +80,14 @@ const server = http.createServer(async (req, res) => {
 
   // QR code de l'URL de la télécommande (PIN inclus) : réservé à cet ordinateur,
   // sinon n'importe qui sur le Wi-Fi pourrait lire le PIN.
+  // Comptes : adresse du projet Supabase et clé publique (publiques par nature), sans PIN
+  if (url.pathname === '/config.json') {
+    return json(res, 200, {
+      supabaseUrl: process.env.SUPABASE_URL || null,
+      supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || null,
+      providers: (process.env.AUTH_PROVIDERS || '').split(',').map((p) => p.trim()).filter(Boolean),
+    });
+  }
   if (url.pathname.startsWith('/api/catalog/')) return handleCatalog(req, res, url);
   if (url.pathname === '/api/library' || url.pathname.startsWith('/api/library/')) {
     return (library ? library.handle : unavailableLibrary)(req, res, url, {

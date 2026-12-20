@@ -430,5 +430,45 @@
       "other": "{count} min restantes"
     },
     "remainingHours": "{h} h {m} restantes"
+  },
+  "auth": {
+    "tagline": "Ton divertissement, à portée de main.",
+    "continueApple": "Continuer avec Apple",
+    "continueGoogle": "Continuer avec Google",
+    "continueEmail": "Continuer par e-mail",
+    "guest": "Essayer sans compte",
+    "back": "Retour",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "forgot": "Mot de passe oublié ?",
+    "checkMail": "Vérifie ta boîte mail",
+    "sentConfirm": "Si l’adresse {email} peut être utilisée, un lien de confirmation vient d’y être envoyé. Ouvre-le sur ce téléphone pour activer ton compte.",
+    "sentReset": "Si un compte existe pour {email}, un lien pour choisir un nouveau mot de passe vient d’y être envoyé.",
+    "backToSignIn": "Retour à la connexion",
+    "newPassword": "Nouveau mot de passe",
+    "passwordRule": "8 caractères minimum.",
+    "savePassword": "Enregistrer le mot de passe",
+    "passwordSaved": "Mot de passe enregistré",
+    "signOut": "Se déconnecter",
+    "signInOrUp": "Se connecter ou créer un compte",
+    "signInWhy": "Pour retrouver ton historique sur tous tes appareils",
+    "errors": {
+      "invalid_credentials": "Adresse ou mot de passe incorrect.",
+      "email_not_confirmed": "Confirme d’abord ton adresse avec le lien reçu par e-mail.",
+      "user_already_exists": "Un compte existe déjà avec cette adresse : connecte-toi.",
+      "weak_password": "Choisis un mot de passe d’au moins 8 caractères.",
+      "same_password": "Choisis un mot de passe différent de l’ancien.",
+      "over_email_send_rate_limit": "Trop d’e-mails envoyés : réessaie dans quelques minutes.",
+      "over_request_rate_limit": "Trop de tentatives : réessaie dans quelques minutes.",
+      "email_address_invalid": "Saisis une adresse e-mail valide.",
+      "email_for_reset": "Saisis d’abord ton adresse e-mail, puis touche « Mot de passe oublié ? ».",
+      "missing_password": "Saisis ton mot de passe.",
+      "validation_failed": "Vérifie l’adresse et le mot de passe.",
+      "network": "Connexion impossible : vérifie ta connexion Internet.",
+      "unknown": "Une erreur est survenue, réessaie."
+    }
   }
 }
