@@ -39,3 +39,44 @@ chrome.storage.local.get('server').then(({ server }) => ($('#server').value = se
 $('#save').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'setServer', server: $('#server').value.trim() || undefined });
 });
+
+// ---------- Compte : association de cette extension (code d'appairage) ----------
+let cloudTimer = null;
+const http = async () => {
+  const { server } = await chrome.storage.local.get('server');
+  return (server || 'ws://localhost:8787/ws').replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
+};
+async function renderCloud() {
+  const s = await chrome.runtime.sendMessage({ type: 'cloudState' }).catch(() => null);
+  if (!s || !s.available) return;
+  $('#cloud').hidden = false;
+  $('#guest-title').hidden = false;
+  $('#cloud-error').hidden = !s.error;
+  $('#cloud-error').textContent = s.error ? msg('cloudError') : '';
+  $('#cloud-paired').hidden = !s.paired;
+  $('#cloud-code').hidden = s.paired || !s.code;
+  if (s.paired) {
+    $('#cloud-name').textContent = msg('cloudPaired', [s.name]);
+    return;
+  }
+  if (!s.code) return;
+  const formatted = `${s.code.slice(0, 4)}-${s.code.slice(4)}`;
+  if ($('#cloud-code-value').textContent !== formatted) {
+    $('#cloud-code-value').textContent = formatted;
+    // QR code (adresse de la télécommande avec le code) : servi par le serveur local s'il tourne
+    const img = $('#cloud-qr');
+    img.onload = () => (img.hidden = false);
+    img.onerror = () => (img.hidden = true);
+    img.src = `${await http()}/qr-pair.svg?code=${s.code}`;
+  }
+  $('#cloud-expiry').textContent = msg('cloudExpiry', [String(Math.max(1, Math.round((s.expiresAt - Date.now()) / 60000)))]);
+}
+renderCloud();
+// Le temps de saisir le code sur le téléphone : l'état est relu toutes les 3 s
+cloudTimer = setInterval(renderCloud, 3000);
+$('#cloud-unpair').addEventListener('click', async () => {
+  $('#cloud-unpair').disabled = true;
+  await chrome.runtime.sendMessage({ type: 'cloudUnpair' }).catch(() => {});
+  $('#cloud-unpair').disabled = false;
+  renderCloud();
+});

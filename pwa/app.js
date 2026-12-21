@@ -224,7 +224,7 @@
 
   // ---------- Onglets ----------
   // Pages rattachées à un onglet (l'onglet reste allumé dans la barre)
-  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings', history: 'home' };
+  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings', history: 'home', devices: 'settings' };
 
   function showTab(name) {
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name));
@@ -236,6 +236,7 @@
     if (name === 'searchsettings') queueMicrotask(buildCatalogSettings);
     if (name === 'home') queueMicrotask(loadHome);
     if (name === 'history') queueMicrotask(() => loadHistory(true));
+    if (name === 'devices') queueMicrotask(loadDevices);
     localStorage.setItem('tab', name);
     scrollTo(0, 0);
   }
@@ -1635,12 +1636,15 @@
     $('#auth-screen').hidden = true;
     paintAccount();
     connect();
+    openPendingPair();
   }
   function startApp() {
     if (Auth.recovery) return showAuth('reset');
+    if (Auth.user) registerController();
     if (!Auth.available || Auth.user || localStorage.getItem('guest') === '1') {
       paintAccount();
-      return connect();
+      connect();
+      return openPendingPair();
     }
     showAuth();
   }
@@ -1650,6 +1654,7 @@
     $('#account-card').hidden = !Auth.available;
     $('#account-signed').hidden = !user;
     $('#account-signout').hidden = !user;
+    $('#account-devices').hidden = !user;
     $('#account-signin').hidden = !!user;
     if (!user) return;
     const meta = user.user_metadata || {};
@@ -1661,6 +1666,7 @@
 
   Auth.onChange((event) => {
     if (event === 'PASSWORD_RECOVERY') return showAuth('reset');
+    if (event === 'SIGNED_IN') registerController();
     if (event === 'SIGNED_IN' && !$('#auth-screen').hidden && !Auth.recovery) {
       localStorage.removeItem('guest');
       leaveAuth();
@@ -1759,6 +1765,132 @@
       toast(t('auth.errors.network'));
     }
   }));
+
+  // ---------- Mes appareils (compte) ----------
+  // Ce téléphone est enregistré comme télécommande du compte ; les ordinateurs (extensions)
+  // sont associés par un code d'appairage de 10 minutes, saisi ici ou scanné (#pair=CODE).
+  const KIND_ICON = { browser_extension: 'i-monitor', pwa: 'i-phone', ios_phone: 'i-phone', android_phone: 'i-phone',
+    android_tv: 'i-monitor', tizen_tv: 'i-monitor', webos_tv: 'i-monitor', apple_tv: 'i-monitor', apple_watch: 'i-clock', wear_os: 'i-clock' };
+  let devicesCache = [];
+  let deviceOpen = null;
+
+  let controllerReady = Promise.resolve();
+  function registerController() {
+    controllerReady = registerControllerNow().catch(() => {});
+    return controllerReady;
+  }
+  async function registerControllerNow() {
+    if (!Auth.user) return;
+    const os = detectOS() || '';
+    const name = os.startsWith('ios') ? 'iPhone' : os.startsWith('android') ? 'Android' : t('devices.browser');
+    const { data, error } = await Auth.client.rpc('register_controller', {
+      p_device_id: localStorage.getItem('controllerId') || null, p_kind: 'pwa', p_name: name,
+    });
+    if (!error && data) localStorage.setItem('controllerId', data);
+  }
+
+  const deviceError = (e) => t(`devices.errors.${['invalid_code', 'rate_limited', 'too_many_screens', 'no_access', 'account_required'].find((c) => e && String(e.message).includes(c)) || 'unknown'}`);
+
+  async function loadDevices() {
+    const list = $('#devices-list');
+    const state = $('#devices-state');
+    if (!Auth.user) return showTab('settings');
+    await controllerReady; // ce téléphone apparaît dans la liste dès la première ouverture
+    const { data, error } = await Auth.client.from('devices')
+      .select('id, name, kind, role, last_seen_at, created_at').is('revoked_at', null).order('created_at');
+    if (error) {
+      state.className = 'u-state warn';
+      state.replaceChildren(icon('i-info'), el('strong', '', t('home.errorTitle')), el('span', 'muted', t('auth.errors.network')));
+      state.hidden = false;
+      return;
+    }
+    state.hidden = true;
+    devicesCache = data;
+    list.hidden = !data.length;
+    list.replaceChildren(...data.map(deviceRow));
+    const pending = sessionStorage.getItem('pairCode');
+    if (pending) {
+      sessionStorage.removeItem('pairCode');
+      $('#pair-code').value = pending;
+      $('#pair-code').focus();
+    }
+  }
+  function deviceRow(d) {
+    const mine = d.id === localStorage.getItem('controllerId');
+    const b = el('button', 'list-row');
+    b.type = 'button';
+    const ic = el('span', 'row-ic');
+    ic.append(icon(KIND_ICON[d.kind] || 'i-monitor'));
+    const main = el('span', 'row-main');
+    const name = el('strong', '', d.name);
+    if (mine) name.append(el('span', 'device-tag', t('devices.thisPhone')));
+    const seen = d.last_seen_at ? t('devices.seen', { ago: agoText(Date.parse(d.last_seen_at)) }) : t('devices.added', { ago: agoText(Date.parse(d.created_at)) });
+    main.append(name, el('span', 'muted', `${t(`devices.kinds.${d.kind}`)} · ${seen}`));
+    b.append(ic, main, icon('i-right', 'chevron'));
+    b.addEventListener('click', () => openDevice(d, mine));
+    return b;
+  }
+  function openDevice(d, mine) {
+    deviceOpen = d;
+    $('#device-title').textContent = d.name;
+    $('#device-name').value = d.name;
+    // Ce téléphone ne se retire pas lui-même (il serait réenregistré aussitôt) : déconnexion à la place
+    $('#device-remove').hidden = mine;
+    $('#device-remove-hint').hidden = mine;
+    openSheet('device');
+  }
+  $('#device-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('#device-name').value.trim().slice(0, 40);
+    if (!name || !deviceOpen) return;
+    const { error } = await Auth.client.from('devices').update({ name }).eq('id', deviceOpen.id);
+    if (error) return toast(t('home.error'));
+    closeSheet();
+    toast(t('devices.renamed'));
+    loadDevices();
+  });
+  $('#device-remove').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    if (!deviceOpen || !confirm(t('devices.removeConfirm', { name: deviceOpen.name }))) return;
+    const { error } = await Auth.client.functions.invoke('revoke-device', { body: { deviceId: deviceOpen.id } });
+    if (error) return toast(t('home.error'));
+    closeSheet();
+    toast(t('devices.removed'));
+    loadDevices();
+  }));
+  const normCode = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  $('#pair-code').addEventListener('input', (e) => {
+    const c = normCode(e.target.value).slice(0, 8);
+    e.target.value = c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+  });
+  $('#pair-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = normCode($('#pair-code').value);
+    $('#pair-error').hidden = true;
+    if (code.length !== 8) {
+      $('#pair-error').textContent = t('devices.errors.invalid_code');
+      $('#pair-error').hidden = false;
+      return;
+    }
+    busy($('#pair-submit'), async () => {
+      const { error } = await Auth.client.rpc('claim_pairing_code', { p_code: code, p_name: null });
+      if (error) {
+        $('#pair-error').textContent = deviceError(error);
+        $('#pair-error').hidden = false;
+        return;
+      }
+      $('#pair-code').value = '';
+      toast(t('devices.paired'));
+      loadDevices();
+    });
+  });
+  // QR code de l'extension : http://…/#pair=CODE ; après connexion si besoin
+  if (/^#pair=[A-Za-z0-9-]{8,9}$/.test(location.hash)) {
+    sessionStorage.setItem('pairCode', normCode(location.hash.slice(6)));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  function openPendingPair() {
+    if (Auth.user && sessionStorage.getItem('pairCode')) showTab('devices');
+  }
 
   // ---------- Langue ----------
   function buildLanguageSetting() {

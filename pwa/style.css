@@ -582,3 +582,13 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 /* Carte de compte (Réglages) */
 .account-card { margin-top: 4px; }
 .avatar { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text); font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+
+/* Mes appareils */
+.pair-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.pair-form input {
+  min-height: 52px; padding: 0 16px; font: 600 20px/1 inherit; letter-spacing: .12em; text-transform: uppercase; text-align: center;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0;
+}
+.pair-form .btn-primary { min-height: 52px; padding: 0 20px; }
+.danger-btn { color: #ff453a; }
+.device-tag { font-size: 11px; font-weight: 600; color: #4da3ff; background: rgba(77, 163, 255, .14); padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }

@@ -14,12 +14,31 @@
     input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 0; background: #17171f; color: #fff; margin: 4px 0; }
     button { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: #e50914; color: #fff; font-weight: 600; cursor: pointer; }
     details { margin-top: 12px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #8b8b99; margin: 16px 0 8px; }
+    button.secondary { background: #17171f; margin-top: 8px; }
+    .error { color: #ff6961; }
+    #cloud { border-bottom: 1px solid #17171f; padding-bottom: 12px; }
     #qr { display: block; width: 200px; height: 200px; margin: 8px auto 12px; background: #fff; border-radius: 12px; padding: 8px; }
   </style>
 </head>
 <body>
   <h1>📺 Stream Remote</h1>
   <div class="row"><span id="dot" class="dot"></span><span id="status">…</span></div>
+  <section id="cloud" hidden>
+    <h2 data-i18n="cloudTitle"></h2>
+    <div id="cloud-paired" hidden>
+      <div class="row"><span class="dot on"></span><span id="cloud-name"></span></div>
+      <button id="cloud-unpair" class="secondary" data-i18n="cloudUnpair"></button>
+    </div>
+    <div id="cloud-code" hidden>
+      <div class="muted" data-i18n="cloudHint"></div>
+      <img id="cloud-qr" data-i18n-alt="qrAlt" hidden />
+      <div class="pin" id="cloud-code-value">----</div>
+      <div class="muted" id="cloud-expiry"></div>
+    </div>
+    <div class="muted error" id="cloud-error" hidden></div>
+  </section>
+  <h2 id="guest-title" data-i18n="guestTitle" hidden></h2>
   <div id="pair" hidden>
     <div class="muted" data-i18n="scanHint"></div>
     <img id="qr" data-i18n-alt="qrAlt" />

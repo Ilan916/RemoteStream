@@ -470,5 +470,45 @@
       "network": "Connexion impossible : vérifie ta connexion Internet.",
       "unknown": "Une erreur est survenue, réessaie."
     }
+  },
+  "devices": {
+    "title": "Mes appareils",
+    "rowSub": "Ordinateurs et téléphones associés",
+    "add": "Ajouter un appareil",
+    "codeLabel": "Code d’appairage",
+    "pair": "Associer",
+    "addHint": "Ouvre l’extension Stream Remote dans Chrome sur l’ordinateur : elle affiche un code et un QR code. Scanne le QR code avec l’appareil photo, ou saisis le code ici.",
+    "name": "Nom",
+    "rename": "Renommer",
+    "remove": "Supprimer l’appareil",
+    "removeHint": "L’appareil n’aura plus accès à ton compte. Pour le réutiliser, il faudra l’associer à nouveau.",
+    "removeConfirm": "Supprimer « {name} » de ton compte ? Il n’aura plus accès à ton compte.",
+    "removed": "Appareil supprimé",
+    "renamed": "Appareil renommé",
+    "paired": "Appareil associé",
+    "thisPhone": "Ce téléphone",
+    "browser": "Navigateur",
+    "seen": "vu {ago}",
+    "added": "ajouté {ago}",
+    "kinds": {
+      "browser_extension": "Extension Chrome",
+      "pwa": "Télécommande",
+      "ios_phone": "iPhone",
+      "android_phone": "Android",
+      "android_tv": "Android TV",
+      "tizen_tv": "TV Samsung",
+      "webos_tv": "TV LG",
+      "apple_tv": "Apple TV",
+      "apple_watch": "Apple Watch",
+      "wear_os": "Montre Wear OS"
+    },
+    "errors": {
+      "invalid_code": "Code invalide ou expiré : vérifie le code affiché par l’extension.",
+      "rate_limited": "Trop d’essais : réessaie dans quelques minutes.",
+      "too_many_screens": "Nombre maximal d’appareils atteint : supprimes-en un d’abord.",
+      "no_access": "Ton compte n’a pas accès à cette fonction.",
+      "account_required": "Connecte-toi à ton compte d’abord.",
+      "unknown": "Association impossible, réessaie."
+    }
   }
 }

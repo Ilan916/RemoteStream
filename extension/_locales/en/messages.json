@@ -33,5 +33,36 @@
   },
   "disconnected": {
     "message": "Disconnected"
+  },
+  "cloudTitle": {
+    "message": "Link to my account"
+  },
+  "cloudHint": {
+    "message": "On your phone: Settings, My devices, Add. Enter this code or scan the QR code:"
+  },
+  "cloudExpiry": {
+    "message": "Expires in $MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "cloudPaired": {
+    "message": "Linked: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "cloudUnpair": {
+    "message": "Unlink from my account"
+  },
+  "cloudError": {
+    "message": "Account service unreachable right now."
+  },
+  "guestTitle": {
+    "message": "Without an account (PIN)"
   }
 }

@@ -95,6 +95,21 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  // QR code d'appairage au compte : adresse de la télécommande avec le code (sans PIN).
+  // Réservé à cet ordinateur, comme /qr.svg.
+  if (url.pathname === '/qr-pair.svg') {
+    if (!LOOPBACK.has(req.socket.remoteAddress)) return res.writeHead(403).end('Forbidden');
+    const code = String(url.searchParams.get('code') || '');
+    const base = lanUrls()[0];
+    if (!/^[A-Z2-9]{8}$/.test(code) || !base) return res.writeHead(400).end('Code invalide');
+    try {
+      const svg = await QRCode.toString(`${new URL(base).origin}/#pair=${code}`, { type: 'svg', margin: 1, color: { dark: '#000', light: '#fff' } });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      return res.end(svg);
+    } catch {
+      return res.writeHead(500).end('QR code indisponible');
+    }
+  }
   if (url.pathname === '/qr.svg') {
     if (!LOOPBACK.has(req.socket.remoteAddress)) return res.writeHead(403).end('Forbidden');
     const target = lanUrls()[Number(url.searchParams.get('i')) || 0];

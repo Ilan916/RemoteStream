@@ -33,5 +33,36 @@
   },
   "disconnected": {
     "message": "Déconnecté"
+  },
+  "cloudTitle": {
+    "message": "Associer à mon compte"
+  },
+  "cloudHint": {
+    "message": "Sur le téléphone : Réglages, Mes appareils, Ajouter. Saisis ce code ou scanne le QR code :"
+  },
+  "cloudExpiry": {
+    "message": "Expire dans $MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "cloudPaired": {
+    "message": "Associé : $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "cloudUnpair": {
+    "message": "Dissocier de mon compte"
+  },
+  "cloudError": {
+    "message": "Compte injoignable pour le moment."
+  },
+  "guestTitle": {
+    "message": "Sans compte (code PIN)"
   }
 }

@@ -38,7 +38,8 @@
     "*://*.twitch.tv/*",
     "*://*.dazn.com/*",
     "*://*.peacocktv.com/*",
-    "*://*.molotov.tv/*"
+    "*://*.molotov.tv/*",
+    "https://*.supabase.co/*"
   ],
   "background": {
     "service_worker": "background.js"

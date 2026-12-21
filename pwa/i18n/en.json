@@ -470,5 +470,45 @@
       "network": "Can’t connect: check your Internet connection.",
       "unknown": "Something went wrong, try again."
     }
+  },
+  "devices": {
+    "title": "My devices",
+    "rowSub": "Linked computers and phones",
+    "add": "Add a device",
+    "codeLabel": "Pairing code",
+    "pair": "Link",
+    "addHint": "Open the Stream Remote extension in Chrome on the computer: it shows a code and a QR code. Scan the QR code with your camera, or enter the code here.",
+    "name": "Name",
+    "rename": "Rename",
+    "remove": "Remove device",
+    "removeHint": "The device will no longer have access to your account. To use it again, you’ll need to link it again.",
+    "removeConfirm": "Remove “{name}” from your account? It will no longer have access to your account.",
+    "removed": "Device removed",
+    "renamed": "Device renamed",
+    "paired": "Device linked",
+    "thisPhone": "This phone",
+    "browser": "Browser",
+    "seen": "seen {ago}",
+    "added": "added {ago}",
+    "kinds": {
+      "browser_extension": "Chrome extension",
+      "pwa": "Remote",
+      "ios_phone": "iPhone",
+      "android_phone": "Android",
+      "android_tv": "Android TV",
+      "tizen_tv": "Samsung TV",
+      "webos_tv": "LG TV",
+      "apple_tv": "Apple TV",
+      "apple_watch": "Apple Watch",
+      "wear_os": "Wear OS watch"
+    },
+    "errors": {
+      "invalid_code": "Invalid or expired code: check the code shown by the extension.",
+      "rate_limited": "Too many attempts: try again in a few minutes.",
+      "too_many_screens": "Maximum number of devices reached: remove one first.",
+      "no_access": "Your account doesn’t have access to this feature.",
+      "account_required": "Sign in to your account first.",
+      "unknown": "Couldn’t link the device, try again."
+    }
   }
 }

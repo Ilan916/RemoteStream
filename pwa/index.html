@@ -290,6 +290,11 @@
           <span class="avatar" id="account-avatar" aria-hidden="true"></span>
           <span class="row-main"><strong id="account-name"></strong><span class="muted" id="account-email"></span></span>
         </div>
+        <button class="list-row" id="account-devices" data-goto="devices" hidden>
+          <span class="row-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
+          <span class="row-main"><strong data-i18n="devices.title">Mes appareils</strong><span class="muted" data-i18n="devices.rowSub">Ordinateurs et téléphones associés</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
         <button class="list-row" id="account-signout" hidden>
           <span class="row-ic"><svg class="ic"><use href="#i-logout"/></svg></span>
           <span class="row-main"><strong data-i18n="auth.signOut">Se déconnecter</strong></span>
@@ -370,6 +375,24 @@
         </button>
       </div>
       <p class="hint center" data-i18n="settings.stream_remote_netflix_prime">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
+    </section>
+
+    <!-- ---------- Mes appareils (page de Réglages, compte) ---------- -->
+    <section class="view" data-view="devices" aria-label="Mes appareils" data-i18n-aria="devices.title" hidden>
+      <header class="page-head">
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages" data-i18n-aria="smartskip.retour_aux_reglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1 data-i18n="devices.title">Mes appareils</h1>
+      </header>
+      <div class="list" id="devices-list"></div>
+      <div class="u-state" id="devices-state" hidden></div>
+
+      <h3 class="section-label" data-i18n="devices.add">Ajouter un appareil</h3>
+      <form class="pair-form" id="pair-form" novalidate>
+        <input id="pair-code" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-EFGH" aria-label="Code d'appairage" data-i18n-aria="devices.codeLabel" />
+        <button type="submit" class="btn-primary" id="pair-submit" data-i18n="devices.pair">Associer</button>
+      </form>
+      <p class="auth-error" id="pair-error" role="alert" hidden></p>
+      <p class="hint" data-i18n="devices.addHint">Ouvre l'extension Stream Remote dans Chrome sur l'ordinateur : elle affiche un code et un QR code. Scanne le QR code avec l'appareil photo, ou saisis le code ici.</p>
     </section>
 
     <!-- ---------- Smart Skip (page de Réglages) ---------- -->
@@ -522,6 +545,22 @@
       <input id="apps-filter" type="search" placeholder="Filtrer les applications" data-i18n-placeholder="allApps.filtrer_les_applications" autocomplete="off" />
     </form>
     <div class="list apps-list" id="all-apps"></div>
+  </section>
+
+  <!-- Un appareil : renommer, supprimer -->
+  <section class="sheet floating" id="sheet-device" role="dialog" aria-modal="true" aria-labelledby="device-title" hidden>
+    <header class="sheet-head">
+      <h2 id="device-title"></h2>
+      <button class="round sm" data-close aria-label="Fermer" data-i18n-aria="guide.fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="auth-form" id="device-form" novalidate>
+      <label class="auth-field"><span data-i18n="devices.name">Nom</span>
+        <input id="device-name" maxlength="40" autocomplete="off" enterkeyhint="done" />
+      </label>
+      <button type="submit" class="btn-primary" data-i18n="devices.rename">Renommer</button>
+      <button type="button" class="auth-btn danger-btn" id="device-remove" data-i18n="devices.remove">Supprimer l'appareil</button>
+      <p class="hint" id="device-remove-hint" data-i18n="devices.removeHint">L'appareil n'aura plus accès à ton compte. Pour le réutiliser, il faudra l'associer à nouveau.</p>
+    </form>
   </section>
 
   <!-- Mode d'emploi -->

@@ -3,7 +3,7 @@
 
 const DEFAULT_SERVER = 'ws://localhost:8787/ws';
 
-importScripts('services.js', 'adapters.js', 'lib/tracker-rules.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
+importScripts('services.js', 'adapters.js', 'lib/tracker-rules.js', 'vendor/supabase.js', 'cloud.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
 
 const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) => [id, s.url]));
 const URL_PATTERNS = STREAM_URL_PATTERNS;
@@ -353,6 +353,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   } else if (msg.type === 'trackFrame' && sender.tab && sender.frameId !== 0) {
     // Position du lecteur en iframe, transmise à la page principale du même onglet
     chrome.tabs.sendMessage(sender.tab.id, { type: 'trackFrame', sample: msg.sample }, { frameId: 0 }).catch(() => {});
+  } else if (msg.type === 'cloudState' && !sender.tab) {
+    // Popup : association au compte (code d'appairage ou appareil associé)
+    Cloud.state().then(sendResponse);
+    return true;
+  } else if (msg.type === 'cloudUnpair' && !sender.tab) {
+    Cloud.unpair().then(() => sendResponse({ ok: true }), (e) => sendResponse({ error: String(e.message || e) }));
+    return true;
   } else if (msg.type === 'getRemotes') {
     sendResponse(state.remotes);
   } else if (msg.type === 'getState') {
