@@ -111,6 +111,8 @@ export function Section({ title, children, footer }: { title?: string; children:
 type RowProps = {
   title: string;
   subtitle?: string;
+  /** Petites étiquettes sous le texte (« Ce téléphone », « Principal ») */
+  tags?: string[];
   icon?: IconName;
   iconColor?: string;
   right?: ReactNode;
@@ -119,13 +121,18 @@ type RowProps = {
   onPress?: () => void;
   accessibilityHint?: string;
 };
-export function ListRow({ title, subtitle, icon, iconColor = colors.tint, right, chevron, destructive, onPress, accessibilityHint }: RowProps) {
+export function ListRow({ title, subtitle, tags, icon, iconColor = colors.tint, right, chevron, destructive, onPress, accessibilityHint }: RowProps) {
   const content = (pressed: boolean) => (
     <View style={[styles.row, pressed && { backgroundColor: colors.surface3 }]}>
       {icon && <View style={styles.rowIcon}><Icon name={icon} size={20} color={destructive ? colors.danger : iconColor} /></View>}
       <View style={styles.rowMain}>
         <AppText variant="body" color={destructive ? colors.danger : colors.text} numberOfLines={1}>{title}</AppText>
         {subtitle && <AppText variant="subhead" color={colors.textSecondary} numberOfLines={2}>{subtitle}</AppText>}
+        {!!tags?.length && (
+          <View style={styles.tags}>
+            {tags.map((x) => <View key={x} style={styles.tag}><AppText variant="caption" color={colors.brandLight} style={styles.tagText}>{x}</AppText></View>)}
+          </View>
+        )}
       </View>
       {right}
       {chevron && <Icon name="chevronRight" size={15} color={colors.textTertiary} />}
@@ -133,7 +140,7 @@ export function ListRow({ title, subtitle, icon, iconColor = colors.tint, right,
   );
   if (!onPress) return content(false);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title} accessibilityHint={accessibilityHint} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[title, subtitle, ...(tags ?? [])].filter(Boolean).join(', ')} accessibilityHint={accessibilityHint} onPress={onPress}>
       {({ pressed }) => content(pressed)}
     </Pressable>
   );
@@ -166,6 +173,9 @@ export function Skeleton({ width, height, radius: r = radius.sm, style }: { widt
 }
 
 const styles = StyleSheet.create({
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs, marginTop: space.xxs },
+  tag: { backgroundColor: colors.brandSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  tagText: { fontWeight: '600' },
   field: { gap: space.xxs + 2 },
   inputWrap: {
     flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: radius.sm,

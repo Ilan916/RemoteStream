@@ -42,6 +42,11 @@ const ICONS = {
   creditcard: { ios: 'creditcard', android: 'credit_card' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune' },
   remote: { ios: 'appletvremote.gen4', android: 'settings_remote' },
+  camera: { ios: 'camera', android: 'photo_camera' },
+  keyboard: { ios: 'keyboard', android: 'keyboard' },
+  pencil: { ios: 'pencil', android: 'edit' },
+  star: { ios: 'star', android: 'star' },
+  plus: { ios: 'plus', android: 'add' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
