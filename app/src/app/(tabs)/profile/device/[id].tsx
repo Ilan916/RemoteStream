@@ -7,8 +7,8 @@ import { Alert } from 'react-native';
 import FormScreen from '@/components/FormScreen';
 import { AppText, Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useRemote } from '@/lib/remote';
-import { getControllerId, renameDevice, revokeDevice, setPrimary, useDevices } from '@/lib/devices';
+import { useRemote } from '@/features/remote/remote';
+import { getControllerId, renameDevice, revokeDevice, setPrimary, useDevices } from '@/features/devices/devices';
 import { colors } from '@/theme/tokens';
 
 export default function DeviceDetail() {

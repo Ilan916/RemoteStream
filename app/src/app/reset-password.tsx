@@ -5,9 +5,8 @@ import { useState } from 'react';
 import FormScreen from '@/components/FormScreen';
 import { Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { authMessage } from '@/lib/auth';
-import { useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { authMessage, updatePassword } from '@/features/auth/auth';
+import { useSession } from '@/features/auth/session';
 
 export default function ResetPassword() {
   const { t } = useI18n();
@@ -23,7 +22,7 @@ export default function ResetPassword() {
     setError('');
     if (password.length < 8) return setError(t('auth.errors.weak_password'));
     setBusy(true);
-    const { error: e } = await supabase.auth.updateUser({ password });
+    const { error: e } = await updatePassword(password);
     setBusy(false);
     if (e) return setError(authMessage(e));
     router.replace('/');

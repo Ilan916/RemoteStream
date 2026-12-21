@@ -58,6 +58,18 @@ export async function exchangeFromUrl(url: string): Promise<{ error: AuthError |
   return { error };
 }
 
+/** Retour d'un lien e-mail ou de Google : vrai si une session est ouverte. Sur Android, Google
+ * peut rouvrir le lien après un échange déjà fait : la session présente suffit alors. */
+export async function completeRedirect(code?: string): Promise<boolean> {
+  const { error } = code ? await supabase.auth.exchangeCodeForSession(code) : { error: new Error('no_code') };
+  if (!error) return true;
+  const { data } = await supabase.auth.getSession();
+  return !!data.session;
+}
+
+export const updatePassword = (password: string) => supabase.auth.updateUser({ password });
+export const signOut = () => supabase.auth.signOut();
+
 // ---------- Présentation : montrée une seule fois ----------
 const ONBOARDED_KEY = 'playremo.onboarded';
 let onboarded = true;

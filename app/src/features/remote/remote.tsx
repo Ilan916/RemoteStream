@@ -9,8 +9,8 @@ import * as Haptics from 'expo-haptics';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { getControllerId, registerController } from '@/lib/devices';
-import { useSession } from '@/lib/session';
+import { getControllerId, registerController } from '@/features/devices/devices';
+import { useSession } from '@/features/auth/session';
 import { supabase } from '@/lib/supabase';
 
 export type HostStatus = {
@@ -195,23 +195,4 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
   // Sans compte : rien à piloter
   const shown = userId ? state : SIGNED_OUT;
   return <RemoteContext.Provider value={{ ...shown, send, takeControl, refresh }}>{children}</RemoteContext.Provider>;
-}
-
-// ---------- Aides d'affichage ----------
-/** « Épisode — Série » ou « Titre · Détail » → [principal, secondaire] (comme la PWA). */
-export function splitTitle(t?: string): [string, string] {
-  if (!t) return ['', ''];
-  if (t.includes(' — ')) {
-    const [ep, ...series] = t.split(' — ');
-    return [series.join(' — '), ep];
-  }
-  const [head, ...rest] = t.split(' · ');
-  return [head, rest.join(' · ')];
-}
-export function fmtTime(sec = 0) {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }

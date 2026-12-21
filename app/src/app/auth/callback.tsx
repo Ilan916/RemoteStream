@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, EmptyState } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { supabase } from '@/lib/supabase';
+import { completeRedirect } from '@/features/auth/auth';
 import { colors, space } from '@/theme/tokens';
 
 export default function AuthCallback() {
@@ -20,10 +20,7 @@ export default function AuthCallback() {
     if (started.current) return;
     started.current = true;
     (async () => {
-      const { error } = code ? await supabase.auth.exchangeCodeForSession(code) : { error: new Error('no_code') };
-      // Sur Android, Google peut aussi rouvrir ce lien après l'échange déjà fait : session présente, on continue
-      const { data } = await supabase.auth.getSession();
-      if (error && !data.session) return setFailed(true);
+      if (!(await completeRedirect(code))) return setFailed(true);
       router.replace(next === 'reset' ? '/reset-password' : '/');
     })();
   }, [code, next, router]);

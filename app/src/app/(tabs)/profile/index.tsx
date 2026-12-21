@@ -4,8 +4,8 @@ import { useRouter } from 'expo-router';
 import Screen from '@/components/Screen';
 import { ListRow, Section } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { useSession } from '@/features/auth/session';
+import { signOut } from '@/features/auth/auth';
 
 export default function Profile() {
   const { t } = useI18n();
@@ -20,7 +20,7 @@ export default function Profile() {
         <ListRow icon="computer" title={t('devices.title')} subtitle={t('devices.rowSub')} chevron onPress={() => router.push('/profile/devices')} />
       </Section>
       <Section>
-        <ListRow icon="signOut" title={t('auth.signOut')} destructive onPress={() => supabase.auth.signOut()} />
+        <ListRow icon="signOut" title={t('auth.signOut')} destructive onPress={signOut} />
       </Section>
     </Screen>
   );

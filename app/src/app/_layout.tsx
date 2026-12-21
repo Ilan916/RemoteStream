@@ -9,9 +9,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import LaunchScreen from '@/components/LaunchScreen';
 import { initI18n } from '@/i18n';
-import { loadOnboarded } from '@/lib/auth';
-import { RemoteProvider } from '@/lib/remote';
-import { SessionProvider, useSession } from '@/lib/session';
+import { loadOnboarded } from '@/features/auth/auth';
+import { RemoteProvider } from '@/features/remote/remote';
+import { SessionProvider, useSession } from '@/features/auth/session';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});

@@ -5,7 +5,8 @@ import { useState } from 'react';
 import FormScreen from '@/components/FormScreen';
 import { Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { claimCode, formatCode, normCode } from '@/lib/devices';
+import { formatCode, normCode } from '@/features/devices/code';
+import { claimCode } from '@/features/devices/devices';
 
 export default function PairCode() {
   const { t } = useI18n();

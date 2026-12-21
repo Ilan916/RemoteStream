@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import FormScreen from '@/components/FormScreen';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { codeFromScan } from '@/lib/devices';
+import { codeFromScan } from '@/features/devices/code';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function PairIntro() {

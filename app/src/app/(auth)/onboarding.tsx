@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon, { type IconName } from '@/components/Icon';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { markOnboarded } from '@/lib/auth';
+import { markOnboarded } from '@/features/auth/auth';
 import { colors, radius, space, touch } from '@/theme/tokens';
 
 const PAGES: { icon: IconName; key: 'p1' | 'p2' | 'p3' }[] = [

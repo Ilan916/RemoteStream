@@ -6,7 +6,8 @@ import type { IconName } from '@/components/Icon';
 import Screen from '@/components/Screen';
 import { Button, EmptyState, ListRow, Section, Skeleton } from '@/components/ui';
 import { getLanguage, useI18n } from '@/i18n';
-import { ago, getControllerId, useDevices, type DeviceRow } from '@/lib/devices';
+import { getControllerId, useDevices, type DeviceRow } from '@/features/devices/devices';
+import { ago } from '@/lib/time';
 import { colors, radius, space } from '@/theme/tokens';
 
 const KIND_ICON: Record<string, IconName> = { browser_extension: 'computer', ios_phone: 'phone', android_phone: 'phone', pwa: 'phone', apple_watch: 'watch', wear_os: 'watch' };
@@ -20,7 +21,7 @@ export default function Devices() {
   const phones = devices.filter((d) => d.role === 'controller');
 
   const row = (d: DeviceRow) => {
-    const seen = d.last_seen_at ? t('devices.seen', { ago: ago(d.last_seen_at, locale) }) : t('devices.added', { ago: ago(d.created_at, locale) });
+    const seen = d.last_seen_at ? t('devices.seen', { ago: ago(d.last_seen_at, locale, t) }) : t('devices.added', { ago: ago(d.created_at, locale, t) });
     const tags = [d.id === getControllerId() && t('devices.thisPhone'), d.id === primary && t('devices.primary')].filter(Boolean) as string[];
     return (
       <ListRow

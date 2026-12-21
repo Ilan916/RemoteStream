@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-nativ
 import FormScreen from '@/components/FormScreen';
 import { AppText, Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { authMessage, signIn, signUp } from '@/lib/auth';
+import { authMessage, signIn, signUp } from '@/features/auth/auth';
 import { colors, space, touch } from '@/theme/tokens';
 
 export default function EmailAuth() {

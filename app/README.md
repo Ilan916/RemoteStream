@@ -10,9 +10,28 @@ npx expo start              # puis i (simulateur iOS) ou a (Android)
 npx tsc --noEmit && npx expo lint
 ```
 
-- `src/app/` : écrans (expo-router). `(auth)` sans compte, `(tabs)` avec compte.
-- `src/theme/tokens.ts` : système de design (couleurs, typo, espacements) — jamais de couleur en dur.
-- `src/components/` : composants de base (`ui.tsx`, `Icon.tsx`, `Screen.tsx`, `MiniPlayer.tsx`).
-- `src/i18n/` : traductions (français, anglais).
-- `src/lib/supabase.ts` : client, session dans le trousseau sécurisé.
-- `assets/branding/` : logo et icônes (pack « Violet électrique »).
+Écrans : `(auth)` sans compte, `(tabs)` avec compte, `pair/` et `player/` en fenêtres.
+Logo et icônes : `assets/branding/` (pack « Violet électrique »).
+
+## Organisation du code
+
+```
+src/
+  app/          écrans et navigation (expo-router) : affichage seulement
+  features/     un dossier par fonctionnalité : logique, accès aux données, composants propres
+    auth/       connexion, session, liens de retour
+    devices/    appareils du compte, appairage (code.ts : fonctions pures)
+    remote/     pilotage de l'ordinateur (remote.tsx), mise en forme (format.ts), composants du lecteur
+    catalog/    catalogue des plateformes (partagé avec la PWA)
+  components/   composants d'interface communs (boutons, listes, champs, écrans)
+  lib/          outils techniques : client Supabase, temps relatif
+  i18n/         traductions FR/EN
+  theme/        couleurs, typographie, espacements
+```
+
+Règles :
+- Un écran n'appelle jamais Supabase : il passe par `features/`.
+- Les fonctions sans React ni Supabase vont dans des fichiers à part et sont testées (`tests/`).
+- Couleurs, tailles et espacements uniquement depuis `theme/tokens.ts` ; textes uniquement via `i18n/`.
+
+Vérifications : `npm test`, `npm run check:i18n`, `npx tsc --noEmit`, `npx expo lint`.

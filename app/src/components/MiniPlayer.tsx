@@ -8,8 +8,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Icon, { type IconName } from '@/components/Icon';
 import { AppText } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { splitTitle, useRemote } from '@/lib/remote';
-import { serviceName } from '@/lib/services';
+import { splitTitle } from '@/features/remote/format';
+import { useRemote } from '@/features/remote/remote';
+import { serviceName } from '@/features/catalog/services';
 import { colors, radius, space, touch } from '@/theme/tokens';
 
 export default function MiniPlayer({ inline = false }: { inline?: boolean }) {

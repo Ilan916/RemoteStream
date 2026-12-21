@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import Icon from '@/components/Icon';
 import { AppText, Section } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useRemote, type Track } from '@/lib/remote';
+import { useRemote, type Track } from '@/features/remote/remote';
 import { colors, space, touch } from '@/theme/tokens';
 
 export default function Tracks() {

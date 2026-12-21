@@ -7,8 +7,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 
 import { AppText, Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useRemote, type Results } from '@/lib/remote';
-import { serviceName } from '@/lib/services';
+import { useRemote, type Results } from '@/features/remote/remote';
+import { serviceName } from '@/features/catalog/services';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function PlatformSearch() {

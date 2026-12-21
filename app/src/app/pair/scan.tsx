@@ -10,7 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { claimCode, codeFromScan } from '@/lib/devices';
+import { codeFromScan } from '@/features/devices/code';
+import { claimCode } from '@/features/devices/devices';
 import { colors, radius, space, touch } from '@/theme/tokens';
 
 export default function PairScan() {

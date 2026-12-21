@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { authMessage, resendConfirm, sendReset } from '@/lib/auth';
+import { authMessage, resendConfirm, sendReset } from '@/features/auth/auth';
 import { colors, radius, space } from '@/theme/tokens';
 
 const COOLDOWN = 60;

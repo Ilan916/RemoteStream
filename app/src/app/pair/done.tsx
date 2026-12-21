@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useRemote } from '@/lib/remote';
+import { useRemote } from '@/features/remote/remote';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function PairDone() {

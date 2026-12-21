@@ -8,6 +8,7 @@ import { useCallback, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { t } from '@/i18n';
+import { normCode } from '@/features/devices/code';
 import { supabase } from '@/lib/supabase';
 
 export type DeviceRow = { id: string; name: string; kind: string; role: 'controller' | 'target' | 'companion'; last_seen_at: string | null; created_at: string };
@@ -55,19 +56,6 @@ export function useDevices() {
 }
 
 // ---------- Appairage ----------
-export const normCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
-/** « ABCD1234 » → « ABCD-1234 » pendant la saisie. */
-export const formatCode = (v: string) => {
-  const c = normCode(v).slice(0, 8);
-  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
-};
-/** Code lu dans un QR : adresse de la PWA (…#pair=CODE), lien playremo://pair?code=CODE, ou code seul. */
-export function codeFromScan(data: string): string | null {
-  const m = /[#?&](?:pair|code)=([A-Za-z0-9-]{8,9})\b/.exec(data) ?? /^\s*([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})\s*$/.exec(data);
-  const code = m ? normCode(m[1]) : '';
-  return code.length === 8 ? code : null;
-}
-
 /** Associe l'ordinateur dont le code est donné ; renvoie son identifiant et son nom. */
 export async function claimCode(code: string): Promise<{ device?: { id: string; name: string }; error?: string }> {
   const { data, error } = await supabase.rpc('claim_pairing_code', { p_code: normCode(code), p_name: null });
@@ -85,15 +73,4 @@ export function deviceError(e: { message?: string } | null | undefined) {
   const code = CODES.find((c) => e && String(e.message).includes(c));
   if (code) return t(`devices.errors.${code}`);
   return e && /fetch|network/i.test(String(e.message)) ? t('auth.errors.network') : t('devices.errors.unknown');
-}
-
-/** « il y a 5 min » à partir d'une date ISO (Hermes n'a pas Intl.RelativeTimeFormat). */
-export function ago(iso: string, locale: string) {
-  const ms = Date.now() - Date.parse(iso);
-  const min = Math.floor(ms / 60000);
-  if (min < 1) return t('time.justNow');
-  if (min < 60) return t('time.minutes', { n: min });
-  if (min < 1440) return t('time.hours', { n: Math.floor(min / 60) });
-  if (min < 10080) return t('time.days', { n: Math.floor(min / 1440) });
-  return t('time.date', { date: new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) });
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import FormScreen from '@/components/FormScreen';
 import { Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { authMessage, sendReset } from '@/lib/auth';
+import { authMessage, sendReset } from '@/features/auth/auth';
 
 export default function Forgot() {
   const { t } = useI18n();

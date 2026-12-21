@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { authMessage, isOnboarded, signInWithGoogle } from '@/lib/auth';
+import { authMessage, isOnboarded, signInWithGoogle } from '@/features/auth/auth';
 import { colors, space } from '@/theme/tokens';
 
 export default function Welcome() {
