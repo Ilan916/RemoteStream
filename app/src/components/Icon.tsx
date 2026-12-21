@@ -47,6 +47,19 @@ const ICONS = {
   pencil: { ios: 'pencil', android: 'edit' },
   star: { ios: 'star', android: 'star' },
   plus: { ios: 'plus', android: 'add' },
+  minus: { ios: 'minus', android: 'remove' },
+  chevronUp: { ios: 'chevron.up', android: 'keyboard_arrow_up' },
+  chevronDown: { ios: 'chevron.down', android: 'keyboard_arrow_down' },
+  back: { ios: 'arrow.uturn.backward', android: 'undo' },
+  speaker: { ios: 'speaker.wave.2.fill', android: 'volume_up' },
+  speakerOff: { ios: 'speaker.slash.fill', android: 'volume_off' },
+  rewind10: { ios: 'gobackward.10', android: 'replay_10' },
+  forward10: { ios: 'goforward.10', android: 'forward_10' },
+  nextEpisode: { ios: 'forward.end.fill', android: 'skip_next' },
+  skipForward: { ios: 'forward.fill', android: 'fast_forward' },
+  fullscreen: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen' },
+  captions: { ios: 'captions.bubble', android: 'subtitles' },
+  dot: { ios: 'circle.fill', android: 'circle' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

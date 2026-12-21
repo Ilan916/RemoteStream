@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import FormScreen from '@/components/FormScreen';
 import { AppText, Button, Field } from '@/components/ui';
 import { useI18n } from '@/i18n';
+import { useRemote } from '@/lib/remote';
 import { getControllerId, renameDevice, revokeDevice, setPrimary, useDevices } from '@/lib/devices';
 import { colors } from '@/theme/tokens';
 
@@ -15,6 +16,7 @@ export default function DeviceDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { devices, primary, loading } = useDevices();
+  const { refresh } = useRemote();
   const device = devices.find((d) => d.id === id);
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -48,6 +50,7 @@ export default function DeviceDetail() {
           const { error: e } = await revokeDevice(device!.id);
           setBusy(null);
           if (e) return setError(t('errors.genericText'));
+          refresh();
           router.back();
         },
       },

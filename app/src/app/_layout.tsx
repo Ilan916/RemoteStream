@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import LaunchScreen from '@/components/LaunchScreen';
 import { initI18n } from '@/i18n';
 import { loadOnboarded } from '@/lib/auth';
+import { RemoteProvider } from '@/lib/remote';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/theme/tokens';
 
@@ -42,6 +43,8 @@ function RootNavigator() {
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="pair" options={{ presentation: 'modal' }} />
+            {/* Plein écran sans geste de fermeture : le pavé a besoin des glissés verticaux ; la flèche du haut ferme */}
+            <Stack.Screen name="player" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />
@@ -61,8 +64,10 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <ThemeProvider value={theme}>
         <SessionProvider>
-          <StatusBar style="light" />
-          <RootNavigator />
+          <RemoteProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </RemoteProvider>
         </SessionProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

@@ -16,8 +16,13 @@ const CONTROLLER_KEY = 'playremo.controllerId';
 let controllerId: string | null = null;
 export const getControllerId = () => controllerId;
 
-/** Enregistre ce téléphone comme télécommande du compte ; le premier devient le principal. */
-export async function registerController() {
+let registering: Promise<void> | null = null;
+/** Enregistre ce téléphone comme télécommande du compte (une fois) ; le premier devient le principal. */
+export function registerController() {
+  registering ??= registerNow().catch(() => { registering = null; });
+  return registering;
+}
+async function registerNow() {
   controllerId = await AsyncStorage.getItem(CONTROLLER_KEY);
   const kind = Platform.OS === 'ios' ? 'ios_phone' : 'android_phone';
   const name = (Device.deviceName || (Platform.OS === 'ios' ? 'iPhone' : 'Android')).slice(0, 40);
