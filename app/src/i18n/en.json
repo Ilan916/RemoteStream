@@ -5,7 +5,9 @@
     "cancel": "Cancel",
     "continue": "Continue",
     "close": "Close",
-    "back": "Back"
+    "back": "Back",
+    "untitled": "Untitled",
+    "movie": "Movie"
   },
   "tabs": {
     "home": "Home",
@@ -67,7 +69,35 @@
   "home": {
     "title": "Home",
     "emptyTitle": "Nothing to resume yet",
-    "emptyText": "Your history starts today: watch a movie or an episode on your computer and it will show up here."
+    "emptyText": "Your history starts today: watch a movie or an episode on the computer and it will show up here.",
+    "resume": "Continue watching",
+    "inProgress": "In progress",
+    "seasonEpisode": "S{s} · E{e}",
+    "episodeOnly": "E{e}",
+    "seasonEpisodeLong": "Season {s} · Episode {e}",
+    "episodeLong": "Episode {e}",
+    "remainingHours": "{h} h {m} left",
+    "resumeAria": "Resume {title}",
+    "history": "History",
+    "historyEmpty": "No history yet",
+    "delete": "Remove from history",
+    "completed": "Finished",
+    "more": "Show more",
+    "clearHistory": "Clear history",
+    "remainingMin": "{count} min left",
+    "remainingMinOne": "{count} min left",
+    "since": "Tracked since {date}. Nothing earlier is known.",
+    "clearTitle": "Clear history?",
+    "clearConfirm": "Everything you watched will be removed from your account, on all your devices. This can’t be undone.",
+    "clear": "Clear all",
+    "errorTitle": "Home unavailable",
+    "errorText": "Couldn’t load your history. Check your Internet connection.",
+    "myPlatforms": "My platforms",
+    "allPlatforms": "All platforms",
+    "all": "All",
+    "openOn": "Open {service} on the computer",
+    "historyOpen": "See history",
+    "deleteOf": "Remove “{title}” from history"
   },
   "search": {
     "title": "Search",

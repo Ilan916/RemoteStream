@@ -11,6 +11,7 @@ import LaunchScreen from '@/components/LaunchScreen';
 import { initI18n } from '@/i18n';
 import { loadOnboarded } from '@/features/auth/auth';
 import { RemoteProvider } from '@/features/remote/remote';
+import { QueryProvider } from '@/lib/query';
 import { SessionProvider, useSession } from '@/features/auth/session';
 import { colors } from '@/theme/tokens';
 
@@ -43,6 +44,7 @@ function RootNavigator() {
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="pair" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="platforms" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetGrabberVisible: true, contentStyle: { backgroundColor: colors.surface } }} />
             {/* Plein écran sans geste de fermeture : le pavé a besoin des glissés verticaux ; la flèche du haut ferme */}
             <Stack.Screen name="player" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           </Stack.Protected>
@@ -64,10 +66,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <ThemeProvider value={theme}>
         <SessionProvider>
-          <RemoteProvider>
-            <StatusBar style="light" />
-            <RootNavigator />
-          </RemoteProvider>
+          <QueryProvider>
+            <RemoteProvider>
+              <StatusBar style="light" />
+              <RootNavigator />
+            </RemoteProvider>
+          </QueryProvider>
         </SessionProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

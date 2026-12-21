@@ -97,6 +97,16 @@ export function Field({ ref, label, hint, error, secureToggle, style, ...rest }:
   );
 }
 
+// ---------- Barre de progression (avancement entre 0 et 1) ----------
+export function ProgressBar({ value, color = colors.tint, height = 4, style }: { value: number; color?: string; height?: number; style?: StyleProp<ViewStyle> }) {
+  if (!(value > 0)) return null;
+  return (
+    <View style={[{ height, borderRadius: height / 2, backgroundColor: colors.surface3, overflow: 'hidden' }, style]}>
+      <View style={{ width: `${Math.max(2, Math.round(value * 100))}%`, height, borderRadius: height / 2, backgroundColor: color }} />
+    </View>
+  );
+}
+
 // ---------- Listes ----------
 export function Section({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
   return (

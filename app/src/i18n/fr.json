@@ -5,7 +5,9 @@
     "cancel": "Annuler",
     "continue": "Continuer",
     "close": "Fermer",
-    "back": "Retour"
+    "back": "Retour",
+    "untitled": "Sans titre",
+    "movie": "Film"
   },
   "tabs": {
     "home": "Accueil",
@@ -67,7 +69,35 @@
   "home": {
     "title": "Accueil",
     "emptyTitle": "Rien à reprendre pour l’instant",
-    "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur ton ordinateur, il apparaîtra ici."
+    "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur l’ordinateur, il apparaîtra ici.",
+    "resume": "Reprendre",
+    "inProgress": "En cours",
+    "seasonEpisode": "S{s} · E{e}",
+    "episodeOnly": "E{e}",
+    "seasonEpisodeLong": "Saison {s} · Épisode {e}",
+    "episodeLong": "Épisode {e}",
+    "remainingHours": "{h} h {m} restantes",
+    "resumeAria": "Reprendre {title}",
+    "history": "Historique",
+    "historyEmpty": "Aucun historique pour l’instant",
+    "delete": "Supprimer de l’historique",
+    "completed": "Terminé",
+    "more": "Voir plus",
+    "clearHistory": "Effacer l’historique",
+    "remainingMin": "{count} min restantes",
+    "remainingMinOne": "{count} min restante",
+    "since": "Suivi depuis le {date}. Rien d’avant n’est connu.",
+    "clearTitle": "Effacer l’historique ?",
+    "clearConfirm": "Tout ce que tu as regardé sera retiré de ton compte, sur tous tes appareils. C’est définitif.",
+    "clear": "Tout effacer",
+    "errorTitle": "Accueil indisponible",
+    "errorText": "Impossible de charger ton historique. Vérifie ta connexion Internet.",
+    "myPlatforms": "Mes plateformes",
+    "allPlatforms": "Toutes les plateformes",
+    "all": "Toutes",
+    "openOn": "Ouvrir {service} sur l’ordinateur",
+    "historyOpen": "Voir l’historique",
+    "deleteOf": "Retirer « {title} » de l’historique"
   },
   "search": {
     "title": "Recherche",
