@@ -98,7 +98,8 @@
     "all": "Toutes",
     "openOn": "Ouvrir {service} sur l’ordinateur",
     "historyOpen": "Voir l’historique",
-    "deleteOf": "Retirer « {title} » de l’historique"
+    "deleteOf": "Retirer « {title} » de l’historique",
+    "offlineCached": "Hors ligne : voici tes dernières données connues."
   },
   "search": {
     "title": "Recherche",

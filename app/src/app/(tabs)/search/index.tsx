@@ -98,7 +98,7 @@ export default function Search() {
           style={styles.input}
         />
         {!!input && (
-          <Pressable onPress={() => setInput('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('catalog.clear')} style={styles.clear}>
+          <Pressable onPress={() => setInput('')} hitSlop={11} accessibilityRole="button" accessibilityLabel={t('catalog.clear')} style={styles.clear}>
             <Icon name="close" size={14} color={colors.textSecondary} />
           </Pressable>
         )}

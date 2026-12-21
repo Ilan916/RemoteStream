@@ -36,11 +36,12 @@ export default function Home() {
           <Skeleton width="100%" height={300} radius={radius.lg} />
           <View style={styles.row}>{[0, 1, 2].map((i) => <Skeleton key={i} width={POSTER_WIDTH} height={180} />)}</View>
         </View>
-      ) : library.isError ? (
+      ) : library.isError && !library.data ? (
         <EmptyState icon="wifiOff" title={t('home.errorTitle')} text={t('home.errorText')}
           action={<Button title={t('common.retry')} kind="secondary" onPress={() => library.refetch()} />} />
       ) : first ? (
         <View style={styles.block}>
+          {library.isError && <AppText variant="footnote" color={colors.textSecondary}>{t('home.offlineCached')}</AppText>}
           <AppText variant="headline" accessibilityRole="header">{t('home.resume')}</AppText>
           <HeroCard entry={first} onPress={() => resume(first)} />
         </View>

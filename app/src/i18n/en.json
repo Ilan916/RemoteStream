@@ -98,7 +98,8 @@
     "all": "All",
     "openOn": "Open {service} on the computer",
     "historyOpen": "See history",
-    "deleteOf": "Remove “{title}” from history"
+    "deleteOf": "Remove “{title}” from history",
+    "offlineCached": "Offline: showing your last known data."
   },
   "search": {
     "title": "Search",

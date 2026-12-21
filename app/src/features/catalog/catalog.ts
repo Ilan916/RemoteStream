@@ -83,19 +83,19 @@ export function useTitle(type: MediaType, id: number, region: string | undefined
 }
 
 // ---------- Recherches récentes (sur ce téléphone) ----------
-const RECENT_KEY = 'playremo.catalogRecent';
+export const RECENT_SEARCHES_KEY = 'playremo.catalogRecent'; // effacé à la déconnexion (lib/query)
 export function useRecentSearches() {
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
-    AsyncStorage.getItem(RECENT_KEY).then((v) => setRecent(JSON.parse(v ?? '[]'))).catch(() => {});
+    AsyncStorage.getItem(RECENT_SEARCHES_KEY).then((v) => setRecent(JSON.parse(v ?? '[]'))).catch(() => {});
   }, []);
   const save = (list: string[]) => {
     setRecent(list);
-    AsyncStorage.setItem(RECENT_KEY, JSON.stringify(list)).catch(() => {});
+    AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list)).catch(() => {});
   };
   const add = useCallback((q: string) => setRecent((prev) => {
     const list = [q, ...prev.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
-    AsyncStorage.setItem(RECENT_KEY, JSON.stringify(list)).catch(() => {});
+    AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list)).catch(() => {});
     return list;
   }), []);
   return { recent, add, clear: () => save([]) };

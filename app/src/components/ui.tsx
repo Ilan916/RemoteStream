@@ -14,8 +14,12 @@ import { colors, radius, space, touch, type, type TypeVariant } from '@/theme/to
 
 // ---------- Texte ----------
 type AppTextProps = TextProps & { variant?: TypeVariant; color?: string; center?: boolean };
+// Grands titres : croissance limitée aux très grandes tailles de texte (comme les titres iOS),
+// le reste du texte suit entièrement le réglage du téléphone.
+const MAX_SCALE: Partial<Record<keyof typeof type, number>> = { largeTitle: 1.5, title: 1.8 };
+
 export function AppText({ variant = 'body', color = colors.text, center, style, ...rest }: AppTextProps) {
-  return <Text {...rest} style={[type[variant], { color }, center && { textAlign: 'center' }, style]} />;
+  return <Text maxFontSizeMultiplier={MAX_SCALE[variant]} {...rest} style={[type[variant], { color }, center && { textAlign: 'center' }, style]} />;
 }
 
 // ---------- Bouton ----------
@@ -166,8 +170,9 @@ export function ListRow({ title, subtitle, tags, icon, iconColor = colors.tint, 
     <View style={[styles.row, pressed && { backgroundColor: colors.surface3 }]}>
       {icon && <View style={styles.rowIcon}><Icon name={icon} size={20} color={destructive ? colors.danger : iconColor} /></View>}
       <View style={styles.rowMain}>
-        <AppText variant="body" color={destructive ? colors.danger : colors.text} numberOfLines={1}>{title}</AppText>
-        {subtitle && <AppText variant="subhead" color={colors.textSecondary} numberOfLines={2}>{subtitle}</AppText>}
+        <AppText variant="body" color={destructive ? colors.danger : colors.text}>{title}</AppText>
+        {/* Pas de coupure : aux grandes tailles de texte, le libellé passe à la ligne */}
+        {subtitle && <AppText variant="subhead" color={colors.textSecondary}>{subtitle}</AppText>}
         {!!tags?.length && (
           <View style={styles.tags}>
             {tags.map((x) => <View key={x} style={styles.tag}><AppText variant="caption" color={colors.brandLight} style={styles.tagText}>{x}</AppText></View>)}

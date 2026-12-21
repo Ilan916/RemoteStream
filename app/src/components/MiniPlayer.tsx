@@ -69,8 +69,8 @@ export default function MiniPlayer({ inline = false }: { inline?: boolean }) {
           <View style={styles.icon}><Icon name={icon} size={18} color={tone} /></View>
         )}
         <View style={styles.text}>
-          <AppText variant="subhead" numberOfLines={1} style={styles.bold}>{title}</AppText>
-          {!inline && !!sub && <AppText variant="footnote" color={colors.textSecondary} numberOfLines={1}>{sub}</AppText>}
+          <AppText variant="subhead" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.bold}>{title}</AppText>
+          {!inline && !!sub && <AppText variant="footnote" color={colors.textSecondary} numberOfLines={1} maxFontSizeMultiplier={1.3}>{sub}</AppText>}
         </View>
       </Pressable>
       {canPlay ? (
