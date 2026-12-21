@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><g transform="translate(272.84163 236.00000) scale(1.248869)"><defs>
+ <linearGradient id="play-main" gradientUnits="userSpaceOnUse" x1="25" y1="410" x2="240" y2="35">
+  <stop offset="0" stop-color="#6202FD"/><stop offset=".45" stop-color="#9C51FB"/><stop offset=".80" stop-color="#CBA6FC"/><stop offset="1" stop-color="#CBA6FC"/>
+ </linearGradient>
+ <linearGradient id="play-stem" gradientUnits="userSpaceOnUse" x1="0" y1="104" x2="0" y2="376">
+  <stop offset="0" stop-color="#8837FB"/><stop offset=".45" stop-color="#8837FB"/><stop offset="1" stop-color="#6202FD"/>
+ </linearGradient>
+ <linearGradient id="play-shade" gradientUnits="userSpaceOnUse" x1="43" y1="94" x2="12" y2="165">
+  <stop offset="0" stop-color="#38007B" stop-opacity=".85"/><stop offset=".43" stop-color="#38007B" stop-opacity=".34"/><stop offset="1" stop-color="#38007B" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="play-fade" gradientUnits="userSpaceOnUse" x1="0" y1="295" x2="0" y2="382">
+  <stop offset="0" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+ </linearGradient>
+ <mask id="play-stemmask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="450"><rect width="400" height="450" fill="url(#play-fade)"/></mask>
+ <clipPath id="play-clip"><path d="M0 84 C0 38 38 0 84 0 C101 0 116 5 133 15 L337 136 C398 173 398 269 337 306 L133 427 C116 437 100 442 83 442 C37 442 0 405 0 360 Z M95 118 L263 216 Q270 220 263 225 L95 331 Z" clip-rule="evenodd"/></clipPath>
+ </defs>
+ <path d="M0 84 C0 38 38 0 84 0 C101 0 116 5 133 15 L337 136 C398 173 398 269 337 306 L133 427 C116 437 100 442 83 442 C37 442 0 405 0 360 Z M95 118 L263 216 Q270 220 263 225 L95 331 Z" fill="url(#play-main)" fill-rule="evenodd"/>
+ <g clip-path="url(#play-clip)">
+  <path d="M0 84 C0 73 12 69 25 77 L95 118 L95 331 L0 390 Z" fill="url(#play-stem)" mask="url(#play-stemmask)"/>
+  <path d="M0 84 C0 73 12 69 25 77 L95 118 L95 260 L0 230 Z" fill="url(#play-shade)"/>
+ </g></g></svg>

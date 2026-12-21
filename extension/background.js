@@ -3,7 +3,7 @@
 
 const DEFAULT_SERVER = 'ws://localhost:8787/ws';
 
-importScripts('services.js', 'adapters.js', 'lib/tracker-rules.js', 'vendor/supabase.js', 'cloud.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
+importScripts('services.js', 'adapters.js', 'lib/tracker-rules.js', 'vendor/supabase.js', 'config.js', 'cloud.js'); // STREAM_SERVICES, STREAM_URL_PATTERNS, Smart Skip
 
 const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) => [id, s.url]));
 const URL_PATTERNS = STREAM_URL_PATTERNS;

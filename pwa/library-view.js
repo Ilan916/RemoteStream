@@ -86,3 +86,6 @@ var LibraryView = (() => {
 
   return { fromRow, build };
 })();
+
+// Module CommonJS (appli mobile, via Metro) ; sans effet dans la PWA et les tests (vm)
+if (typeof module !== 'undefined' && module.exports) module.exports = LibraryView;

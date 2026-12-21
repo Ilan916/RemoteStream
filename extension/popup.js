@@ -63,13 +63,24 @@ async function renderCloud() {
   const formatted = `${s.code.slice(0, 4)}-${s.code.slice(4)}`;
   if ($('#cloud-code-value').textContent !== formatted) {
     $('#cloud-code-value').textContent = formatted;
-    // QR code (adresse de la télécommande avec le code) : servi par le serveur local s'il tourne
+    // QR code : celui du serveur local s'il tourne (adresse de la PWA), sinon dessiné ici avec
+    // le lien de l'appli (playremo://pair?code=…), lu par l'appareil photo ou le scanner de l'appli
     const img = $('#cloud-qr');
     img.onload = () => (img.hidden = false);
-    img.onerror = () => (img.hidden = true);
+    img.onerror = () => {
+      img.onerror = () => (img.hidden = true);
+      img.src = appQr(s.code);
+    };
     img.src = `${await http()}/qr-pair.svg?code=${s.code}`;
   }
   $('#cloud-expiry').textContent = msg('cloudExpiry', [String(Math.max(1, Math.round((s.expiresAt - Date.now()) / 60000)))]);
+}
+// QR code du lien d'appairage de l'appli (bibliothèque vendor/qrcode.js)
+function appQr(code) {
+  const qr = qrcode(0, 'M');
+  qr.addData(`playremo://pair?code=${code}`);
+  qr.make();
+  return qr.createDataURL(6, 2);
 }
 renderCloud();
 // Le temps de saisir le code sur le téléphone : l'état est relu toutes les 3 s

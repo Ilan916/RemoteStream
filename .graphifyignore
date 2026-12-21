@@ -1,0 +1,15 @@
+# Jamais dans le graphe : données privées, secrets, dépendances, fichiers générés
+node_modules/
+server/data/
+server/.env
+server/.pin
+app/.env
+**/.env
+app/ios/
+app/android/
+app/.expo/
+**/vendor/
+graphify-out/
+*.png
+*.jpg
+*.ico
