@@ -11,19 +11,18 @@ import { serviceName } from '@/features/catalog/services';
 import { episodeShort, mainTitle, progressOf, type Entry } from '@/features/library/format';
 import { useHistory, useLibrary, useLibraryActions } from '@/features/library/library';
 import { useOpenOnComputer } from '@/features/remote/open';
-import { getLanguage, useI18n } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { ago } from '@/lib/time';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 export default function History() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigation = useNavigation();
   const history = useHistory();
   const since = useLibrary().data?.trackingSince;
   const { remove, clear } = useLibraryActions();
   const { resume } = useOpenOnComputer();
   const entries = history.data?.pages.flatMap((p) => p.entries) ?? [];
-  const locale = getLanguage().locale;
 
   function confirmClear() {
     Alert.alert(t('home.clearTitle'), t('home.clearConfirm'), [

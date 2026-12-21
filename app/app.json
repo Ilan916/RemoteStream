@@ -44,6 +44,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "playremo accède à tes photos uniquement pour choisir ta photo de profil.",
+          "cameraPermission": "playremo utilise l’appareil photo pour scanner le QR code de l’extension ou prendre ta photo de profil.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

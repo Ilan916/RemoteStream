@@ -14,7 +14,7 @@ import PlatformBadge from '@/features/catalog/PlatformBadge';
 import { useCatalogPrefs } from '@/features/catalog/prefs';
 import { badgeProviders, onMine, type Provider } from '@/features/catalog/providers';
 import { SERVICES } from '@/features/catalog/services';
-import { tn, useI18n } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { colors, radius, space, touch } from '@/theme/tokens';
 
 type Filter = 'all' | 'movie' | 'tv' | 'mine';
@@ -125,7 +125,7 @@ export default function Search() {
 
 // Une ligne de résultat : affiche, titre, année et type, plateformes (squelette en attendant)
 function ResultRow({ r, providers: list, mine, onPress }: { r: SearchResult; providers: Provider[] | null | undefined; mine: string[]; onPress: () => void }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const badges = list ? badgeProviders(list, mine, supported) : null;
   const meta = [r.year, r.type === 'tv' ? t('catalog.series') : t('catalog.movie')].filter(Boolean).join(' · ');
   return (

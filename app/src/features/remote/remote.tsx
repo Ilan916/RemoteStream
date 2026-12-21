@@ -37,6 +37,8 @@ type RemoteState = {
   tracks: Tracks;
   results: Results;
   watch: Watch;
+  /** Automatisations Smart Skip prises en charge, par plateforme (envoyées par l'extension) */
+  skipSupport: Record<string, string[]> | null;
   notice: { kind: 'lost' | 'error'; text: string; at: number } | null;
 };
 type RemoteApi = RemoteState & {
@@ -48,7 +50,7 @@ type RemoteApi = RemoteState & {
 const TARGET_KEY = 'playremo.targetDeviceId';
 const leaseKey = (target: string) => `playremo.lease:${target}`;
 const EMPTY: RemoteState = {
-  ready: false, target: null, connected: false, control: 'none', holderName: '', status: {}, tracks: null, results: null, watch: null, notice: null,
+  ready: false, target: null, connected: false, control: 'none', holderName: '', status: {}, tracks: null, results: null, watch: null, skipSupport: null, notice: null,
 };
 const SIGNED_OUT: RemoteState = { ...EMPTY, ready: true };
 const RemoteContext = createContext<RemoteApi>({ ...EMPTY, send: () => 'noTarget', takeControl: async () => false, refresh: () => {} });
@@ -136,6 +138,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
         if (payload.type === 'status') patch({ status: payload });
         else if (payload.type === 'tracks') patch({ tracks: payload.unsupported ? 'unsupported' : { audio: payload.audio ?? [], subtitles: payload.subtitles ?? [] } });
         else if (payload.type === 'results') patch({ results: { q: payload.q, items: payload.items ?? [] } });
+        else if (payload.type === 'skipPrefs' && payload.support && typeof payload.support === 'object') patch({ skipSupport: payload.support });
         else if (payload.type === 'watchStatus' && (WATCH_STATES as readonly string[]).includes(payload.state)) {
           patch({ watch: { state: payload.state, service: payload.service, title: payload.title, at: Date.now() } });
         } else if (payload.type === 'error') patch({ notice: { kind: 'error', text: String(payload.code ?? payload.message ?? ''), at: Date.now() } });
@@ -171,6 +174,11 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       lease.current = null;
     };
   }, [userId, generation, patch, readLease]);
+
+  // Ordinateur joignable et contrôle obtenu : on demande ce que Smart Skip sait faire sur chaque plateforme
+  useEffect(() => {
+    if (state.connected && state.control === 'mine') rawSend({ type: 'cmd', cmd: 'getSkipPrefs' });
+  }, [state.connected, state.control, rawSend]);
 
   // Retour au premier plan : l'état du bail a pu changer pendant que l'appli dormait
   useEffect(() => {

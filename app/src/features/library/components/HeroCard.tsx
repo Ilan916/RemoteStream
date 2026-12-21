@@ -6,15 +6,15 @@ import Icon from '@/components/Icon';
 import { AppText, ProgressBar } from '@/components/ui';
 import { serviceName } from '@/features/catalog/services';
 import { episodeLong, mainTitle, progressOf, remaining, type Entry } from '@/features/library/format';
-import { getLanguage, useI18n } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { ago } from '@/lib/time';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function HeroCard({ entry, onPress }: { entry: Entry; onPress: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const title = mainTitle(entry, t);
   const sub = episodeLong(entry, t);
-  const foot = remaining(entry, t) ?? ago(new Date(entry.lastWatchedAt).toISOString(), getLanguage().locale, t);
+  const foot = remaining(entry, t) ?? ago(new Date(entry.lastWatchedAt).toISOString(), locale, t);
   const image = entry.backdrop || entry.poster;
   return (
     <Pressable

@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Pressable, StyleSheet, Switch, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 
@@ -94,6 +94,36 @@ export function Field({ ref, label, hint, error, secureToggle, style, ...rest }:
         </AppText>
       )}
     </View>
+  );
+}
+
+// ---------- Ligne avec interrupteur (toute la ligne bascule, libellé lu par VoiceOver) ----------
+export function ToggleRow({ title, subtitle, value, onChange, disabled, icon, leading }: {
+  title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; icon?: IconName; leading?: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={() => !disabled && onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      style={[styles.row, disabled && { opacity: 0.5 }]}>
+      {leading}
+      {icon && <View style={styles.rowIcon}><Icon name={icon} size={20} color={colors.tint} /></View>}
+      <View style={styles.rowMain}>
+        <AppText variant="body">{title}</AppText>
+        {subtitle && <AppText variant="subhead" color={colors.textSecondary}>{subtitle}</AppText>}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        trackColor={{ true: colors.brand, false: colors.surface3 }}
+        ios_backgroundColor={colors.surface3}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+      />
+    </Pressable>
   );
 }
 

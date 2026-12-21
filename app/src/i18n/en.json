@@ -105,7 +105,56 @@
     "placeholder": "Movie, show…"
   },
   "profile": {
-    "title": "Profile"
+    "title": "Profile",
+    "edit": "Edit profile",
+    "statMovies": "Movies",
+    "statSeries": "Shows",
+    "statProgress": "In progress",
+    "devicesSub": "Linked computers and phones",
+    "platforms": "My platforms",
+    "plan": "Subscription",
+    "preferences": "Preferences",
+    "smartSkip": "Smart Skip",
+    "language": "Language",
+    "privacy": "Privacy",
+    "help": "Help",
+    "about": "About",
+    "changePhoto": "Change photo",
+    "takePhoto": "Take a photo",
+    "choosePhoto": "Choose from library",
+    "removePhoto": "Remove photo",
+    "name": "Display name",
+    "email": "Email address",
+    "genres": "Favorite genres",
+    "genresHint": "For better suggestions, later on.",
+    "save": "Save",
+    "nameRequired": "Choose a display name.",
+    "photoError": "Couldn’t save the photo. Try another image.",
+    "saveError": "Couldn’t save. Check your connection and try again.",
+    "plans": {
+      "beta": "Free beta"
+    },
+    "planInactive": "Inactive subscription",
+    "genreNames": {
+      "12": "Adventure",
+      "14": "Fantasy",
+      "16": "Animation",
+      "18": "Drama",
+      "27": "Horror",
+      "28": "Action",
+      "35": "Comedy",
+      "36": "History",
+      "37": "Western",
+      "53": "Thriller",
+      "80": "Crime",
+      "99": "Documentary",
+      "878": "Science fiction",
+      "9648": "Mystery",
+      "10402": "Music",
+      "10749": "Romance",
+      "10751": "Family",
+      "10752": "War"
+    }
   },
   "errors": {
     "generic": "Something went wrong",
@@ -370,5 +419,159 @@
     "purchase_required": "Rental or purchase to confirm on the computer",
     "choose_result": "Choose the right title",
     "failed": "Couldn’t open the title"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "rowSub": "History, visibility, account deletion",
+    "visibility": "Activity visibility",
+    "visibilitySub": "Private: only you can see what you watch.",
+    "recordSub": "Off: nothing more is saved, on any device.",
+    "note": "Your viewing data stays tied to your account. playremo never asks for your Netflix, Disney+ or other platform credentials.",
+    "deleteAccount": "Delete my account",
+    "deleteSub": "Deletes your profile, history, settings and linked devices. This can’t be undone.",
+    "deleteWord": "DELETE",
+    "reauth": "To delete your account, sign in again and try once more.",
+    "deleted": "Account deleted",
+    "trackOn": "History on",
+    "trackOff": "History off: nothing more is saved",
+    "record": "Record history",
+    "visibilityPrivate": "Private"
+  },
+  "skip": {
+    "summaryOn": {
+      "one": "On · {count} automation",
+      "other": "On · {count} automations"
+    },
+    "summaryOff": "Off",
+    "heroOn": "Automations on",
+    "heroOff": "Automations off",
+    "custom": "Custom",
+    "notYet": "Not available yet",
+    "notOn": "Not available on {service}",
+    "notSaved": "Chrome isn’t connected: setting not saved",
+    "autoDone": "{action} automatically",
+    "noNext": "No next episode found",
+    "noButton": "No button on screen",
+    "items": {
+      "intro": {
+        "title": "Skip intros",
+        "sub": "Automatically skip opening credits",
+        "done": "Intro skipped"
+      },
+      "recap": {
+        "title": "Skip recaps",
+        "sub": "Skip summaries of previous episodes",
+        "done": "Recap skipped"
+      },
+      "credits": {
+        "title": "Skip end credits",
+        "sub": "Skip the credits when possible",
+        "done": "Credits skipped"
+      },
+      "next": {
+        "title": "Next episode",
+        "sub": "Play episodes back to back",
+        "done": "Next episode"
+      },
+      "continue": {
+        "title": "Keep watching",
+        "sub": "Confirm you’re still watching",
+        "done": "Playback continued"
+      },
+      "previews": {
+        "title": "Skip previews",
+        "sub": "Skip clips of the next episode",
+        "done": "Preview skipped"
+      }
+    },
+    "title": "Smart Skip",
+    "intro": "Skips intros, recaps and “Are you still watching?” screens on the computer for you.",
+    "enabled": "Turn on Smart Skip",
+    "platform": "Settings for",
+    "all": "All platforms",
+    "reset": "Back to general settings",
+    "unknown": "Turn on the computer to see what each platform allows."
+  },
+  "platformsPrefs": {
+    "title": "My platforms",
+    "country": "Catalog country",
+    "countryHint": "Offers (“Watch on”) depend on the country.",
+    "mine": "My platforms",
+    "mineHint": "They come first on Home and in Search. playremo doesn’t check your subscriptions.",
+    "selected": "{count} selected"
+  },
+  "language": {
+    "title": "Language",
+    "system": "System language",
+    "systemSub": "Automatic · {name}"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "lead": "This can’t be undone.",
+    "what": "This deletes your profile and photo, your history, your settings, and your linked computers and phones.",
+    "keep": "Your Netflix, Prime Video or other accounts aren’t affected.",
+    "continue": "Continue",
+    "confirmTitle": "Confirm deletion",
+    "confirmText": "To confirm, type {word} below.",
+    "field": "Confirmation word",
+    "submit": "Delete permanently",
+    "mismatch": "The word doesn’t match.",
+    "error": "Couldn’t delete right now. Try again."
+  },
+  "subscription": {
+    "title": "Subscription",
+    "plan": "Plan",
+    "status": "Status",
+    "active": "Active",
+    "screens": "Computers and phones",
+    "screensValue": "Up to {count}",
+    "primary": "Primary phone",
+    "none": "None",
+    "betaNote": "During the beta, everything is free and no payment method is asked."
+  },
+  "help": {
+    "title": "Help",
+    "intro": "playremo controls Netflix, Prime Video, Disney+ and other platforms open in Chrome on your computer.",
+    "remoteTitle": "Remote",
+    "pad": "Swipe on the pad or tap the arrows to move, OK to open. During a video: play and pause.",
+    "back": "Back closes the open page or leaves the player. Home goes back to the platform’s home.",
+    "search": "The magnifier searches the open platform; tap a result to open it on the computer.",
+    "playTitle": "Playback",
+    "play": "Go back or forward 10 seconds, skip the intro or recap, start the next episode, go full screen.",
+    "tracks": "Audio and subtitles: change the language during playback (Netflix).",
+    "findTitle": "Where to watch",
+    "find": "The Search tab tells you which platform has a movie or show, then opens it on the computer.",
+    "resumeTitle": "Resume",
+    "resume": "Home keeps what you watch: one tap restarts the episode at the right moment.",
+    "troubleTitle": "Not responding?",
+    "trouble": "Check that the computer is on, Chrome is open, and the playremo extension is installed and linked (Profile, My devices)."
+  },
+  "about": {
+    "title": "About",
+    "version": "Version",
+    "tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "data": "Your watch data stays tied to your account and private. playremo never asks for your platform credentials.",
+    "licences": "Open source software",
+    "licencesText": "React Native, Expo, Supabase, TanStack Query and other open source libraries (MIT, Apache 2.0 licenses)."
+  },
+  "countries": {
+    "FR": "France",
+    "BE": "Belgium",
+    "CH": "Switzerland",
+    "LU": "Luxembourg",
+    "CA": "Canada",
+    "US": "United States",
+    "GB": "United Kingdom",
+    "IE": "Ireland",
+    "DE": "Germany",
+    "AT": "Austria",
+    "ES": "Spain",
+    "IT": "Italy",
+    "PT": "Portugal",
+    "NL": "Netherlands",
+    "AU": "Australia",
+    "JP": "Japan",
+    "BR": "Brazil",
+    "MX": "Mexico"
   }
 }

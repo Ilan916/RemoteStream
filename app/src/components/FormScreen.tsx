@@ -21,12 +21,15 @@ export default function FormScreen({ title, text, children, footer }: { title: s
         <View style={styles.body}>{children}</View>
         {footer && <View style={styles.footer}>{footer}</View>}
       </ScrollView>
+      {/* Bande opaque : le contenu ne passe pas sous la barre d'état */}
+      <View pointerEvents="none" style={[styles.statusBand, { height: insets.top }]} />
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  statusBand: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg },
   text: { marginTop: space.xs },
   body: { marginTop: space.lg, gap: space.md },

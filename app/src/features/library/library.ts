@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/session';
 import { supabase } from '@/lib/supabase';
 import LibraryView from '../../../../pwa/library-view.js';
 
-export type Library = { trackingSince: number; resume: Entry[] };
+export type Library = { trackingSince: number; resume: Entry[]; counts: { movies: number; series: number; inProgress: number } };
 const PAGE = 30;
 
 const fromRows = (rows: unknown[]) => rows.map((r) => LibraryView.fromRow(r) as Entry);
@@ -30,7 +30,11 @@ async function fetchLibrary(): Promise<Library> {
   if (error) throw error;
   const entries = fromRows(rows ?? []);
   const built = LibraryView.build(entries, prof?.created_at);
-  return { trackingSince: built.trackingSince, resume: built.resume };
+  return {
+    trackingSince: built.trackingSince,
+    resume: built.resume,
+    counts: { movies: built.moviesWatched.length, series: built.seriesInProgress.length + built.seriesCompleted.length, inProgress: built.resume.length },
+  };
 }
 
 async function fetchHistoryPage(before: number | null) {

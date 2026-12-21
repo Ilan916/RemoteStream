@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { IconName } from '@/components/Icon';
 import Screen from '@/components/Screen';
 import { Button, EmptyState, ListRow, Section, Skeleton } from '@/components/ui';
-import { getLanguage, useI18n } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { getControllerId, useDevices, type DeviceRow } from '@/features/devices/devices';
 import { ago } from '@/lib/time';
 import { colors, radius, space } from '@/theme/tokens';
@@ -13,10 +13,9 @@ import { colors, radius, space } from '@/theme/tokens';
 const KIND_ICON: Record<string, IconName> = { browser_extension: 'computer', ios_phone: 'phone', android_phone: 'phone', pwa: 'phone', apple_watch: 'watch', wear_os: 'watch' };
 
 export default function Devices() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const { devices, primary, loading, error, reload } = useDevices();
-  const locale = getLanguage().locale;
   const computers = devices.filter((d) => d.role !== 'controller');
   const phones = devices.filter((d) => d.role === 'controller');
 

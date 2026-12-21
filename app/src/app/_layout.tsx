@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import LaunchScreen from '@/components/LaunchScreen';
-import { initI18n } from '@/i18n';
+import { I18nProvider, initI18n } from '@/i18n';
 import { loadOnboarded } from '@/features/auth/auth';
 import { RemoteProvider } from '@/features/remote/remote';
 import { QueryProvider } from '@/lib/query';
@@ -64,6 +64,7 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+      <I18nProvider>
       <ThemeProvider value={theme}>
         <SessionProvider>
           <QueryProvider>
@@ -74,6 +75,7 @@ export default function RootLayout() {
           </QueryProvider>
         </SessionProvider>
       </ThemeProvider>
+      </I18nProvider>
     </GestureHandlerRootView>
   );
 }

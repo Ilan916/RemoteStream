@@ -3,7 +3,7 @@
 // Langue : choix de l'utilisateur, sinon celle du téléphone. Ajouter une langue = un fichier JSON.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
-import { useSyncExternalStore } from 'react';
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import en from './en.json';
 import fr from './fr.json';
@@ -19,7 +19,6 @@ const PREF_KEY = 'playremo.lang';
 
 let preference: string = 'system';
 let lang: string = DEFAULT;
-const listeners = new Set<() => void>();
 
 const systemLang = () => {
   for (const l of getLocales()) if (l.languageCode && DICTS[l.languageCode]) return l.languageCode;
@@ -41,23 +40,37 @@ export const tn = (key: string, count: number, params: Record<string, string | n
 export async function initI18n() {
   preference = (await AsyncStorage.getItem(PREF_KEY)) || 'system';
   lang = resolve(preference);
+  notify?.({ lang, preference });
 }
 export async function setLanguage(p: string) {
   preference = p;
   lang = resolve(p);
   await AsyncStorage.setItem(PREF_KEY, p);
-  listeners.forEach((fn) => fn());
+  notify?.({ lang, preference });
 }
 export const getLanguage = () => ({ lang, preference, locale: LANGUAGES.find((l) => l.code === lang)?.locale ?? 'fr-FR' });
 
-// Composants : se re-rendent au changement de langue
+// Composants : la langue vit dans un état React à la racine (I18nProvider) ; un changement
+// re-rend tout l'arbre par le contexte. t et tn changent d'identité avec la langue.
+type LangState = { lang: string; preference: string };
+const Ctx = createContext<LangState>({ lang, preference });
+let notify: ((s: LangState) => void) | null = null;
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<LangState>({ lang, preference });
+  useEffect(() => {
+    notify = setState;
+    return () => { notify = null; };
+  }, []);
+  return createElement(Ctx.Provider, { value: state }, children);
+}
+
 export function useI18n() {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => lang,
-  );
-  return { t, tn, lang };
+  const state = useContext(Ctx);
+  const fns = useMemo(() => ({
+    t: (k: string, p?: Record<string, string | number>) => t(k, p),
+    tn: (k: string, c: number, p?: Record<string, string | number>) => tn(k, c, p),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recréées à chaque changement de langue
+  }), [state.lang]);
+  return { ...fns, ...state, locale: LANGUAGES.find((l) => l.code === state.lang)?.locale ?? 'fr-FR' };
 }
