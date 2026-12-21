@@ -1,9 +1,8 @@
 // Accueil : « Reprendre » (le dernier contenu, en grand), « En cours » (les autres, en affiches),
 // et « Mes plateformes » à ouvrir sur l'ordinateur. Historique complet depuis l'en-tête.
 import { useRouter } from 'expo-router';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
-import Icon from '@/components/Icon';
 import Screen from '@/components/Screen';
 import { AppText, Button, EmptyState, Skeleton } from '@/components/ui';
 import PlatformTile from '@/features/catalog/PlatformTile';
@@ -13,7 +12,8 @@ import PosterCard, { POSTER_WIDTH } from '@/features/library/components/PosterCa
 import { useLibrary } from '@/features/library/library';
 import { useOpenOnComputer } from '@/features/remote/open';
 import { useI18n } from '@/i18n';
-import { colors, radius, space, touch } from '@/theme/tokens';
+import { usePullRefresh } from '@/lib/pull-refresh';
+import { colors, radius, space } from '@/theme/tokens';
 
 export default function Home() {
   const { t } = useI18n();
@@ -22,15 +22,11 @@ export default function Home() {
   const prefs = useCatalogPrefs();
   const { resume, openService } = useOpenOnComputer();
   const [first, ...others] = library.data?.resume ?? [];
+  const pull = usePullRefresh(() => Promise.all([library.refetch(), prefs.refetch()]));
 
-  const historyButton = (
-    <Pressable onPress={() => router.push('/history')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('home.historyOpen')} style={styles.headerBtn}>
-      <Icon name="history" size={22} color={colors.tint} />
-    </Pressable>
-  );
 
   return (
-    <Screen title={t('home.title')} right={historyButton} refreshing={library.isRefetching} onRefresh={() => { library.refetch(); prefs.refetch(); }}>
+    <Screen title={t('home.title')} {...pull}>
       {library.isPending ? (
         <View style={styles.block}>
           <Skeleton width="100%" height={300} radius={radius.lg} />
@@ -77,7 +73,6 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  headerBtn: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   block: { gap: space.sm, marginTop: space.lg },
   row: { flexDirection: 'row', gap: space.sm },
   // Les rangées horizontales vont jusqu'aux bords de l'écran

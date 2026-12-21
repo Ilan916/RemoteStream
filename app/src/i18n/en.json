@@ -12,7 +12,8 @@
   "tabs": {
     "home": "Home",
     "search": "Search",
-    "profile": "Profile"
+    "profile": "Profile",
+    "library": "Library"
   },
   "launch": {
     "tagline": "Your streaming, at your fingertips"
@@ -574,5 +575,43 @@
     "JP": "Japan",
     "BR": "Brazil",
     "MX": "Mexico"
+  },
+  "library": {
+    "title": "Library",
+    "list": "List",
+    "lists": {
+      "watched": "Watched",
+      "watching": "In progress",
+      "watchlist": "Watchlist"
+    },
+    "empty": {
+      "watched": {
+        "title": "Nothing watched yet",
+        "text": "Films and shows you finish on your computer land here. You can also mark a title as watched from its page."
+      },
+      "watching": {
+        "title": "Nothing in progress",
+        "text": "Start a film or a show on your computer and it will show up here."
+      },
+      "watchlist": {
+        "title": "Your watchlist is empty",
+        "text": "Keep the films and shows you want to watch here. Add them from Search."
+      }
+    },
+    "findTitle": "Find a title",
+    "ratingAria": "Rated {stars} out of 5",
+    "notRated": "Not rated yet",
+    "yourRating": "Your rating",
+    "rateHint": "Tap a star; tap it again for a half star, then again to clear.",
+    "liked": "Favorite",
+    "lastWatched": "Last watched",
+    "review": "Your review",
+    "reviewPlaceholder": "What you thought of it (optional)",
+    "seenIt": "I’ve seen it",
+    "addWatchlist": "Watchlist",
+    "remove": "Remove from library",
+    "removeConfirm": "Remove “{title}”?",
+    "removeText": "Your rating and review will be deleted. Your watch history is kept.",
+    "error": "Couldn’t save. Check your connection and try again."
   }
 }

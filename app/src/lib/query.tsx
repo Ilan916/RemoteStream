@@ -12,8 +12,8 @@ import { useSession } from '@/features/auth/session';
 import { RECENT_SEARCHES_KEY } from '@/features/catalog/catalog';
 
 const WEEK = 7 * 24 * 3600_000;
-// Données gardées hors ligne : celles de l'Accueil et du profil (pas la recherche ni l'historique complet)
-const KEPT = new Set(['library', 'profile', 'settings', 'catalogPrefs', 'entitlement']);
+// Données gardées hors ligne : Accueil, Bibliothèque et profil (pas la recherche ni l'historique complet)
+const KEPT = new Set(['library', 'profile', 'settings', 'catalogPrefs', 'entitlement', 'libraryTitles', 'libraryTitle']);
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, gcTime: WEEK } } });
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'playremo.cache' });

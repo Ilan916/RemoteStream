@@ -12,7 +12,8 @@
   "tabs": {
     "home": "Accueil",
     "search": "Recherche",
-    "profile": "Profil"
+    "profile": "Profil",
+    "library": "Bibliothèque"
   },
   "launch": {
     "tagline": "Ton streaming, à portée de main"
@@ -574,5 +575,43 @@
     "JP": "Japon",
     "BR": "Brésil",
     "MX": "Mexique"
+  },
+  "library": {
+    "title": "Bibliothèque",
+    "list": "Liste",
+    "lists": {
+      "watched": "Vus",
+      "watching": "En cours",
+      "watchlist": "À voir"
+    },
+    "empty": {
+      "watched": {
+        "title": "Rien de vu pour l’instant",
+        "text": "Les films et séries que tu finis sur l’ordinateur arrivent ici. Tu peux aussi marquer un titre comme vu depuis sa fiche."
+      },
+      "watching": {
+        "title": "Rien en cours",
+        "text": "Lance un film ou une série sur l’ordinateur : il apparaîtra ici."
+      },
+      "watchlist": {
+        "title": "Ta liste est vide",
+        "text": "Garde ici les films et séries que tu veux regarder. Ajoute-les depuis la Recherche."
+      }
+    },
+    "findTitle": "Chercher un titre",
+    "ratingAria": "Noté {stars} sur 5",
+    "notRated": "Pas encore noté",
+    "yourRating": "Ta note",
+    "rateHint": "Touche une étoile ; retouche-la pour une demi-étoile, puis pour effacer.",
+    "liked": "Coup de cœur",
+    "lastWatched": "Dernier visionnage",
+    "review": "Ton avis",
+    "reviewPlaceholder": "Ce que tu en as pensé (facultatif)",
+    "seenIt": "Je l’ai vu",
+    "addWatchlist": "À voir",
+    "remove": "Retirer de la bibliothèque",
+    "removeConfirm": "Retirer « {title} » ?",
+    "removeText": "Ta note et ton avis seront effacés. Ton historique de visionnage est conservé.",
+    "error": "Impossible d’enregistrer. Vérifie ta connexion et réessaie."
   }
 }
