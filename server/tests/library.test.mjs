@@ -314,3 +314,17 @@ test('enrichissement : série déjà identifiée sans image large, la fiche la c
   await en.idle();
   assert.equal(s.getEntry(e.contentId).backdrop, 'https://image.tmdb.org/dark.jpg');
 });
+
+test('export pour la migration : entrées vivantes et watchlist, sans les supprimées', () => {
+  const s = newStore();
+  s.track(ev({ title: 'A', mediaType: 'movie', position: 10, duration: 100 }));
+  s.track(ev({ contentId: 'netflix:2', title: 'B' }));
+  s.deleteEntry('netflix:2');
+  s.addWatchlist({ type: 'movie', id: 603, title: 'Matrix' });
+  const out = s.exportAll();
+  assert.equal(out.entries.length, 1);
+  assert.equal(out.entries[0].contentId, 'netflix:80057281');
+  assert.equal(out.entries[0].deviceId, undefined);
+  assert.equal(out.watchlist.length, 1);
+  assert.ok(out.trackingSince > 0);
+});

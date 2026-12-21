@@ -160,11 +160,14 @@ var Cloud = (() => {
     await c.realtime.setAuth(); // canal privé : autorisé par les règles de la base (appareil du compte)
     channelDevice = deviceId;
     await refreshLease();
+    loadSettings().catch(() => {});
     channel = c.channel(`device:${deviceId}`, { config: { private: true, presence: { key: deviceId } } })
       .on('broadcast', { event: 'cmd' }, ({ payload }) => onCommand(payload))
       .on('presence', { event: 'sync' }, () => handlers.onControllers && handlers.onControllers(controllersCount()))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'control_leases', filter: `target_device_id=eq.${deviceId}` },
         (change) => (leaseHash = change.new ? change.new.token_hash : null))
+      // Réglages du compte (Smart Skip, historique) : modifiés depuis le téléphone, appliqués ici
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_settings' }, (change) => change.new && applySetting(change.new))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') channel.track({ role: 'target' });
         // Accès refusé (appareil révoqué) ou coupure : nouvelle tentative au prochain réveil
@@ -205,5 +208,23 @@ var Cloud = (() => {
     await chrome.storage.local.remove('cloudDevice');
   }
 
-  return { state, unpair, resume, broadcast, client: sb, setHandlers: (h) => (handlers = h) };
+  // Réglages du compte → chrome.storage (lu par les onglets et le script de fond)
+  function applySetting(row) {
+    if (row.key === 'smart_skip' && row.value && typeof row.value === 'object') chrome.storage.local.set({ smartSkip: row.value });
+    if (row.key === 'track_history') chrome.storage.local.set({ trackHistory: row.value !== false });
+  }
+  async function loadSettings() {
+    const c = await sb();
+    const { data } = await c.from('user_settings').select('key, value').in('key', ['smart_skip', 'track_history']);
+    (data || []).forEach(applySetting);
+  }
+
+  const paired = async () => !!(await chrome.storage.local.get('cloudDevice')).cloudDevice;
+  async function recordEvents(events) {
+    const c = await identity();
+    const { error } = await c.rpc('record_watch_events', { p_events: events });
+    if (error) throw error;
+  }
+
+  return { state, unpair, resume, broadcast, paired, recordEvents, client: sb, setHandlers: (h) => (handlers = h) };
 })();

@@ -707,6 +707,16 @@
 
   // Modification : affichage immédiat, puis envoi à l'extension (qui rediffuse à tous)
   function updateSkip(change) {
+    // Compte : enregistré dans le compte (l'extension l'applique d'elle-même), même ordinateur éteint
+    if (Auth.user) {
+      const prefs = JSON.parse(JSON.stringify(skip.prefs));
+      change(prefs);
+      skip = { ...skip, prefs };
+      localStorage.setItem('skipPrefs', JSON.stringify(skip));
+      renderSkip();
+      saveSetting('smart_skip', prefs);
+      return;
+    }
     if (!ws || ws.readyState !== WebSocket.OPEN || !hostConnected) {
       toast(t('skip.notSaved'));
       return renderSkip(); // on remet l'affichage dans l'état réel
@@ -1312,6 +1322,7 @@
         const list = myPlatforms().filter((x) => x !== id && SERVICES[x]);
         if (input.checked) list.push(id);
         localStorage.setItem('myPlatforms', JSON.stringify(list));
+        pushAppSettings();
         updateCatalogSummary();
       });
       row.append(badge(id, 'sm'), main, sw);
@@ -1322,6 +1333,7 @@
 
   $('#u-region').addEventListener('change', (e) => {
     localStorage.setItem('catalogRegion', e.target.value);
+    pushAppSettings();
     provCache.clear(); // les plateformes dépendent du pays
     updateCatalogSummary();
     if (uQuery) uSearch(uQuery);
@@ -1395,7 +1407,7 @@
   }
   function loadLibrary() {
     if (!libraryLoading) {
-      libraryLoading = libraryApi('').then((d) => (library = d)).finally(() => (libraryLoading = null));
+      libraryLoading = (Auth.user ? cloudLibrary() : libraryApi('')).then((d) => (library = d)).finally(() => (libraryLoading = null));
     }
     return libraryLoading;
   }
@@ -1552,7 +1564,7 @@
     }
     let data;
     try {
-      data = await libraryApi(`/history?limit=30${historyNext ? `&before=${historyNext}` : ''}`);
+      data = Auth.user ? await cloudHistory() : await libraryApi(`/history?limit=30${historyNext ? `&before=${historyNext}` : ''}`);
     } catch {
       state.replaceChildren(icon('i-info'), el('strong', '', t('home.errorTitle')), el('span', 'muted', t('home.errorText')));
       state.className = 'u-state warn';
@@ -1594,7 +1606,10 @@
     del.append(icon('i-close'));
     del.addEventListener('click', async () => {
       try {
-        await libraryApi(`/entries/${encodeURIComponent(e.contentId)}`, 'DELETE');
+        if (Auth.user) {
+          const { error } = await Auth.client.rpc('delete_watch_entry', { p_content_id: e.contentId });
+          if (error) throw error;
+        } else await libraryApi(`/entries/${encodeURIComponent(e.contentId)}`, 'DELETE');
         row.remove();
         library = null;
         paintHistory();
@@ -1610,7 +1625,10 @@
   $('#history-clear').addEventListener('click', async () => {
     if (!confirm(t('home.clearConfirm'))) return;
     try {
-      await libraryApi('/history', 'DELETE');
+      if (Auth.user) {
+        const { error } = await Auth.client.rpc('clear_watch_history');
+        if (error) throw error;
+      } else await libraryApi('/history', 'DELETE');
       library = null;
       await loadHistory(true);
       toast(t('home.cleared'));
@@ -1624,10 +1642,19 @@
   function paintTrackPref() {
     const box = $('#track-pref');
     box.checked = trackPrefEnabled !== false;
-    box.disabled = !hostConnected || trackPrefEnabled === null;
+    // Compte : réglage du compte, modifiable même ordinateur éteint ; sans compte : réglage de l'extension
+    box.disabled = Auth.user ? trackPrefEnabled === null : !hostConnected || trackPrefEnabled === null;
   }
-  $('#track-pref').addEventListener('change', (e) => {
-    if (!send('setTrackPref', { enabled: e.target.checked })) paintTrackPref();
+  $('#track-pref').addEventListener('change', async (e) => {
+    if (!Auth.user) {
+      if (!send('setTrackPref', { enabled: e.target.checked })) paintTrackPref();
+      return;
+    }
+    const enabled = e.target.checked;
+    if (!(await saveSetting('track_history', enabled))) return paintTrackPref();
+    trackPrefEnabled = enabled;
+    paintTrackPref();
+    if (!$('[data-view="home"]').hidden) renderHome();
   });
 
   // ---------- Compte (connexion, mode invité) ----------
@@ -1690,12 +1717,22 @@
 
   Auth.onChange((event) => {
     if (event === 'PASSWORD_RECOVERY') return showAuth('reset');
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+      // Autre propriétaire des données : bibliothèque rechargée (compte ↔ ordinateur)
+      library = null;
+      enrichAsked = false;
+      if (!$('[data-view="home"]').hidden) queueMicrotask(loadHome);
+    }
     if (event === 'SIGNED_IN') registerController();
     if (event === 'SIGNED_IN' && !$('#auth-screen').hidden && !Auth.recovery) {
       localStorage.removeItem('guest');
       leaveAuth();
     } else if (event === 'SIGNED_OUT') {
       CloudRemote.stop();
+      // Appareil partagé : rien du compte ne reste sur le téléphone
+      library = null;
+      ['cloudLibraryCache', 'targetDeviceId'].forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k.startsWith('lease:')).forEach((k) => localStorage.removeItem(k));
       paintAccount();
       showAuth();
     } else {
@@ -1791,6 +1828,114 @@
     }
   }));
 
+  // ---------- Compte : bibliothèque et réglages synchronisés ----------
+  // Bibliothèque : lue dans le compte (watch_entries), mise en forme comme en local (LibraryView).
+  // Dernière version gardée sur le téléphone pour l'affichage hors ligne (effacée à la déconnexion).
+  async function cloudLibrary() {
+    try {
+      const [{ data: rows, error }, { data: prof }] = await Promise.all([
+        Auth.client.from('watch_entries').select('*').is('deleted_at', null).order('last_watched_at', { ascending: false }).limit(500),
+        Auth.client.from('profiles').select('created_at').maybeSingle(),
+      ]);
+      if (error) throw error;
+      const entries = rows.map(LibraryView.fromRow);
+      localStorage.setItem('cloudLibraryCache', JSON.stringify({ uid: Auth.user.id, entries, since: prof && prof.created_at }));
+      maybeEnrich(entries);
+      return LibraryView.build(entries, prof && prof.created_at);
+    } catch {
+      const cached = JSON.parse(localStorage.getItem('cloudLibraryCache') || 'null');
+      if (cached && cached.uid === Auth.user.id) return LibraryView.build(cached.entries, cached.since);
+      throw Object.assign(new Error('provider_down'), { code: 'provider_down' });
+    }
+  }
+  async function cloudHistory() {
+    let q = Auth.client.from('watch_entries').select('*').is('deleted_at', null).order('last_watched_at', { ascending: false }).limit(30);
+    if (historyNext) q = q.lt('last_watched_at', new Date(historyNext).toISOString());
+    const { data, error } = await q;
+    if (error) throw error;
+    const entries = data.map(LibraryView.fromRow);
+    return { entries, next: entries.length === 30 ? entries[29].lastWatchedAt : null };
+  }
+  // Affiches et images larges (TMDB) : complétées côté serveur pour les contenus qui n'en ont pas
+  let enrichAsked = false;
+  function maybeEnrich(entries) {
+    if (enrichAsked || !entries.some((e) => !e.tmdb && (e.title || e.seriesTitle))) return;
+    enrichAsked = true;
+    Auth.client.functions.invoke('enrich', { body: {} }).then(({ data }) => {
+      if (!data || !data.updated) return;
+      library = null;
+      if (!$('[data-view="home"]').hidden) loadHome();
+    }).catch(() => {});
+  }
+
+  // Migration : l'historique de cet ordinateur (mode invité) peut être importé dans le compte,
+  // une seule fois et seulement avec l'accord de l'utilisateur. Il faut le code PIN déjà enregistré.
+  let importData = null;
+  async function offerImport() {
+    const pin = localStorage.getItem('pin');
+    const declined = `importDeclined:${Auth.user.id}`;
+    if (!pin || localStorage.getItem(declined)) return;
+    const { data: prof } = await Auth.client.from('profiles').select('local_import_at').maybeSingle();
+    if (!prof || prof.local_import_at) return;
+    const res = await fetch('/api/library/export', { headers: { 'X-Pin': pin }, cache: 'no-store' });
+    if (!res.ok) return;
+    importData = await res.json();
+    if (!importData.entries || !importData.entries.length) return;
+    $('#import-text').textContent = tn('sync.importText', importData.entries.length);
+    openSheet('import');
+  }
+  $('#import-yes').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const { data, error } = await Auth.client.rpc('import_local_library', { p_entries: importData.entries, p_watchlist: importData.watchlist || [] });
+    if (error) return toast(t('home.error'));
+    closeSheet();
+    toast(tn('sync.imported', data || 0));
+    library = null;
+    enrichAsked = false;
+    if (!$('[data-view="home"]').hidden) loadHome();
+  }));
+  $('#import-no').addEventListener('click', () => {
+    localStorage.setItem(`importDeclined:${Auth.user.id}`, '1');
+    closeSheet();
+  });
+
+  // Réglages du compte (dernière écriture gagnante, clé par clé)
+  async function saveSetting(key, value) {
+    if (!Auth.user) return false;
+    const { error } = await Auth.client.from('user_settings').upsert({
+      user_id: Auth.user.id, key, value, updated_at: new Date().toISOString(), device_id: localStorage.getItem('controllerId') || null,
+    }, { onConflict: 'user_id,key' });
+    if (error) toast(t('home.error'));
+    return !error;
+  }
+  let appSettingsTimer = null;
+  function pushAppSettings() {
+    if (!Auth.user) return;
+    clearTimeout(appSettingsTimer);
+    appSettingsTimer = setTimeout(() => saveSetting('app', {
+      lang: I18n.preference, catalogRegion: localStorage.getItem('catalogRegion') || null, myPlatforms: myPlatforms(),
+    }), 800);
+  }
+  // À la connexion : le compte fait foi ; sans réglage enregistré, ceux du téléphone y sont copiés
+  async function pullSettings() {
+    const { data, error } = await Auth.client.from('user_settings').select('key, value');
+    if (error) return;
+    const byKey = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+    if (byKey.smart_skip && typeof byKey.smart_skip === 'object') {
+      skip = { ...skip, prefs: byKey.smart_skip };
+      localStorage.setItem('skipPrefs', JSON.stringify(skip));
+      renderSkip();
+    } else if (skip.prefs) saveSetting('smart_skip', skip.prefs);
+    trackPrefEnabled = byKey.track_history !== false;
+    paintTrackPref();
+    const app = byKey.app;
+    if (app && typeof app === 'object') {
+      if (Array.isArray(app.myPlatforms)) localStorage.setItem('myPlatforms', JSON.stringify(app.myPlatforms));
+      if (typeof app.catalogRegion === 'string') localStorage.setItem('catalogRegion', app.catalogRegion);
+      updateCatalogSummary();
+      if (app.lang && app.lang !== I18n.preference) await I18n.setLanguage(app.lang);
+    } else pushAppSettings();
+  }
+
   // ---------- Mode compte : pilotage par le canal de l'appareil ----------
   // L'appareil piloté est choisi dans Mes appareils (ou le seul associé). Hors du Wi-Fi, ça marche
   // aussi : pas de code PIN, pas de relais local.
@@ -1881,6 +2026,8 @@
   }
   async function registerControllerNow() {
     if (!Auth.user) return;
+    pullSettings().catch(() => {});
+    offerImport().catch(() => {});
     const os = detectOS() || '';
     const name = os.startsWith('ios') ? 'iPhone' : os.startsWith('android') ? 'Android' : t('devices.browser');
     const { data, error } = await Auth.client.rpc('register_controller', {
@@ -2011,7 +2158,7 @@
     const cur = I18n.languages.find((l) => l.code === I18n.lang);
     $('#lang-summary').textContent = I18n.preference === 'system' ? t('settings.langue_auto', { name: cur ? cur.name : I18n.lang }) : cur ? cur.name : '';
   }
-  $('#lang-select').addEventListener('change', (e) => I18n.setLanguage(e.target.value));
+  $('#lang-select').addEventListener('change', (e) => I18n.setLanguage(e.target.value).then(pushAppSettings));
   buildLanguageSetting();
 
   // Changement de langue sans rechargement : I18n.apply a retraduit le HTML, on refait les textes calculés

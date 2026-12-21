@@ -524,5 +524,18 @@
     "nowControlling": "Tu pilotes « {name} »",
     "noDevice": "Aucun ordinateur",
     "pairFirst": "Associe un ordinateur dans Mes appareils"
+  },
+  "sync": {
+    "importTitle": "Importer l’historique ?",
+    "importText": {
+      "one": "Cet ordinateur a déjà {count} contenu dans son historique. L’ajouter à ton compte pour le retrouver sur tous tes appareils ?",
+      "other": "Cet ordinateur a déjà {count} contenus dans son historique. Les ajouter à ton compte pour les retrouver sur tous tes appareils ?"
+    },
+    "importYes": "Importer dans mon compte",
+    "importNo": "Ne pas importer",
+    "imported": {
+      "one": "{count} contenu importé",
+      "other": "{count} contenus importés"
+    }
   }
 }

@@ -524,5 +524,18 @@
     "nowControlling": "You’re controlling “{name}”",
     "noDevice": "No computer",
     "pairFirst": "Link a computer in My devices"
+  },
+  "sync": {
+    "importTitle": "Import your history?",
+    "importText": {
+      "one": "This computer already has {count} item in its history. Add it to your account to find it on all your devices?",
+      "other": "This computer already has {count} items in its history. Add them to your account to find them on all your devices?"
+    },
+    "importYes": "Import into my account",
+    "importNo": "Don’t import",
+    "imported": {
+      "one": "{count} item imported",
+      "other": "{count} items imported"
+    }
   }
 }

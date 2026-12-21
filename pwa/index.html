@@ -552,6 +552,18 @@
     <div class="list apps-list" id="all-apps"></div>
   </section>
 
+  <!-- Première connexion : importer l'historique de cet ordinateur ? -->
+  <section class="sheet floating" id="sheet-import" role="dialog" aria-modal="true" aria-labelledby="import-title" hidden>
+    <header class="sheet-head">
+      <h2 id="import-title" data-i18n="sync.importTitle">Importer l'historique ?</h2>
+    </header>
+    <p class="hint import-text" id="import-text"></p>
+    <div class="auth-form">
+      <button type="button" class="btn-primary" id="import-yes" data-i18n="sync.importYes">Importer dans mon compte</button>
+      <button type="button" class="auth-btn" id="import-no" data-i18n="sync.importNo">Ne pas importer</button>
+    </div>
+  </section>
+
   <!-- Un appareil : renommer, supprimer -->
   <section class="sheet floating" id="sheet-device" role="dialog" aria-modal="true" aria-labelledby="device-title" hidden>
     <header class="sheet-head">
@@ -679,6 +691,7 @@
   <script src="vendor/supabase.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
+  <script src="library-view.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>

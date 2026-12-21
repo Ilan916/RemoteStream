@@ -396,20 +396,24 @@ function trackEvent(event) {
   serial(async () => {
     const { trackHistory, trackOutbox = [] } = await chrome.storage.local.get(['trackHistory', 'trackOutbox']);
     if (trackHistory === false) return; // historique désactivé : rien ne part
-    const ev = { ...event, deviceId: await deviceId() };
-    if (ws && ws.readyState === WebSocket.OPEN && !trackOutbox.length) return send({ type: 'track', event: ev });
-    trackOutbox.push(ev);
+    trackOutbox.push({ ...event, deviceId: await deviceId() });
     await chrome.storage.local.set({ trackOutbox: trackOutbox.slice(-OUTBOX_MAX) });
-    flushOutbox();
   });
+  flushOutbox();
 }
 
+// Extension associée à un compte : l'historique va dans le compte (fusion côté base, sans
+// doublon) ; sinon au serveur local. En cas d'échec, la file est gardée pour le prochain essai.
 function flushOutbox() {
   serial(async () => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
     const { trackOutbox = [] } = await chrome.storage.local.get('trackOutbox');
     if (!trackOutbox.length) return;
-    for (const event of trackOutbox) send({ type: 'track', event });
+    if (await Cloud.paired()) {
+      await Cloud.recordEvents(trackOutbox);
+    } else {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      for (const event of trackOutbox) ws.send(JSON.stringify({ type: 'track', event }));
+    }
     await chrome.storage.local.remove('trackOutbox');
   });
 }
@@ -505,6 +509,7 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name !== 'reconnect') return;
   connect();
   Cloud.resume().catch(() => {});
+  flushOutbox();
 });
 connect();
 

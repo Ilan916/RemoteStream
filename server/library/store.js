@@ -435,6 +435,12 @@ export function createStore({ dir = DEFAULT_DIR, now = () => Date.now(), saveDel
     removeWatchlist,
     flush,
     // Accès en lecture seule pour l'enrichissement et les tests
+    // Entrées et watchlist vivantes, pour l'import dans un compte
+    exportAll: () => ({
+      trackingSince: data.trackingSince,
+      entries: live().map(publicEntry),
+      watchlist: watchlistItems(),
+    }),
     rawEntry: (contentId) => data.entries[contentId] || null,
     events: () => data.events,
     snapshot: () => structuredClone(data),

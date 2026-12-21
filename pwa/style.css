@@ -602,3 +602,4 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 }
 .control-banner span { flex: 1; }
 .control-banner button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #ff9f0a; color: #1a1205; font-weight: 700; font-size: 15px; }
+.import-text { font-size: 16px; margin: 4px 4px 18px; }

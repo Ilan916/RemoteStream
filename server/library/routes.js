@@ -77,6 +77,9 @@ export async function handleLibrary(req, res, url, ctx) {
 
     if ((route === '' || route === '/') && method === 'GET') return json(res, 200, store.library());
 
+    // Export complet (migration vers un compte, avec l'accord de l'utilisateur sur le téléphone)
+    if (route === '/export' && method === 'GET') return json(res, 200, store.exportAll());
+
     if (route === '/history') {
       if (method === 'GET') {
         const before = Number(url.searchParams.get('before')) || Infinity;
