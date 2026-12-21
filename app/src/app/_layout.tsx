@@ -1,5 +1,6 @@
 // Racine : thème sombre, session, traductions, écran de lancement, et deux espaces protégés :
-// (auth) sans compte, (tabs) avec compte (compte obligatoire dans l'appli).
+// (auth) sans compte, (tabs) avec compte (compte obligatoire dans l'appli), plus le retour
+// des liens de connexion et le choix d'un nouveau mot de passe, accessibles dans les deux cas.
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -8,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import LaunchScreen from '@/components/LaunchScreen';
 import { initI18n } from '@/i18n';
+import { loadOnboarded } from '@/lib/auth';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/theme/tokens';
 
@@ -24,7 +26,7 @@ function RootNavigator() {
   const [launchDone, setLaunchDone] = useState(false);
 
   useEffect(() => {
-    initI18n().finally(() => setI18nReady(true));
+    Promise.all([initI18n(), loadOnboarded()]).finally(() => setI18nReady(true));
   }, []);
   // L'écran natif laisse la place à l'écran de lancement animé (identique au départ)
   useEffect(() => {
@@ -43,6 +45,9 @@ function RootNavigator() {
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
+          {/* Retours des liens e-mail et de Google, et choix du nouveau mot de passe : avec ou sans session */}
+          <Stack.Screen name="auth/callback" options={{ animation: 'fade' }} />
+          <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
         </Stack>
       )}
       {!launchDone && <LaunchScreen ready={appReady} onDone={onLaunchDone} />}

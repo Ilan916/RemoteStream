@@ -2,11 +2,11 @@
 // squelettes. Zones de toucher ≥ 44 pt, retour visuel immédiat à l'appui, libellés
 // d'accessibilité, couleurs uniquement depuis les tokens.
 import * as Haptics from 'expo-haptics';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, View,
-  type PressableProps, type StyleProp, type TextProps, type ViewStyle,
+  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
+  type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 
 import Icon, { type IconName } from '@/components/Icon';
@@ -55,6 +55,45 @@ export function Button({ title, kind = 'primary', icon, loading, disabled, onPre
         </>
       )}
     </Pressable>
+  );
+}
+
+// ---------- Champ de saisie : libellé visible, aide ou erreur sous le champ ----------
+type FieldProps = TextInputProps & { ref?: Ref<TextInputInstance>; label: string; hint?: string; error?: string; secureToggle?: { show: string; hide: string } };
+export function Field({ ref, label, hint, error, secureToggle, style, ...rest }: FieldProps) {
+  const [hidden, setHidden] = useState(true);
+  return (
+    <View style={styles.field}>
+      <AppText variant="subhead" color={colors.textSecondary}>{label}</AppText>
+      <View style={[styles.inputWrap, !!error && { borderColor: colors.danger }]}>
+        <TextInput
+          ref={ref}
+          placeholderTextColor={colors.textTertiary}
+          selectionColor={colors.tint}
+          keyboardAppearance="dark"
+          accessibilityLabel={label}
+          accessibilityHint={error || hint}
+          {...rest}
+          secureTextEntry={secureToggle ? hidden : rest.secureTextEntry}
+          style={[styles.input, style]}
+        />
+        {secureToggle && (
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? secureToggle.show : secureToggle.hide}
+            style={styles.inputAction}>
+            <Icon name={hidden ? 'eye' : 'eyeOff'} size={20} color={colors.textSecondary} />
+          </Pressable>
+        )}
+      </View>
+      {(error || hint) && (
+        <AppText variant="footnote" color={error ? colors.danger : colors.textSecondary} accessibilityLiveRegion={error ? 'polite' : 'none'}>
+          {error || hint}
+        </AppText>
+      )}
+    </View>
   );
 }
 
@@ -127,6 +166,13 @@ export function Skeleton({ width, height, radius: r = radius.sm, style }: { widt
 }
 
 const styles = StyleSheet.create({
+  field: { gap: space.xxs + 2 },
+  inputWrap: {
+    flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: radius.sm,
+    backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.line,
+  },
+  input: { flex: 1, minHeight: 52, paddingHorizontal: space.md, color: colors.text, fontSize: 17 },
+  inputAction: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: space.xxs },
   button: {
     minHeight: 52, borderRadius: radius.md, paddingHorizontal: space.lg,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
