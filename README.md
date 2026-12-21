@@ -39,6 +39,26 @@ Français et anglais : langue du téléphone par défaut, ou Réglages → **Lan
 - **Accueil** : « Reprendre » rouvre le contenu là où il en était (reprise de la plateforme, sinon repositionnement). Le téléphone n'envoie que l'identifiant : le lien vient de la bibliothèque et l'extension vérifie qu'il mène au site de la plateforme.
 - Réglages → **Bibliothèque** : désactiver l'enregistrement, voir ou effacer l'historique. L'historique commence à l'installation : rien d'antérieur n'est connu.
 
+### Comptes et appareils (V0.3)
+Deux façons d'utiliser la télécommande :
+- **Sans compte** (« Essayer sans compte ») : comme avant, code PIN et même Wi-Fi ; l'historique reste sur l'ordinateur.
+- **Avec un compte** (e-mail ou Google ; Apple prêt, à activer) : le téléphone pilote l'ordinateur **par Internet**, sans PIN ; historique, progression et réglages suivent le compte sur tous les appareils.
+
+Fonctionnement :
+- **Comptes et données** : [Supabase](https://supabase.com) (Auth, Postgres avec isolation stricte par compte, Realtime, Edge Functions). Schéma et règles d'accès dans `supabase/migrations/`, fonctions serveur dans `supabase/functions/`.
+- **Appareils** : l'extension a sa propre identité (jamais le compte de l'utilisateur). Son popup affiche un code de 10 minutes et un QR code ; le téléphone l'associe dans Réglages → Mes appareils, où l'on peut aussi la renommer ou la supprimer (identité supprimée, sessions coupées).
+- **Contrôle exclusif** : une seule télécommande pilote un ordinateur. Prendre le contrôle depuis un autre téléphone renouvelle le jeton : l'ancien est prévenu (« Contrôlé par … ») et ses commandes sont refusées par l'extension elle-même. Une télécommande qui se reconnecte ne reprend jamais la main sans qu'on le demande.
+- **Synchronisation** : l'extension associée envoie le suivi au compte (fusion sans doublon, la progression ne recule pas), avec une file d'attente hors ligne. À la première connexion, l'historique de l'ordinateur peut être importé, avec accord.
+- **Profil et confidentialité** : photo, nom, genres préférés ; activité privée ; historique désactivable ; suppression du compte (sessions, appareils, données).
+- **Droits d'accès** : séparés de l'authentification (formule « bêta » gratuite, téléphone principal, nombre d'écrans). Aucun paiement pour l'instant.
+
+Mise en place d'un projet Supabase (une fois) :
+1. Migrations de `supabase/migrations/` appliquées dans l'ordre.
+2. *Authentication* : e-mail avec confirmation, connexions anonymes (identité des extensions), Google ; adresses de retour `http://<ip-du-mac>:8787/**` et `http://localhost:8787/**`.
+3. *Edge Functions* : `revoke-device`, `delete-account`, `enrich` déployées ; secret `TMDB_API_KEY` (affiches des contenus du compte).
+4. `server/.env` : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (clé publique), `AUTH_PROVIDERS=google,email`. Aucune clé secrète côté client ni dans le dépôt.
+5. Avant d'ouvrir la bêta : envoi des e-mails par un service externe (Resend, avec un nom de domaine).
+
 ### Sécurité
 - Le téléphone doit fournir le **code PIN à 6 chiffres** (inclus dans le QR code). Après 5 erreurs, l'adresse est bloquée 30 s, puis de plus en plus longtemps.
 - Seule l'**extension** (origine `chrome-extension://`) peut se connecter en tant qu'ordinateur : une page web ouverte dans Chrome ne peut pas lire le PIN.
@@ -107,6 +127,10 @@ npm run smoke                 # non-régression, serveur lancé et Chrome ouvert
 npm run smoke -- --actions    # + pause puis lecture si une vidéo est ouverte
 npm run smoke -- --open       # + ouvre Interstellar sur Netflix et reprend le premier contenu
 ```
+
+Comptes (projet Supabase de développement) :
+- `supabase/tests/v03_scenario.sql` : à exécuter dans l'éditeur SQL ; tout est annulé à la fin. Appairage, isolation entre deux comptes, contrôle exclusif, suivi, révocation, droits d'accès (25 vérifications).
+- `supabase/tests/control-concurrency.mjs` : deux télécommandes réelles en concurrence et un intrus d'un autre compte, par Realtime. Nécessite deux comptes de test (voir l'en-tête du fichier).
 
 ## Limites connues
 - **Plein écran** : Chrome n'accepte le plein écran d'un site qu'après un vrai clic. L'extension clique donc le bouton plein écran du lecteur par le débogueur de Chrome (autorisation « débogueur ») : une barre « Stream Remote a commencé à déboguer ce navigateur » apparaît brièvement. Impossible si les outils de développement sont ouverts sur l'onglet.

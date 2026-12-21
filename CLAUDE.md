@@ -19,6 +19,15 @@ React Native (Expo) + back Node avec comptes (Supabase envisagé). Voir le READM
 | Inscription, conversion d'une page ou d'un écran | `signup`, `cro` |
 | Comptes, base de données, temps réel, stockage | `supabase` ; `supabase-postgres-best-practices` avant toute table, migration, RLS ou requête |
 
+## Comptes (V0.3, Supabase)
+- Projet Supabase de développement : « stream-remote » (région Paris, plan gratuit).
+- Schéma : uniquement par migrations dans `supabase/migrations/` (appliquées via le MCP Supabase), avec RLS sur chaque table ;
+  fonctions privilégiées en `SECURITY DEFINER` + `search_path` vide + vérification de `auth.uid()` ; lancer les advisors après.
+- Fonctions serveur : `supabase/functions/` (déployées via le MCP). Secrets (TMDB, clés de service) uniquement côté Supabase.
+- Identités : l'utilisateur (session Supabase) et chaque appareil (utilisateur anonyme propre, relié par `devices`).
+- Données de test : comptes `@example.test`, toujours supprimés après les essais ; ne jamais toucher aux vrais comptes.
+- Tests des règles d'accès : `supabase/tests/v03_scenario.sql`, `supabase/tests/control-concurrency.mjs`.
+
 ## Règles du projet
 - Textes visibles : toujours via les dictionnaires `pwa/i18n/fr.json` et `en.json` (mêmes clés), jamais en dur ; `server/tests/i18n.test.mjs` le vérifie.
 - Tests : `cd server && npm test` après chaque changement ; `npm run smoke` (serveur lancé, Chrome ouvert) pour la non-régression.

@@ -107,6 +107,28 @@ await check('i18n : dictionnaires servis', async () => {
   return index.languages.map((l) => l.code).join(', ');
 });
 
+await check('comptes : configuration publique servie', async () => {
+  const c = await (await fetch(`${BASE}/config.json`)).json();
+  if (!c.supabaseUrl) skip('comptes non configurés (server/.env)');
+  assert(/^https:\/\//.test(c.supabaseUrl) && /^sb_publishable_|^eyJ/.test(c.supabaseKey), 'adresse ou clé publique invalide');
+  assert(!/service_role|sb_secret_/.test(JSON.stringify(c)), 'une clé secrète serait exposée');
+  return c.providers.join(', ');
+});
+
+await check('comptes : QR code d’appairage réservé à l’ordinateur', async () => {
+  const res = await fetch(`${BASE}/qr-pair.svg?code=ABCD2345`);
+  assert(res.status === 200 && (res.headers.get('content-type') || '').includes('svg'), `HTTP ${res.status}`);
+  const bad = await fetch(`${BASE}/qr-pair.svg?code=<script>`);
+  assert(bad.status === 400, 'code invalide accepté');
+});
+
+await check('bibliothèque : export protégé par le PIN', async () => {
+  assert((await api('/api/library/export', { pin: '' })).status === 401, 'export sans PIN accepté');
+  const { status, data } = await api('/api/library/export');
+  assert(status === 200 && Array.isArray(data.entries), `HTTP ${status}`);
+  return `${data.entries.length} contenus`;
+});
+
 await check('sécurité : API refusée sans PIN', async () => {
   const { status } = await api('/api/library', { pin: '' });
   assert(status === 401, `HTTP ${status} au lieu de 401`);

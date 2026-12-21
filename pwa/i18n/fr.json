@@ -507,11 +507,14 @@
       "invalid_code": "Code invalide ou expiré : vérifie le code affiché par l’extension.",
       "rate_limited": "Trop d’essais : réessaie dans quelques minutes.",
       "too_many_screens": "Nombre maximal d’appareils atteint : supprimes-en un d’abord.",
-      "no_access": "Ton compte n’a pas accès à cette fonction.",
+      "no_access": "Ton abonnement n’est pas actif : cette fonction n’est pas disponible.",
       "account_required": "Connecte-toi à ton compte d’abord.",
       "unknown": "Association impossible, réessaie."
     },
-    "control": "Contrôler cet appareil"
+    "control": "Contrôler cet appareil",
+    "primary": "Principal",
+    "makePrimary": "Définir comme téléphone principal",
+    "primarySet": "« {name} » est maintenant le téléphone principal"
   },
   "control": {
     "takeFirst": "Prends d’abord le contrôle de l’ordinateur.",
@@ -547,7 +550,6 @@
     "platforms": "Mes plateformes",
     "platformsSub": "Pays du catalogue et services",
     "plan": "Abonnement",
-    "planBeta": "Bêta gratuite",
     "changePhoto": "Changer la photo",
     "removePhoto": "Retirer la photo",
     "name": "Nom affiché",
@@ -577,7 +579,11 @@
       "53": "Thriller",
       "10752": "Guerre",
       "37": "Western"
-    }
+    },
+    "plans": {
+      "beta": "Bêta gratuite"
+    },
+    "planInactive": "Abonnement inactif"
   },
   "privacy": {
     "title": "Confidentialité",

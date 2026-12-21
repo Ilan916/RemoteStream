@@ -320,7 +320,7 @@
         </button>
         <div class="list-row" id="account-plan" hidden>
           <span class="row-ic"><svg class="ic"><use href="#i-check"/></svg></span>
-          <span class="row-main"><strong data-i18n="profile.plan">Abonnement</strong><span class="muted" id="account-plan-text" data-i18n="profile.planBeta">Bêta gratuite</span></span>
+          <span class="row-main"><strong data-i18n="profile.plan">Abonnement</strong><span class="muted" id="account-plan-text"></span></span>
         </div>
         <button class="list-row" id="account-signout" hidden>
           <span class="row-ic"><svg class="ic"><use href="#i-logout"/></svg></span>
@@ -652,6 +652,7 @@
       </label>
       <button type="submit" class="btn-primary" data-i18n="devices.rename">Renommer</button>
       <button type="button" class="auth-btn" id="device-control" data-i18n="devices.control">Contrôler cet appareil</button>
+      <button type="button" class="auth-btn" id="device-primary" data-i18n="devices.makePrimary">Définir comme téléphone principal</button>
       <button type="button" class="auth-btn danger-btn" id="device-remove" data-i18n="devices.remove">Supprimer l'appareil</button>
       <p class="hint" id="device-remove-hint" data-i18n="devices.removeHint">L'appareil n'aura plus accès à ton compte. Pour le réutiliser, il faudra l'associer à nouveau.</p>
     </form>

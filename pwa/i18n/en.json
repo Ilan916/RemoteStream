@@ -507,11 +507,14 @@
       "invalid_code": "Invalid or expired code: check the code shown by the extension.",
       "rate_limited": "Too many attempts: try again in a few minutes.",
       "too_many_screens": "Maximum number of devices reached: remove one first.",
-      "no_access": "Your account doesn’t have access to this feature.",
+      "no_access": "Your subscription isn’t active: this feature isn’t available.",
       "account_required": "Sign in to your account first.",
       "unknown": "Couldn’t link the device, try again."
     },
-    "control": "Control this device"
+    "control": "Control this device",
+    "primary": "Primary",
+    "makePrimary": "Make this the primary phone",
+    "primarySet": "“{name}” is now the primary phone"
   },
   "control": {
     "takeFirst": "Take control of the computer first.",
@@ -547,7 +550,6 @@
     "platforms": "My platforms",
     "platformsSub": "Catalog country and services",
     "plan": "Subscription",
-    "planBeta": "Free beta",
     "changePhoto": "Change photo",
     "removePhoto": "Remove photo",
     "name": "Display name",
@@ -577,7 +579,11 @@
       "53": "Thriller",
       "10752": "War",
       "37": "Western"
-    }
+    },
+    "plans": {
+      "beta": "Free beta"
+    },
+    "planInactive": "Subscription inactive"
   },
   "privacy": {
     "title": "Privacy",

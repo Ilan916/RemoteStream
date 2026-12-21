@@ -1710,6 +1710,7 @@
     $('#account-signin').hidden = !!user;
     $('#settings-title').textContent = t(user ? 'profile.title' : 'settings.reglages');
     if (!user) return;
+    paintPlan();
     const meta = user.user_metadata || {};
     paintIdentity((profile && profile.display_name) || meta.full_name || meta.name || (user.email || '').split('@')[0]);
     loadProfile();
@@ -1734,6 +1735,7 @@
       library = null;
       profile = null;
       avatarUrl = null;
+      entitlement = null;
       ['cloudLibraryCache', 'targetDeviceId'].forEach((k) => localStorage.removeItem(k));
       Object.keys(localStorage).filter((k) => k.startsWith('lease:')).forEach((k) => localStorage.removeItem(k));
       paintAccount();
@@ -2202,7 +2204,27 @@
     const { data, error } = await Auth.client.rpc('register_controller', {
       p_device_id: localStorage.getItem('controllerId') || null, p_kind: 'pwa', p_name: name,
     });
-    if (!error && data) localStorage.setItem('controllerId', data);
+    if (error || !data) return;
+    localStorage.setItem('controllerId', data);
+    // Premier téléphone du compte : il devient le téléphone principal (modifiable dans Mes appareils)
+    await loadEntitlement();
+    if (entitlement && !entitlement.primary_controller_device_id) {
+      await Auth.client.rpc('set_primary_controller', { p_device: data });
+      await loadEntitlement();
+    }
+  }
+  // Droits d'accès (indépendants de l'authentification) : formule et téléphone principal.
+  // En bêta, tout compte actif a accès à tout ; aucun paiement, aucun identifiant matériel.
+  let entitlement = null;
+  async function loadEntitlement() {
+    const { data } = await Auth.client.from('entitlements').select('plan, status, primary_controller_device_id, valid_until').maybeSingle();
+    entitlement = data || null;
+    paintPlan();
+  }
+  function paintPlan() {
+    const el = $('#account-plan-text');
+    if (!entitlement) return (el.textContent = '');
+    el.textContent = entitlement.status !== 'active' ? t('profile.planInactive') : t(`profile.plans.${entitlement.plan}`);
   }
 
   const deviceError = (e) => t(`devices.errors.${['invalid_code', 'rate_limited', 'too_many_screens', 'no_access', 'account_required'].find((c) => e && String(e.message).includes(c)) || 'unknown'}`);
@@ -2212,6 +2234,7 @@
     const state = $('#devices-state');
     if (!Auth.user) return showTab('settings');
     await controllerReady; // ce téléphone apparaît dans la liste dès la première ouverture
+    if (!entitlement) await loadEntitlement();
     const { data, error } = await Auth.client.from('devices')
       .select('id, name, kind, role, last_seen_at, created_at').is('revoked_at', null).order('created_at');
     if (error) {
@@ -2240,6 +2263,7 @@
     const main = el('span', 'row-main');
     const name = el('strong', '', d.name);
     if (mine) name.append(el('span', 'device-tag', t('devices.thisPhone')));
+    if (entitlement && entitlement.primary_controller_device_id === d.id) name.append(el('span', 'device-tag', t('devices.primary')));
     const seen = d.last_seen_at ? t('devices.seen', { ago: agoText(Date.parse(d.last_seen_at)) }) : t('devices.added', { ago: agoText(Date.parse(d.created_at)) });
     main.append(name, el('span', 'muted', `${t(`devices.kinds.${d.kind}`)} · ${seen}`));
     b.append(ic, main, icon('i-right', 'chevron'));
@@ -2253,6 +2277,7 @@
     // Ce téléphone ne se retire pas lui-même (il serait réenregistré aussitôt) : déconnexion à la place
     $('#device-remove').hidden = mine;
     $('#device-remove-hint').hidden = mine;
+    $('#device-primary').hidden = d.role !== 'controller' || !!(entitlement && entitlement.primary_controller_device_id === d.id);
     $('#device-control').hidden = d.role !== 'target' || (CloudRemote.target && CloudRemote.target.id === d.id && CloudRemote.control === 'mine');
     openSheet('device');
   }
@@ -2266,6 +2291,15 @@
     toast(t('devices.renamed'));
     loadDevices();
   });
+  $('#device-primary').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    if (!deviceOpen) return;
+    const { error } = await Auth.client.rpc('set_primary_controller', { p_device: deviceOpen.id });
+    if (error) return toast(t('home.error'));
+    await loadEntitlement();
+    closeSheet();
+    toast(t('devices.primarySet', { name: deviceOpen.name }));
+    loadDevices();
+  }));
   $('#device-control').addEventListener('click', () => {
     if (!deviceOpen) return;
     closeSheet();
