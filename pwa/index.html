@@ -288,18 +288,40 @@
 
     <!-- ---------- Réglages ---------- -->
     <section class="view" data-view="settings" aria-label="Réglages" data-i18n-aria="settings.reglages" hidden>
-      <h1 class="view-title" data-i18n="settings.reglages">Réglages</h1>
+      <h1 class="view-title" id="settings-title" data-i18n="settings.reglages">Réglages</h1>
 
-      <div class="list account-card" id="account-card">
-        <div class="list-row" id="account-signed" hidden>
-          <span class="avatar" id="account-avatar" aria-hidden="true"></span>
-          <span class="row-main"><strong id="account-name"></strong><span class="muted" id="account-email"></span></span>
+      <!-- Mon profil (compte) : photo, nom, chiffres, puis les pages du compte -->
+      <div class="profile-head" id="profile-head" hidden>
+        <div class="profile-top">
+          <span class="avatar lg" id="account-avatar" aria-hidden="true"></span>
+          <span class="profile-id"><strong id="account-name"></strong><button type="button" class="u-link profile-edit-link" data-goto="profile-edit" data-i18n="profile.edit">Modifier le profil</button></span>
         </div>
+        <div class="stats">
+          <div class="stat"><b id="stat-movies">–</b><span data-i18n="profile.statMovies">Films</span></div>
+          <div class="stat"><b id="stat-series">–</b><span data-i18n="profile.statSeries">Séries</span></div>
+          <div class="stat"><b id="stat-progress">–</b><span data-i18n="profile.statProgress">En cours</span></div>
+        </div>
+      </div>
+      <div class="list account-card" id="account-card">
         <button class="list-row" id="account-devices" data-goto="devices" hidden>
           <span class="row-ic"><svg class="ic"><use href="#i-monitor"/></svg></span>
           <span class="row-main"><strong data-i18n="devices.title">Mes appareils</strong><span class="muted" data-i18n="devices.rowSub">Ordinateurs et téléphones associés</span></span>
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
+        <button class="list-row" id="account-platforms" data-goto="searchsettings" hidden>
+          <span class="row-ic"><svg class="ic"><use href="#i-grid"/></svg></span>
+          <span class="row-main"><strong data-i18n="profile.platforms">Mes plateformes</strong><span class="muted" data-i18n="profile.platformsSub">Pays du catalogue et services</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+        <button class="list-row" id="account-privacy" data-goto="privacy" hidden>
+          <span class="row-ic"><svg class="ic"><use href="#i-lock"/></svg></span>
+          <span class="row-main"><strong data-i18n="privacy.title">Confidentialité</strong><span class="muted" data-i18n="privacy.rowSub">Historique, visibilité, suppression du compte</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+        <div class="list-row" id="account-plan" hidden>
+          <span class="row-ic"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="row-main"><strong data-i18n="profile.plan">Abonnement</strong><span class="muted" id="account-plan-text" data-i18n="profile.planBeta">Bêta gratuite</span></span>
+        </div>
         <button class="list-row" id="account-signout" hidden>
           <span class="row-ic"><svg class="ic"><use href="#i-logout"/></svg></span>
           <span class="row-main"><strong data-i18n="auth.signOut">Se déconnecter</strong></span>
@@ -380,6 +402,60 @@
         </button>
       </div>
       <p class="hint center" data-i18n="settings.stream_remote_netflix_prime">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
+    </section>
+
+    <!-- ---------- Modifier le profil (compte) ---------- -->
+    <section class="view" data-view="profile-edit" aria-label="Modifier le profil" data-i18n-aria="profile.edit" hidden>
+      <header class="page-head">
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages" data-i18n-aria="smartskip.retour_aux_reglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1 data-i18n="profile.edit">Modifier le profil</h1>
+      </header>
+      <div class="profile-photo">
+        <span class="avatar xl" id="edit-avatar" aria-hidden="true"></span>
+        <label class="auth-btn photo-btn"><span data-i18n="profile.changePhoto">Changer la photo</span><input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" hidden /></label>
+        <button type="button" class="u-link" id="photo-remove" data-i18n="profile.removePhoto" hidden>Retirer la photo</button>
+      </div>
+      <form class="auth-form" id="profile-form" novalidate>
+        <label class="auth-field"><span data-i18n="profile.name">Nom affiché</span>
+          <input id="profile-name" maxlength="40" autocomplete="nickname" enterkeyhint="done" />
+        </label>
+        <p class="auth-field-label" data-i18n="profile.email">Adresse e-mail</p>
+        <p class="muted profile-email" id="profile-email"></p>
+        <h3 class="section-label" data-i18n="profile.genres">Genres préférés</h3>
+        <div class="chips" id="genre-chips"></div>
+        <p class="auth-error" id="profile-error" role="alert" hidden></p>
+        <button type="submit" class="btn-primary" id="profile-save" data-i18n="profile.save">Enregistrer</button>
+      </form>
+    </section>
+
+    <!-- ---------- Confidentialité (compte) ---------- -->
+    <section class="view" data-view="privacy" aria-label="Confidentialité" data-i18n-aria="privacy.title" hidden>
+      <header class="page-head">
+        <button class="page-back" data-goto="settings" aria-label="Retour aux réglages" data-i18n-aria="smartskip.retour_aux_reglages"><svg class="ic"><use href="#i-left"/></svg></button>
+        <h1 data-i18n="privacy.title">Confidentialité</h1>
+      </header>
+      <div class="list">
+        <div class="list-row">
+          <span class="row-ic"><svg class="ic"><use href="#i-lock"/></svg></span>
+          <span class="row-main"><strong data-i18n="privacy.visibility">Visibilité de l'activité</strong><span class="muted" data-i18n="privacy.visibilitySub">Privée : toi seul vois ce que tu regardes.</span></span>
+        </div>
+        <label class="list-row">
+          <span class="row-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
+          <span class="row-main"><strong data-i18n="home.recordHistory">Enregistrer l'historique</strong><span class="muted" data-i18n="privacy.recordSub">Désactivé : plus rien n'est enregistré, sur aucun appareil.</span></span>
+          <span class="switch"><input type="checkbox" id="privacy-track" aria-label="Enregistrer l'historique" data-i18n-aria="home.recordHistory" /><span></span></span>
+        </label>
+        <button class="list-row" data-goto="history">
+          <span class="row-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="row-main"><strong data-i18n="home.history">Historique</strong><span class="muted" data-i18n="home.historySub">Voir, supprimer ou tout effacer</span></span>
+          <svg class="ic chevron"><use href="#i-right"/></svg>
+        </button>
+      </div>
+      <p class="hint" data-i18n="privacy.note">Tes données de visionnage restent liées à ton compte. Stream Remote ne demande jamais tes identifiants Netflix, Disney+ ou d'une autre plateforme.</p>
+      <button type="button" class="list-row card-row danger-row" id="delete-account">
+        <span class="row-ic"><svg class="ic"><use href="#i-close"/></svg></span>
+        <span class="row-main"><strong data-i18n="privacy.deleteAccount">Supprimer mon compte</strong></span>
+      </button>
+      <p class="hint" data-i18n="privacy.deleteSub">Supprime ton profil, ton historique, tes réglages et tes appareils associés. C'est définitif.</p>
     </section>
 
     <!-- ---------- Mes appareils (page de Réglages, compte) ---------- -->

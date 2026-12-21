@@ -202,7 +202,7 @@
 
   // ---------- Onglets ----------
   // Pages rattachées à un onglet (l'onglet reste allumé dans la barre)
-  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings', history: 'home', devices: 'settings' };
+  const PARENT_TAB = { smartskip: 'settings', searchsettings: 'settings', history: 'home', devices: 'settings', 'profile-edit': 'settings', privacy: 'settings' };
 
   function showTab(name) {
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name));
@@ -215,6 +215,8 @@
     if (name === 'home') queueMicrotask(loadHome);
     if (name === 'history') queueMicrotask(() => loadHistory(true));
     if (name === 'devices') queueMicrotask(loadDevices);
+    if (name === 'profile-edit') queueMicrotask(openProfileEdit);
+    if (name === 'privacy') queueMicrotask(openPrivacy);
     localStorage.setItem('tab', name);
     scrollTo(0, 0);
   }
@@ -1703,17 +1705,16 @@
   function paintAccount() {
     const user = Auth.user;
     $('#account-card').hidden = !Auth.available;
-    $('#account-signed').hidden = !user;
-    $('#account-signout').hidden = !user;
-    $('#account-devices').hidden = !user;
+    $('#profile-head').hidden = !user;
+    ['#account-signout', '#account-devices', '#account-platforms', '#account-privacy', '#account-plan'].forEach((id) => ($(id).hidden = !user));
     $('#account-signin').hidden = !!user;
+    $('#settings-title').textContent = t(user ? 'profile.title' : 'settings.reglages');
     if (!user) return;
     const meta = user.user_metadata || {};
-    const name = meta.full_name || meta.name || (user.email || '').split('@')[0];
-    $('#account-name').textContent = name;
-    $('#account-email').textContent = user.email || '';
-    $('#account-avatar').textContent = name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+    paintIdentity((profile && profile.display_name) || meta.full_name || meta.name || (user.email || '').split('@')[0]);
+    loadProfile();
   }
+
 
   Auth.onChange((event) => {
     if (event === 'PASSWORD_RECOVERY') return showAuth('reset');
@@ -1731,6 +1732,8 @@
       CloudRemote.stop();
       // Appareil partagé : rien du compte ne reste sur le téléphone
       library = null;
+      profile = null;
+      avatarUrl = null;
       ['cloudLibraryCache', 'targetDeviceId'].forEach((k) => localStorage.removeItem(k));
       Object.keys(localStorage).filter((k) => k.startsWith('lease:')).forEach((k) => localStorage.removeItem(k));
       paintAccount();
@@ -1911,9 +1914,12 @@
   function pushAppSettings() {
     if (!Auth.user) return;
     clearTimeout(appSettingsTimer);
-    appSettingsTimer = setTimeout(() => saveSetting('app', {
-      lang: I18n.preference, catalogRegion: localStorage.getItem('catalogRegion') || null, myPlatforms: myPlatforms(),
-    }), 800);
+    appSettingsTimer = setTimeout(() => {
+      saveSetting('app', { lang: I18n.preference, catalogRegion: localStorage.getItem('catalogRegion') || null, myPlatforms: myPlatforms() });
+      Auth.client.from('profiles').update({
+        language: I18n.lang, catalog_region: region(), favorite_platforms: myPlatforms(), updated_at: new Date().toISOString(),
+      }).eq('user_id', Auth.user.id).then(() => {});
+    }, 800);
   }
   // À la connexion : le compte fait foi ; sans réglage enregistré, ceux du téléphone y sont copiés
   async function pullSettings() {
@@ -2010,6 +2016,169 @@
     }
     toast(t('control.nowControlling', { name: d.name }));
   }
+
+  // ---------- Mon profil (compte) ----------
+  // Profil privé par défaut : nom affiché, photo facultative (bucket privé, lien signé temporaire),
+  // genres préférés. Chiffres calculés depuis la bibliothèque du compte.
+  let profile = null;
+  let avatarUrl = null;
+  const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37];
+  const initials = (name) => name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  function paintAvatar(el, name) {
+    el.textContent = avatarUrl ? '' : initials(name);
+    el.style.backgroundImage = avatarUrl ? `url("${avatarUrl}")` : '';
+  }
+  function paintIdentity(name) {
+    $('#account-name').textContent = name;
+    paintAvatar($('#account-avatar'), name);
+    paintAvatar($('#edit-avatar'), name);
+  }
+  let profileLoading = null;
+  function loadProfile() {
+    if (!Auth.user || profileLoading) return profileLoading;
+    profileLoading = (async () => {
+      const { data } = await Auth.client.from('profiles').select('display_name, avatar_path, favorite_genres').maybeSingle();
+      if (!data) return;
+      profile = data;
+      avatarUrl = null;
+      if (data.avatar_path) {
+        const { data: signed } = await Auth.client.storage.from('avatars').createSignedUrl(data.avatar_path, 3600);
+        avatarUrl = signed ? signed.signedUrl : null;
+      }
+      paintIdentity(data.display_name || (Auth.user.email || '').split('@')[0]);
+      const L = await loadLibrary().catch(() => null);
+      if (L) {
+        $('#stat-movies').textContent = L.moviesWatched.length;
+        $('#stat-series').textContent = L.seriesInProgress.length + L.seriesCompleted.length;
+        $('#stat-progress').textContent = L.resume.length;
+      }
+    })().finally(() => (profileLoading = null));
+    return profileLoading;
+  }
+
+  // Modifier le profil
+  let pickedGenres = new Set();
+  async function openProfileEdit() {
+    if (!Auth.user) return showTab('settings');
+    await loadProfile();
+    $('#profile-name').value = (profile && profile.display_name) || '';
+    $('#profile-email').textContent = Auth.user.email || '';
+    $('#photo-remove').hidden = !(profile && profile.avatar_path);
+    $('#profile-error').hidden = true;
+    pickedGenres = new Set((profile && profile.favorite_genres) || []);
+    const genreName = new Map(); // noms localisés depuis les dictionnaires (profile.genreNames.<id>)
+    $('#genre-chips').replaceChildren(...GENRES.map((id) => {
+      const b = el('button', `chip${pickedGenres.has(id) ? ' on' : ''}`, t(`profile.genreNames.${id}`));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(pickedGenres.has(id)));
+      b.addEventListener('click', () => {
+        if (pickedGenres.has(id)) pickedGenres.delete(id);
+        else pickedGenres.add(id);
+        b.classList.toggle('on', pickedGenres.has(id));
+        b.setAttribute('aria-pressed', String(pickedGenres.has(id)));
+      });
+      genreName.set(id, b);
+      return b;
+    }));
+  }
+  $('#profile-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#profile-name').value.trim();
+    if (!name) {
+      $('#profile-error').textContent = t('profile.nameRequired');
+      $('#profile-error').hidden = false;
+      return;
+    }
+    busy($('#profile-save'), async () => {
+      const { error } = await Auth.client.from('profiles')
+        .update({ display_name: name.slice(0, 40), favorite_genres: [...pickedGenres], updated_at: new Date().toISOString() })
+        .eq('user_id', Auth.user.id);
+      if (error) return toast(t('home.error'));
+      profile = { ...profile, display_name: name, favorite_genres: [...pickedGenres] };
+      paintIdentity(name);
+      toast(t('profile.saved'));
+      showTab('settings');
+    });
+  });
+  // Photo : réduite à 256 px sur le téléphone avant l'envoi (WebP), stockée dans un dossier privé
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const side = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(img.src);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('image'))), 'image/webp', 0.85);
+      };
+      img.onerror = () => reject(new Error('image'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  $('#photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const blob = await shrinkImage(file);
+      const path = `${Auth.user.id}/avatar.webp`;
+      const { error } = await Auth.client.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/webp' });
+      if (error) throw error;
+      await Auth.client.from('profiles').update({ avatar_path: path, updated_at: new Date().toISOString() }).eq('user_id', Auth.user.id);
+      await loadProfile();
+      $('#photo-remove').hidden = false;
+      toast(t('profile.photoSaved'));
+    } catch {
+      toast(t('profile.photoError'));
+    }
+  });
+  $('#photo-remove').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    await Auth.client.storage.from('avatars').remove([`${Auth.user.id}/avatar.webp`]);
+    await Auth.client.from('profiles').update({ avatar_path: null, updated_at: new Date().toISOString() }).eq('user_id', Auth.user.id);
+    await loadProfile();
+    $('#photo-remove').hidden = true;
+  }));
+
+  // ---------- Confidentialité ----------
+  function openPrivacy() {
+    if (!Auth.user) return showTab('settings');
+    $('#privacy-track').checked = trackPrefEnabled !== false;
+  }
+  $('#privacy-track').addEventListener('change', async (e) => {
+    const enabled = e.target.checked;
+    if (!(await saveSetting('track_history', enabled))) {
+      e.target.checked = !enabled;
+      return;
+    }
+    trackPrefEnabled = enabled;
+    paintTrackPref();
+    toast(t(enabled ? 'privacy.trackOn' : 'privacy.trackOff'));
+  });
+  // Suppression du compte : confirmation tapée, puis Edge Function (sessions, appareils, données)
+  $('#delete-account').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const word = t('privacy.deleteWord');
+    const typed = prompt(t('privacy.deleteConfirm', { word }));
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== word.toUpperCase()) return toast(t('privacy.deleteMismatch'));
+    const { data, error } = await Auth.client.functions.invoke('delete-account', { body: {} });
+    if (error) {
+      const body = error.context && (await error.context.json().catch(() => null));
+      // Connexion trop ancienne : on demande de se reconnecter avant de supprimer
+      if (body && body.error === 'reauth_required') {
+        toast(t('privacy.reauth'));
+        await Auth.signOut().catch(() => {});
+        return;
+      }
+      return toast(t('home.error'));
+    }
+    if (data && data.ok) {
+      localStorage.removeItem('controllerId');
+      await Auth.client.auth.signOut({ scope: 'local' }).catch(() => {});
+      toast(t('privacy.deleted'));
+    }
+  }));
 
   // ---------- Mes appareils (compte) ----------
   // Ce téléphone est enregistré comme télécommande du compte ; les ordinateurs (extensions)
@@ -2164,6 +2333,7 @@
   // Changement de langue sans rechargement : I18n.apply a retraduit le HTML, on refait les textes calculés
   I18n.onChange(() => {
     buildLanguageSetting();
+    paintAccount();
     setDevice(...deviceState);
     if (localStorage.getItem('deviceName')) setDeviceName(localStorage.getItem('deviceName'));
     if (last.site || last.inPlayer) render(last);

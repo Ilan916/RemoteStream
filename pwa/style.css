@@ -603,3 +603,22 @@ button.list-row:active { background: var(--surface-2); transform: none; }
 .control-banner span { flex: 1; }
 .control-banner button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #ff9f0a; color: #1a1205; font-weight: 700; font-size: 15px; }
 .import-text { font-size: 16px; margin: 4px 4px 18px; }
+
+/* Mon profil */
+.profile-head { margin-bottom: 14px; }
+.profile-top { display: flex; align-items: center; gap: 16px; margin: 0 4px 16px; }
+.profile-id { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.profile-id strong { font-size: 22px; font-weight: 700; }
+.profile-edit-link { margin: 0; padding: 4px 0; color: var(--muted); }
+.avatar { overflow: hidden; background-size: cover; background-position: center; }
+.avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+.avatar.xl { width: 104px; height: 104px; font-size: 34px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat { background: var(--surface); border-radius: 18px; padding: 16px 8px; text-align: center; display: grid; gap: 6px; }
+.stat b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 14px; }
+.profile-photo { display: grid; justify-items: center; gap: 12px; margin: 8px 0 22px; }
+.photo-btn { cursor: pointer; min-height: 44px; font-size: 16px; }
+.auth-field-label { color: #c9c9d4; font-size: 15px; font-weight: 500; margin: 6px 0 -6px; }
+.profile-email { margin: 0; font-size: 16px; }
+.chip.on { background: rgba(77, 163, 255, .18); color: #4da3ff; border-color: rgba(77, 163, 255, .45); }
