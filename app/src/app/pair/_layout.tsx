@@ -22,6 +22,8 @@ export default function PairLayout() {
         contentStyle: { backgroundColor: colors.background },
       }}>
       <Stack.Screen name="index" options={{ headerRight: close }} />
+      {/* Ouvert directement par le lien du QR code : pas d’écran précédent, donc « Fermer » */}
+      <Stack.Screen name="code" options={{ headerRight: close }} />
       <Stack.Screen name="scan" options={{ headerShown: false }} />
       <Stack.Screen name="done" options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>

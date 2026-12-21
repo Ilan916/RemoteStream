@@ -1,5 +1,5 @@
 // Saisie du code d'appairage affiché par l'extension (XXXX-XXXX, valable 10 minutes).
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import FormScreen from '@/components/FormScreen';
@@ -10,7 +10,8 @@ import { claimCode, formatCode, normCode } from '@/lib/devices';
 export default function PairCode() {
   const { t } = useI18n();
   const router = useRouter();
-  const [code, setCode] = useState('');
+  const params = useLocalSearchParams<{ code?: string }>();
+  const [code, setCode] = useState(formatCode(params.code ?? ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
