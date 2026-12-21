@@ -71,14 +71,18 @@ export function useResultProviders(results: SearchResult[] | undefined, region: 
   });
 }
 
+export const titleKey = (type: MediaType, id: number, region: string | undefined, lang: string) => ['catalogTitle', type, id, region, lang];
+export const fetchTitle = (type: MediaType, id: number, region: string, lang: string) =>
+  call<Title>(`title/${type}/${id}`, { region, lang });
+
 /** Fiche complète : résumé, genres, casting, réalisation et « Regarder sur ». */
 export function useTitle(type: MediaType, id: number, region: string | undefined) {
   const lang = getLanguage().locale;
   return useQuery({
-    queryKey: ['catalogTitle', type, id, region, lang],
+    queryKey: titleKey(type, id, region, lang),
     enabled: !!region && Number.isInteger(id),
     staleTime: 60 * 60_000,
-    queryFn: () => call<Title>(`title/${type}/${id}`, { region: region!, lang }),
+    queryFn: () => fetchTitle(type, id, region!, lang),
   });
 }
 

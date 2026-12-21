@@ -624,6 +624,12 @@
       "hint": "Rattacher à ce titre",
       "wrong": "Ce n’est pas le bon titre ?",
       "find": "Trouver le titre"
+    },
+    "reminders": {
+      "title": "À ne pas manquer",
+      "available": "Disponible sur {service}",
+      "season": "Saison {season} disponible",
+      "dismiss": "Masquer ce rappel"
     }
   }
 }

@@ -81,7 +81,7 @@ export default function LibraryPanel({ type, id, info }: { type: MediaType; id: 
           ) : (
             <>
               <Pressable onPress={() => setPickDate(true)} accessibilityRole="button" style={styles.dateBtn}>
-                <AppText variant="body" color={colors.tint}>{(watchedAt ?? new Date()).toLocaleDateString(locale)}</AppText>
+                <AppText variant="body" color={colors.brandLight}>{(watchedAt ?? new Date()).toLocaleDateString(locale)}</AppText>
               </Pressable>
               {pickDate && (
                 <DateTimePicker value={watchedAt ?? new Date()} mode="date" maximumDate={new Date()}
@@ -95,8 +95,11 @@ export default function LibraryPanel({ type, id, info }: { type: MediaType; id: 
 
       {d.status !== 'watchlist' && <ReviewField saved={d.review ?? ''} onSave={(review) => send({ review })} />}
 
-      <Button title={t('library.relink.wrong')} kind="plain" style={styles.remove}
-        onPress={() => router.push({ pathname: '/relink', params: { fromType: type, fromId: String(id), q: d.title ?? info?.title ?? '' } })} />
+      {/* Lien en violet clair : le violet de la marque n'est pas assez contrasté sur une carte */}
+      <Pressable onPress={() => router.push({ pathname: '/relink', params: { fromType: type, fromId: String(id), q: d.title ?? info?.title ?? '' } })}
+        accessibilityRole="button" style={styles.link}>
+        <AppText variant="subhead" color={colors.brandLight}>{t('library.relink.wrong')}</AppText>
+      </Pressable>
       <Button title={t('library.remove')} kind="danger" icon="trash" onPress={confirmRemove} style={styles.remove} />
     </View>
   );
@@ -136,4 +139,5 @@ const styles = StyleSheet.create({
   dateBtn: { minHeight: touch.min, justifyContent: 'center' },
   review: { minHeight: 88, paddingTop: space.sm },
   remove: { alignSelf: 'center' },
+  link: { alignSelf: 'center', minHeight: touch.min, justifyContent: 'center' },
 });

@@ -624,6 +624,12 @@
       "hint": "Link to this title",
       "wrong": "Not the right title?",
       "find": "Find the title"
+    },
+    "reminders": {
+      "title": "Don’t miss",
+      "available": "Now on {service}",
+      "season": "Season {season} is out",
+      "dismiss": "Hide this reminder"
     }
   }
 }

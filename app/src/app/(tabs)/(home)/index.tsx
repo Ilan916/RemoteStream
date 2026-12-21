@@ -14,6 +14,7 @@ import { useOpenOnComputer } from '@/features/remote/open';
 import { useI18n } from '@/i18n';
 import { usePullRefresh } from '@/lib/pull-refresh';
 import RatePrompt from '@/features/library/components/RatePrompt';
+import Reminders from '@/features/library/components/Reminders';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function Home() {
@@ -46,6 +47,8 @@ export default function Home() {
       ) : (
         <EmptyState icon="clock" title={t('home.emptyTitle')} text={t('home.emptyText')} />
       )}
+
+      <Reminders />
 
       {others.length > 0 && (
         <View style={styles.block}>
