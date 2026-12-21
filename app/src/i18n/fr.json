@@ -1,0 +1,45 @@
+{
+  "common": {
+    "retry": "Réessayer",
+    "loading": "Chargement…",
+    "cancel": "Annuler",
+    "continue": "Continuer",
+    "close": "Fermer",
+    "back": "Retour"
+  },
+  "tabs": {
+    "home": "Accueil",
+    "search": "Recherche",
+    "profile": "Profil"
+  },
+  "launch": {
+    "tagline": "Ton streaming, à portée de main"
+  },
+  "player": {
+    "noComputer": "Aucun ordinateur associé",
+    "pairHint": "Associe ton ordinateur pour commencer",
+    "open": "Ouvrir la télécommande"
+  },
+  "home": {
+    "title": "Accueil",
+    "emptyTitle": "Rien à reprendre pour l’instant",
+    "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur ton ordinateur, il apparaîtra ici."
+  },
+  "search": {
+    "title": "Recherche",
+    "placeholder": "Film, série…"
+  },
+  "profile": {
+    "title": "Profil"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue",
+    "genericText": "Réessaie dans un instant. Si le problème continue, vérifie ta connexion Internet.",
+    "offline": "Hors ligne"
+  },
+  "auth": {
+    "signOut": "Se déconnecter",
+    "continueGoogle": "Continuer avec Google",
+    "continueEmail": "Continuer par e-mail"
+  }
+}

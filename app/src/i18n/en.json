@@ -1,0 +1,45 @@
+{
+  "common": {
+    "retry": "Try again",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "close": "Close",
+    "back": "Back"
+  },
+  "tabs": {
+    "home": "Home",
+    "search": "Search",
+    "profile": "Profile"
+  },
+  "launch": {
+    "tagline": "Your streaming, at your fingertips"
+  },
+  "player": {
+    "noComputer": "No computer linked",
+    "pairHint": "Link your computer to get started",
+    "open": "Open the remote"
+  },
+  "home": {
+    "title": "Home",
+    "emptyTitle": "Nothing to resume yet",
+    "emptyText": "Your history starts today: watch a movie or an episode on your computer and it will show up here."
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Movie, show…"
+  },
+  "profile": {
+    "title": "Profile"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "genericText": "Try again in a moment. If it keeps happening, check your Internet connection.",
+    "offline": "Offline"
+  },
+  "auth": {
+    "signOut": "Sign out",
+    "continueGoogle": "Continue with Google",
+    "continueEmail": "Continue with email"
+  }
+}
