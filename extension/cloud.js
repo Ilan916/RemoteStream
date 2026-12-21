@@ -84,9 +84,11 @@ var Cloud = (() => {
       if (device) {
         pairing = null;
         await chrome.storage.local.set({ cloudDevice: { id: device.id, name: device.name } });
+        ensureChannel(device.id).catch(() => {});
         return { available: true, paired: true, deviceId: device.id, name: device.name };
       }
       await chrome.storage.local.remove('cloudDevice');
+      stopChannel();
       if (!pairing || pairing.expiresAt - Date.now() < 30000) {
         const { data, error } = await c.rpc('create_pairing_code', { p_kind: 'browser_extension', p_name: defaultName(), p_capabilities: CAPABILITIES });
         if (error) throw error;
@@ -107,11 +109,101 @@ var Cloud = (() => {
 
   // Dissociation depuis le popup : l'appareil se retire du compte et son identité est supprimée
   async function unpair() {
+    stopChannel();
     const c = await identity();
     await c.functions.invoke('revoke-device', { body: { self: true } });
     await chrome.storage.local.remove('cloudDevice');
     await resetIdentity();
   }
 
-  return { state, unpair, client: sb };
+  // ---------- Canal de commandes (mode compte) ----------
+  // Canal privé device:<id> : commandes du téléphone (event « cmd ») et retours de l'extension
+  // (event « host », même format que le relais local). Seule la télécommande qui détient le bail
+  // en cours (jeton dont le hash est dans control_leases) est obéie : vérification faite ici,
+  // sur l'appareil cible, et pas seulement par l'interface du téléphone.
+  let channel = null;
+  let channelDevice = null;
+  let leaseHash = null;
+  let handlers = {};
+  let lastStatus = '';
+  let lastStatusAt = 0;
+
+  const sha256 = async (text) =>
+    [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
+      .map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  async function refreshLease() {
+    const c = await sb();
+    const { data } = await c.from('control_leases').select('token_hash').eq('target_device_id', channelDevice).maybeSingle();
+    leaseHash = data ? data.token_hash : null;
+  }
+
+  async function onCommand(p) {
+    if (!p || typeof p.cmd !== 'string') return;
+    const valid = async () => !!leaseHash && typeof p.token === 'string' && (await sha256(p.token)) === leaseHash;
+    // Bail tout juste changé : le changement peut arriver après la première commande, on relit une fois
+    if (!(await valid())) await refreshLease();
+    if (!(await valid())) return broadcast({ type: 'error', code: 'control_revoked', to: p.from });
+    const { token, epoch, from, ...cmd } = p;
+    if (handlers.onCommand) handlers.onCommand(cmd);
+  }
+
+  function controllersCount() {
+    if (!channel) return 0;
+    return Object.values(channel.presenceState()).flat().filter((m) => m.role === 'controller').length;
+  }
+
+  async function ensureChannel(deviceId) {
+    if (channel && channelDevice === deviceId && ['joined', 'joining'].includes(channel.state)) return;
+    stopChannel();
+    const c = await identity();
+    await c.realtime.setAuth(); // canal privé : autorisé par les règles de la base (appareil du compte)
+    channelDevice = deviceId;
+    await refreshLease();
+    channel = c.channel(`device:${deviceId}`, { config: { private: true, presence: { key: deviceId } } })
+      .on('broadcast', { event: 'cmd' }, ({ payload }) => onCommand(payload))
+      .on('presence', { event: 'sync' }, () => handlers.onControllers && handlers.onControllers(controllersCount()))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'control_leases', filter: `target_device_id=eq.${deviceId}` },
+        (change) => (leaseHash = change.new ? change.new.token_hash : null))
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') channel.track({ role: 'target' });
+        // Accès refusé (appareil révoqué) ou coupure : nouvelle tentative au prochain réveil
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') stopChannel();
+      });
+  }
+
+  function stopChannel() {
+    if (channel) client && client.removeChannel(channel);
+    channel = null;
+    channelDevice = null;
+    leaseHash = null;
+    if (handlers.onControllers) handlers.onControllers(0);
+  }
+
+  // Envoi vers les télécommandes du compte. L'état de lecture n'est renvoyé que s'il change ;
+  // quand seule la position avance, une fois toutes les 2 s (quota de messages Realtime).
+  function broadcast(obj) {
+    if (!channel || channel.state !== 'joined') return;
+    if (obj.type === 'status') {
+      const key = JSON.stringify({ ...obj, currentTime: 0 });
+      const now = Date.now();
+      if (key === lastStatus && now - lastStatusAt < 2000) return;
+      lastStatus = key;
+      lastStatusAt = now;
+    }
+    channel.send({ type: 'broadcast', event: 'host', payload: obj });
+  }
+
+  // Au réveil du service worker : reprend le canal si l'extension est associée
+  async function resume() {
+    const { cloudDevice } = await chrome.storage.local.get('cloudDevice');
+    if (!cloudDevice || !(await config())) return;
+    const c = await identity().catch(() => null);
+    const device = c && (await ownDevice(c).catch(() => null));
+    if (device) return ensureChannel(device.id);
+    stopChannel(); // retirée du compte entre-temps
+    await chrome.storage.local.remove('cloudDevice');
+  }
+
+  return { state, unpair, resume, broadcast, client: sb, setHandlers: (h) => (handlers = h) };
 })();

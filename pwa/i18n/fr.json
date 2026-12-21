@@ -391,7 +391,8 @@
       "timeout": "L’ordinateur met trop de temps à répondre",
       "unknown_action": "Action inconnue",
       "resume_missing": "Ce contenu n’est plus dans l’historique",
-      "resume_invalid": "Lien de reprise refusé"
+      "resume_invalid": "Lien de reprise refusé",
+      "control_revoked": "Une autre télécommande a pris le contrôle : tes commandes sont ignorées."
     }
   },
   "home": {
@@ -509,6 +510,19 @@
       "no_access": "Ton compte n’a pas accès à cette fonction.",
       "account_required": "Connecte-toi à ton compte d’abord.",
       "unknown": "Association impossible, réessaie."
-    }
+    },
+    "control": "Contrôler cet appareil"
+  },
+  "control": {
+    "takeFirst": "Prends d’abord le contrôle de l’ordinateur.",
+    "lost": "{name} a pris le contrôle de l’ordinateur.",
+    "another": "Une autre télécommande",
+    "byOther": "Contrôlé par {name}",
+    "free": "Cet ordinateur n’est piloté par aucune télécommande.",
+    "take": "Prendre le contrôle",
+    "taken": "Tu as le contrôle",
+    "nowControlling": "Tu pilotes « {name} »",
+    "noDevice": "Aucun ordinateur",
+    "pairFirst": "Associe un ordinateur dans Mes appareils"
   }
 }

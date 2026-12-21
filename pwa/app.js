@@ -101,6 +101,7 @@
     // Une seule connexion à la fois : le retour dans l'appli et le délai de reconnexion
     // pouvaient chacun en ouvrir une (rendus en double, connexions qui s'accumulent)
     clearTimeout(retryTimer);
+    if (Auth.user) return connectCloud();
     if (ws && ws.readyState <= WebSocket.OPEN) return showApp(); // déjà connecté : on réaffiche l'appli (retour de l'écran de compte)
     const pin = localStorage.getItem('pin');
     if (!pin) return showPin();
@@ -118,36 +119,13 @@
       try { msg = JSON.parse(e.data); } catch { return; }
       if (msg.type === 'host') {
         // Chrome vient de se connecter : on récupère les réglages Smart Skip
-        if (msg.connected && !hostConnected) {
-          ws.send(JSON.stringify({ type: 'cmd', cmd: 'getSkipPrefs' }));
-          ws.send(JSON.stringify({ type: 'cmd', cmd: 'getTrackPref' }));
-        }
+        if (msg.connected && !hostConnected) requestHostState();
         hostConnected = msg.connected;
         if (msg.name) setDeviceName(msg.name);
         setDevice(msg.connected ? 'on' : 'warn', msg.connected ? 'device.connected' : 'device.chromeOff');
         paintTrackPref();
-      } else if (msg.type === 'trackPref') {
-        trackPrefEnabled = !!msg.enabled;
-        paintTrackPref();
-        if (!$('[data-view="home"]').hidden) renderHome();
-      } else if (msg.type === 'status') {
-        last = msg;
-        render(msg);
-      } else if (msg.type === 'results') {
-        lastResults = { msg, at: Date.now() };
-        renderResults(msg);
-      } else if (msg.type === 'watchStatus') {
-        watchStatus(msg);
-      } else if (msg.type === 'skipPrefs') {
-        skip = { prefs: msg.prefs, support: msg.support };
-        localStorage.setItem('skipPrefs', JSON.stringify(skip));
-        renderSkip();
-      } else if (msg.type === 'skipEvent') {
-        skipToast(msg);
-      } else if (msg.type === 'tracks') {
-        onTracks(msg);
-      } else if (msg.type === 'error') {
-        toast(extError(msg));
+      } else {
+        handleHostMessage(msg);
       }
     };
     ws.onclose = (e) => {
@@ -244,8 +222,50 @@
   showTab(localStorage.getItem('tab') || 'home');
 
   // ---------- Envoi des commandes ----------
+  // Messages de l'extension : relais local (Wi-Fi) ou canal de l'appareil (compte)
+  function handleHostMessage(msg) {
+    if (msg.type === 'trackPref') {
+      trackPrefEnabled = !!msg.enabled;
+      paintTrackPref();
+      if (!$('[data-view="home"]').hidden) renderHome();
+    } else if (msg.type === 'status') {
+      last = msg;
+      render(msg);
+    } else if (msg.type === 'results') {
+      lastResults = { msg, at: Date.now() };
+      renderResults(msg);
+    } else if (msg.type === 'watchStatus') {
+      watchStatus(msg);
+    } else if (msg.type === 'skipPrefs') {
+      skip = { prefs: msg.prefs, support: msg.support };
+      localStorage.setItem('skipPrefs', JSON.stringify(skip));
+      renderSkip();
+    } else if (msg.type === 'skipEvent') {
+      skipToast(msg);
+    } else if (msg.type === 'tracks') {
+      onTracks(msg);
+    } else if (msg.type === 'error') {
+      toast(extError(msg));
+    }
+  }
+  // Envoi sans retour visuel (demandes d'état) : canal du compte, sinon relais local
+  function rawSend(obj) {
+    if (CloudRemote.active) return CloudRemote.send(obj);
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    return true;
+  }
+  function requestHostState() {
+    rawSend({ type: 'cmd', cmd: 'getSkipPrefs' });
+    rawSend({ type: 'cmd', cmd: 'getTrackPref' });
+  }
+
   function send(cmd, extra = {}) {
     if (navigator.vibrate) navigator.vibrate(10);
+    if (CloudRemote.active) {
+      if (!CloudRemote.connected) return toast(t('conn.noChrome'));
+      if (CloudRemote.control !== 'mine') return toast(t('control.takeFirst'));
+      return CloudRemote.send({ ...extra, type: 'cmd', cmd });
+    }
     if (!ws || ws.readyState !== WebSocket.OPEN) return toast(t('conn.noServer'));
     if (!hostConnected) return toast(t('conn.noChrome'));
     // type et cmd en dernier : un champ de la commande ne doit jamais les écraser
@@ -306,8 +326,8 @@
 
   // Demande silencieuse (sans vibration ni message) : remplit le résumé en arrière-plan
   function askTracks() {
-    if (!ws || ws.readyState !== WebSocket.OPEN || !hostConnected) return;
-    ws.send(JSON.stringify({ type: 'cmd', cmd: 'getTracks' }));
+    if (!hostConnected || (!CloudRemote.active && (!ws || ws.readyState !== WebSocket.OPEN))) return;
+    rawSend({ type: 'cmd', cmd: 'getTracks' });
   }
   // « Désactivés » en tête des sous-titres
   const subsList = (t) => {
@@ -755,7 +775,10 @@
   async function catalogApi(path, signal) {
     let res;
     try {
-      res = await fetch(path, { headers: { 'X-Pin': localStorage.getItem('pin') || '' }, signal, cache: 'no-store' });
+      // Mode compte : la session remplace le code PIN pour la recherche universelle
+      const headers = { 'X-Pin': localStorage.getItem('pin') || '' };
+      if (Auth.session) headers.Authorization = `Bearer ${Auth.session.access_token}`;
+      res = await fetch(path, { headers, signal, cache: 'no-store' });
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       throw Object.assign(new Error('network'), { code: navigator.onLine === false ? 'offline' : 'provider_down' });
@@ -1405,7 +1428,8 @@
 
   // Reprise : le téléphone n'envoie que l'identifiant, le serveur fournit le lien enregistré
   function resume(e) {
-    if (send('resume', { contentId: e.contentId })) toast(t('home.resuming', { title: mainTitle(e) }));
+    const extra = { contentId: e.contentId, platform: e.platform, link: e.link, position: e.position, duration: e.duration, title: mainTitle(e) };
+    if (send('resume', extra)) toast(t('home.resuming', { title: mainTitle(e) }));
   }
   // Libellés d'épisode : court (« S2 · E4 ») sous les affiches, long sur la carte principale
   function episodeLong(e) {
@@ -1671,6 +1695,7 @@
       localStorage.removeItem('guest');
       leaveAuth();
     } else if (event === 'SIGNED_OUT') {
+      CloudRemote.stop();
       paintAccount();
       showAuth();
     } else {
@@ -1766,6 +1791,81 @@
     }
   }));
 
+  // ---------- Mode compte : pilotage par le canal de l'appareil ----------
+  // L'appareil piloté est choisi dans Mes appareils (ou le seul associé). Hors du Wi-Fi, ça marche
+  // aussi : pas de code PIN, pas de relais local.
+  async function pickTarget() {
+    const saved = localStorage.getItem('targetDeviceId');
+    const { data } = await Auth.client.from('devices').select('id, name').eq('role', 'target').is('revoked_at', null).order('created_at');
+    const list = data || [];
+    const target = list.find((d) => d.id === saved) || (list.length === 1 ? list[0] : null);
+    if (target) localStorage.setItem('targetDeviceId', target.id);
+    return target;
+  }
+  let cloudStarting = null;
+  function connectCloud() {
+    showApp();
+    if (ws) {
+      ws.onclose = null; // plus de relais local en mode compte
+      ws.close();
+      ws = null;
+    }
+    if (CloudRemote.active || cloudStarting) return;
+    cloudStarting = (async () => {
+      await controllerReady;
+      const target = await pickTarget();
+      const controllerId = localStorage.getItem('controllerId');
+      if (!target || !controllerId) {
+        hostConnected = false;
+        setDeviceName(t('control.noDevice'));
+        setDevice('warn', 'control.pairFirst');
+        return;
+      }
+      setDeviceName(target.name);
+      setDevice('off', 'device.connecting');
+      await CloudRemote.start(target, controllerId, {
+        onMessage: handleHostMessage,
+        onState: cloudState,
+        onLost: (name) => toast(t('control.lost', { name: name || t('control.another') })),
+      });
+    })().catch(() => {
+      setDevice('off', 'device.offline');
+    }).finally(() => (cloudStarting = null));
+  }
+  function cloudState({ connected, control, holderName }) {
+    const was = hostConnected;
+    hostConnected = connected;
+    setDevice(connected ? 'on' : 'warn', connected ? 'device.connected' : 'device.chromeOff');
+    paintTrackPref();
+    if (connected && !was && control === 'mine') requestHostState();
+    // Bandeau : contrôlé par une autre télécommande, reprise uniquement sur demande
+    const banner = $('#control-banner');
+    banner.hidden = control === 'mine';
+    $('#control-text').textContent = control === 'other' ? t('control.byOther', { name: holderName || t('control.another') }) : t('control.free');
+  }
+  $('#control-take').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    try {
+      await CloudRemote.takeControl();
+      requestHostState();
+      toast(t('control.taken'));
+    } catch {
+      toast(t('home.error'));
+    }
+  }));
+  // Choix de l'appareil à piloter (Mes appareils)
+  async function controlDevice(d) {
+    localStorage.setItem('targetDeviceId', d.id);
+    CloudRemote.stop();
+    connectCloud();
+    await cloudStarting;
+    if (CloudRemote.control !== 'mine') {
+      try {
+        await CloudRemote.takeControl(); // choix explicite de l'utilisateur : il prend le contrôle
+      } catch {}
+    }
+    toast(t('control.nowControlling', { name: d.name }));
+  }
+
   // ---------- Mes appareils (compte) ----------
   // Ce téléphone est enregistré comme télécommande du compte ; les ordinateurs (extensions)
   // sont associés par un code d'appairage de 10 minutes, saisi ici ou scanné (#pair=CODE).
@@ -1837,6 +1937,7 @@
     // Ce téléphone ne se retire pas lui-même (il serait réenregistré aussitôt) : déconnexion à la place
     $('#device-remove').hidden = mine;
     $('#device-remove-hint').hidden = mine;
+    $('#device-control').hidden = d.role !== 'target' || (CloudRemote.target && CloudRemote.target.id === d.id && CloudRemote.control === 'mine');
     openSheet('device');
   }
   $('#device-form').addEventListener('submit', async (e) => {
@@ -1849,10 +1950,20 @@
     toast(t('devices.renamed'));
     loadDevices();
   });
+  $('#device-control').addEventListener('click', () => {
+    if (!deviceOpen) return;
+    closeSheet();
+    controlDevice(deviceOpen).then(() => loadDevices());
+  });
   $('#device-remove').addEventListener('click', (e) => busy(e.currentTarget, async () => {
     if (!deviceOpen || !confirm(t('devices.removeConfirm', { name: deviceOpen.name }))) return;
     const { error } = await Auth.client.functions.invoke('revoke-device', { body: { deviceId: deviceOpen.id } });
     if (error) return toast(t('home.error'));
+    if (localStorage.getItem('targetDeviceId') === deviceOpen.id) {
+      localStorage.removeItem('targetDeviceId');
+      CloudRemote.stop();
+      connectCloud();
+    }
     closeSheet();
     toast(t('devices.removed'));
     loadDevices();

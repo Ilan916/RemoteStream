@@ -391,7 +391,8 @@
       "timeout": "The computer is taking too long to respond",
       "unknown_action": "Unknown action",
       "resume_missing": "This item is no longer in your history",
-      "resume_invalid": "Resume link refused"
+      "resume_invalid": "Resume link refused",
+      "control_revoked": "Another remote took control: your commands are ignored."
     }
   },
   "home": {
@@ -509,6 +510,19 @@
       "no_access": "Your account doesn’t have access to this feature.",
       "account_required": "Sign in to your account first.",
       "unknown": "Couldn’t link the device, try again."
-    }
+    },
+    "control": "Control this device"
+  },
+  "control": {
+    "takeFirst": "Take control of the computer first.",
+    "lost": "{name} took control of the computer.",
+    "another": "Another remote",
+    "byOther": "Controlled by {name}",
+    "free": "No remote is controlling this computer.",
+    "take": "Take control",
+    "taken": "You’re in control",
+    "nowControlling": "You’re controlling “{name}”",
+    "noDevice": "No computer",
+    "pairFirst": "Link a computer in My devices"
   }
 }

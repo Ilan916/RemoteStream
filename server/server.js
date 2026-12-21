@@ -308,7 +308,7 @@ async function handleCatalog(req, res, url) {
 
     const wait = blockedFor(ip);
     if (wait) return json(res, 429, { error: 'rate_limited', retryAfter: wait });
-    if (req.headers['x-pin'] !== PIN) {
+    if (req.headers['x-pin'] !== PIN && !(await accountSession(req))) {
       recordFail(ip);
       return json(res, 401, { error: 'bad_pin' });
     }
@@ -338,6 +338,34 @@ async function handleCatalog(req, res, url) {
     const code = err.code && ERROR_STATUS[err.code] ? err.code : 'provider_down';
     if (!err.code) log('Erreur catalogue :', err.message);
     return json(res, ERROR_STATUS[code], { error: code, retryAfter: err.retryAfter || undefined });
+  }
+}
+
+// ---------- Session de compte (mode compte, sans code PIN) ----------
+// Recherche universelle : un téléphone connecté à un compte Stream Remote y a accès sans PIN.
+// Le jeton est vérifié auprès de Supabase (compte réel, pas une identité d'appareil), avec un
+// cache de 5 minutes. La bibliothèque locale, elle, reste protégée par le PIN : c'est
+// l'historique de cet ordinateur.
+const sessionCache = new Map(); // empreinte du jeton → expiration de la validation
+async function accountSession(req) {
+  const m = /^Bearer ([\w.-]{20,4096})$/.exec(req.headers.authorization || '');
+  if (!m || !process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) return false;
+  const key = crypto.createHash('sha256').update(m[1]).digest('hex');
+  const cached = sessionCache.get(key);
+  if (cached && cached > Date.now()) return true;
+  try {
+    const res = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${m[1]}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return false;
+    const user = await res.json();
+    if (!user || !user.id || user.is_anonymous) return false;
+    if (sessionCache.size > 500) sessionCache.clear();
+    sessionCache.set(key, Date.now() + 5 * 60 * 1000);
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -9,7 +9,9 @@ const SITES = Object.fromEntries(Object.entries(STREAM_SERVICES).map(([id, s]) =
 const URL_PATTERNS = STREAM_URL_PATTERNS;
 
 let ws = null;
-let state = { connected: false, remotes: 0, pin: null, urls: [], error: null };
+let state = { connected: false, remotes: 0, cloudRemotes: 0, pin: null, urls: [], error: null };
+// Télécommandes connectées en tout : relais local (Wi-Fi) + compte (canal Supabase)
+const totalRemotes = () => state.remotes + state.cloudRemotes;
 let keepAlive = null;
 // Serveur arrêté : Chrome note chaque connexion refusée dans « Erreurs ».
 // On espace donc les tentatives (3 s → 30 s) au lieu de réessayer en boucle.
@@ -85,21 +87,22 @@ async function connect() {
 
 function send(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  Cloud.broadcast(obj); // mode compte : mêmes messages sur le canal de l'appareil
 }
 
 function setState(patch) {
-  const before = state.remotes;
+  const before = totalRemotes();
   state = { ...state, ...patch };
   // Les onglets ne relèvent leur état que si un téléphone est connecté
-  if (state.remotes !== before) broadcastRemotes();
-  chrome.action.setBadgeText({ text: state.connected ? (state.remotes ? '●' : '') : '!' });
+  if (totalRemotes() !== before) broadcastRemotes();
+  chrome.action.setBadgeText({ text: state.connected ? (totalRemotes() ? '●' : '') : '!' });
   chrome.action.setBadgeBackgroundColor({ color: state.connected ? '#2ecc71' : '#e74c3c' });
   chrome.runtime.sendMessage({ type: 'state', state }).catch(() => {});
 }
 
 async function broadcastRemotes() {
   for (const tab of await chrome.tabs.query({ url: URL_PATTERNS })) {
-    chrome.tabs.sendMessage(tab.id, { type: 'remotes', count: state.remotes }).catch(() => {});
+    chrome.tabs.sendMessage(tab.id, { type: 'remotes', count: totalRemotes() }).catch(() => {});
   }
 }
 
@@ -361,7 +364,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     Cloud.unpair().then(() => sendResponse({ ok: true }), (e) => sendResponse({ error: String(e.message || e) }));
     return true;
   } else if (msg.type === 'getRemotes') {
-    sendResponse(state.remotes);
+    sendResponse(totalRemotes());
   } else if (msg.type === 'getState') {
     connect();
     sendResponse(state);
@@ -498,5 +501,24 @@ chrome.runtime.onInstalled.addListener(() => {
   injectAll();
 });
 chrome.alarms.create('reconnect', { periodInMinutes: 0.5 });
-chrome.alarms.onAlarm.addListener((a) => a.name === 'reconnect' && connect());
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name !== 'reconnect') return;
+  connect();
+  Cloud.resume().catch(() => {});
+});
 connect();
+
+// ---------- Mode compte : commandes reçues par le canal de l'appareil ----------
+// Même traitement que les commandes du relais local ; le bail a déjà été vérifié par Cloud.
+Cloud.setHandlers({
+  onCommand: (cmd) => handleCommand({ ...cmd, type: 'cmd' }).catch((err) => send({ type: 'error', code: 'internal', detail: err.message })),
+  onControllers: (n) => {
+    // Une télécommande de plus : elle reçoit tout de suite les réglages
+    if (n > state.cloudRemotes) {
+      sendSkipPrefs();
+      sendTrackPref();
+    }
+    setState({ cloudRemotes: n });
+  },
+});
+Cloud.resume().catch(() => {});

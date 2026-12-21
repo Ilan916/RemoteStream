@@ -144,6 +144,11 @@
 
   <!-- ============ Application ============ -->
   <div id="app" class="app" hidden>
+    <!-- Mode compte : un autre téléphone pilote cet appareil -->
+    <div class="control-banner" id="control-banner" role="status" hidden>
+      <span id="control-text"></span>
+      <button type="button" id="control-take" data-i18n="control.take">Prendre le contrôle</button>
+    </div>
 
     <!-- ---------- Télécommande ---------- -->
     <!-- ---------- Accueil : reprise et bibliothèque (rempli par app.js) ---------- -->
@@ -558,6 +563,7 @@
         <input id="device-name" maxlength="40" autocomplete="off" enterkeyhint="done" />
       </label>
       <button type="submit" class="btn-primary" data-i18n="devices.rename">Renommer</button>
+      <button type="button" class="auth-btn" id="device-control" data-i18n="devices.control">Contrôler cet appareil</button>
       <button type="button" class="auth-btn danger-btn" id="device-remove" data-i18n="devices.remove">Supprimer l'appareil</button>
       <p class="hint" id="device-remove-hint" data-i18n="devices.removeHint">L'appareil n'aura plus accès à ton compte. Pour le réutiliser, il faudra l'associer à nouveau.</p>
     </form>
@@ -672,6 +678,7 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="auth.js"></script>
+  <script src="cloud.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
