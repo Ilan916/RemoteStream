@@ -617,6 +617,13 @@
       "title": "Tu as fini « {title} »",
       "text": "Ta note ?",
       "later": "Plus tard"
+    },
+    "relink": {
+      "title": "Choisir le bon titre",
+      "text": "Les visionnages seront rattachés au titre choisi ; ta note et ton avis suivent.",
+      "hint": "Rattacher à ce titre",
+      "wrong": "Ce n’est pas le bon titre ?",
+      "find": "Trouver le titre"
     }
   }
 }

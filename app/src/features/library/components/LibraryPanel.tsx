@@ -3,6 +3,7 @@
 //  • déjà dedans : liste (Vu · En cours · À voir), note, coup de cœur, date du dernier visionnage,
 //    avis court et « Retirer ». Chaque geste est enregistré aussitôt.
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -20,6 +21,7 @@ export type TitleInfo = { title: string; year: string | null; poster: string | n
 
 export default function LibraryPanel({ type, id, info }: { type: MediaType; id: number; info: TitleInfo | null }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const item = useLibraryTitle(type, id);
   const { save, remove } = useLibraryActions(type, id);
   const [pickDate, setPickDate] = useState(false); // Android : la date s'ouvre dans une fenêtre
@@ -93,6 +95,8 @@ export default function LibraryPanel({ type, id, info }: { type: MediaType; id: 
 
       {d.status !== 'watchlist' && <ReviewField saved={d.review ?? ''} onSave={(review) => send({ review })} />}
 
+      <Button title={t('library.relink.wrong')} kind="plain" style={styles.remove}
+        onPress={() => router.push({ pathname: '/relink', params: { fromType: type, fromId: String(id), q: d.title ?? info?.title ?? '' } })} />
       <Button title={t('library.remove')} kind="danger" icon="trash" onPress={confirmRemove} style={styles.remove} />
     </View>
   );

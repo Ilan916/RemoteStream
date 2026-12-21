@@ -617,6 +617,13 @@
       "title": "You finished “{title}”",
       "text": "Your rating?",
       "later": "Later"
+    },
+    "relink": {
+      "title": "Choose the right title",
+      "text": "Your viewings will be linked to the title you pick; your rating and review move with them.",
+      "hint": "Link to this title",
+      "wrong": "Not the right title?",
+      "find": "Find the title"
     }
   }
 }

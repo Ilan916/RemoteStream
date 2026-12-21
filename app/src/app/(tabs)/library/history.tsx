@@ -1,7 +1,7 @@
 // Historique complet : par pages, toucher une ligne relance le contenu, la croix le retire ;
 // « Tout effacer » avec confirmation (définitif, sur tous les appareils).
 import { Image } from 'expo-image';
-import { useNavigation } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useLayoutEffect } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 export default function History() {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const navigation = useNavigation();
   const history = useHistory();
   const since = useLibrary().data?.trackingSince;
@@ -60,6 +61,13 @@ export default function History() {
             <AppText variant="body" numberOfLines={1}>{title}</AppText>
             <AppText variant="footnote" color={colors.textSecondary} numberOfLines={1}>{sub}</AppText>
             {e.status !== 'completed' && <ProgressBar value={progressOf(e)} height={3} style={styles.bar} />}
+            {/* Titre non reconnu : on le choisit soi-même, il entre alors dans la bibliothèque */}
+            {e.tmdb?.unmatched && (
+              <Pressable onPress={() => router.push({ pathname: '/relink', params: { contentId: e.contentId, q: title } })}
+                accessibilityRole="button" accessibilityHint={t('library.relink.text')} style={styles.find}>
+                <AppText variant="footnote" color={colors.tint}>{t('library.relink.find')}</AppText>
+              </Pressable>
+            )}
           </View>
         </Pressable>
         <Pressable onPress={() => remove.mutate(e.contentId)} hitSlop={4} accessibilityRole="button"
@@ -111,6 +119,7 @@ const styles = StyleSheet.create({
   thumb: { width: 44, height: 66, borderRadius: 6, overflow: 'hidden', backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   bar: { marginTop: space.xxs },
+  find: { alignSelf: 'flex-start', minHeight: touch.min, justifyContent: 'center' },
   del: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: 44 + space.sm },
   footer: { paddingVertical: space.lg, fontSize: type.footnote.fontSize },
