@@ -4,3 +4,4 @@ server/.pin
 *.log
 server/.env
 server/data/
+graphify-out/
