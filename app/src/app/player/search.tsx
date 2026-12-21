@@ -1,7 +1,7 @@
 // Recherche dans la plateforme ouverte sur l'ordinateur : la requête est tapée sur la page,
 // les résultats lisibles reviennent avec leurs images, et un toucher ouvre le bon titre.
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
@@ -14,13 +14,15 @@ import { colors, radius, space } from '@/theme/tokens';
 export default function PlatformSearch() {
   const { t } = useI18n();
   const router = useRouter();
-  const { status, results, send } = useRemote();
-  const [q, setQ] = useState('');
+  const { status, results, send, watch } = useRemote();
+  // Ouvert depuis « Choisis le bon titre » : les résultats déjà relevés sur la plateforme
+  const { choose } = useLocalSearchParams<{ choose?: string }>();
+  const [q, setQ] = useState(choose ? watch?.title ?? '' : '');
   // Résultats d'avant la recherche : on attend qu'ils changent
   const [before, setBefore] = useState<Results | undefined>(undefined);
   const svc = serviceName(status.site);
   const waiting = before !== undefined && results === before;
-  const shown = before !== undefined && !waiting ? results : null;
+  const shown = before !== undefined ? (waiting ? null : results) : choose ? results : null;
 
   function submit() {
     const query = q.trim();
@@ -30,7 +32,9 @@ export default function PlatformSearch() {
 
   return (
     <View style={styles.root}>
-      <AppText variant="title" accessibilityRole="header">{svc ? t('contextSearch.title', { service: svc }) : t('player.search')}</AppText>
+      <AppText variant="title" accessibilityRole="header">
+        {choose ? t('watch.choose_result') : svc ? t('contextSearch.title', { service: svc }) : t('player.search')}
+      </AppText>
       {!status.site ? (
         <AppText variant="body" color={colors.textSecondary}>{t('contextSearch.chooseFirst')}</AppText>
       ) : (
@@ -41,7 +45,7 @@ export default function PlatformSearch() {
           placeholder={t('contextSearch.placeholder')}
           returnKeyType="search"
           onSubmitEditing={submit}
-          autoFocus
+          autoFocus={!choose}
           autoCorrect={false}
         />
       )}

@@ -21,5 +21,8 @@ export function useOpenOnComputer() {
     contentId: e.contentId, platform: e.platform, link: e.link, position: e.position, duration: e.duration, title: mainTitle(e, t),
   }), [go]);
   const openService = useCallback((service: string) => go('open', { service }), [go]);
-  return { resume, openService };
+  /** Depuis la recherche universelle : l'extension cherche le titre sur la plateforme et l'ouvre. */
+  const watchTitle = useCallback((service: string, title: { title: string; year: string; type: string }, kind: string) =>
+    go('watch', { service, title: title.title, year: title.year, kind, mediaType: title.type }), [go]);
+  return { resume, openService, watchTitle };
 }

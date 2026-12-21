@@ -21,6 +21,9 @@ export type HostStatus = {
 export type Track = { id: string; label: string; active?: boolean };
 export type Tracks = { audio: Track[]; subtitles: Track[] } | 'unsupported' | null;
 export type Results = { q?: string; items: { i: number; label: string; img?: string }[] } | null;
+// Suivi de l'ouverture d'un titre lancé depuis la recherche (messages « watchStatus » de l'extension)
+export const WATCH_STATES = ['opening', 'on_title', 'playing', 'login_required', 'subscription_required', 'purchase_required', 'choose_result', 'failed'] as const;
+export type Watch = { state: (typeof WATCH_STATES)[number]; service?: string; title?: string; at: number } | null;
 type Control = 'mine' | 'other' | 'none';
 export type SendResult = 'ok' | 'noTarget' | 'offline' | 'notMine';
 
@@ -33,6 +36,7 @@ type RemoteState = {
   status: HostStatus;
   tracks: Tracks;
   results: Results;
+  watch: Watch;
   notice: { kind: 'lost' | 'error'; text: string; at: number } | null;
 };
 type RemoteApi = RemoteState & {
@@ -44,7 +48,7 @@ type RemoteApi = RemoteState & {
 const TARGET_KEY = 'playremo.targetDeviceId';
 const leaseKey = (target: string) => `playremo.lease:${target}`;
 const EMPTY: RemoteState = {
-  ready: false, target: null, connected: false, control: 'none', holderName: '', status: {}, tracks: null, results: null, notice: null,
+  ready: false, target: null, connected: false, control: 'none', holderName: '', status: {}, tracks: null, results: null, watch: null, notice: null,
 };
 const SIGNED_OUT: RemoteState = { ...EMPTY, ready: true };
 const RemoteContext = createContext<RemoteApi>({ ...EMPTY, send: () => 'noTarget', takeControl: async () => false, refresh: () => {} });
@@ -132,7 +136,9 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
         if (payload.type === 'status') patch({ status: payload });
         else if (payload.type === 'tracks') patch({ tracks: payload.unsupported ? 'unsupported' : { audio: payload.audio ?? [], subtitles: payload.subtitles ?? [] } });
         else if (payload.type === 'results') patch({ results: { q: payload.q, items: payload.items ?? [] } });
-        else if (payload.type === 'error') patch({ notice: { kind: 'error', text: String(payload.code ?? payload.message ?? ''), at: Date.now() } });
+        else if (payload.type === 'watchStatus' && (WATCH_STATES as readonly string[]).includes(payload.state)) {
+          patch({ watch: { state: payload.state, service: payload.service, title: payload.title, at: Date.now() } });
+        } else if (payload.type === 'error') patch({ notice: { kind: 'error', text: String(payload.code ?? payload.message ?? ''), at: Date.now() } });
       })
         .on('presence', { event: 'sync' }, () => {
           const present = Object.values(ch.presenceState()).flat().some((m) => (m as { role?: string }).role === 'target');

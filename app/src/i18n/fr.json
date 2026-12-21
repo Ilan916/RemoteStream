@@ -64,7 +64,8 @@
     "tracksUnavailable": "Disponible sur Netflix pendant la lecture.",
     "audio": "Audio",
     "subtitles": "Sous-titres",
-    "progress": "{cur} sur {dur}"
+    "progress": "{cur} sur {dur}",
+    "choose": "Choisir"
   },
   "home": {
     "title": "Accueil",
@@ -255,5 +256,119 @@
     "noResults": "Aucun résultat lisible sur cette page.",
     "opening": "Ouverture de « {title} »",
     "chooseFirst": "Ouvre d’abord une plateforme sur l’ordinateur."
+  },
+  "catalog": {
+    "errors": {
+      "no_key": {
+        "title": "Catalogue indisponible",
+        "text": "La recherche n’est pas encore configurée. Réessaie plus tard."
+      },
+      "quota": {
+        "title": "Quota atteint",
+        "text": "La limite de recherches est atteinte pour le moment. Réessaie plus tard."
+      },
+      "rate_limited": {
+        "title": "Trop de recherches d’affilée",
+        "text": "Patiente quelques secondes, puis réessaie."
+      },
+      "timeout": {
+        "title": "Service indisponible",
+        "text": "Le catalogue ne répond pas. Réessaie dans un instant."
+      },
+      "provider_down": {
+        "title": "Service indisponible",
+        "text": "Le catalogue ne répond pas. Réessaie dans un instant."
+      },
+      "offline": {
+        "title": "Hors ligne",
+        "text": "Le téléphone n’est pas connecté à Internet. Vérifie le Wi-Fi, puis réessaie."
+      }
+    },
+    "introTitle": "Où regarder ?",
+    "introText": "Cherche un film ou une série : la télécommande te dit sur quelle plateforme le trouver, puis l’ouvre sur l’ordinateur.",
+    "minTitle": "Encore un caractère",
+    "minText": "Tape au moins 2 caractères pour lancer la recherche.",
+    "nowhere": "Disponible nulle part dans ce pays",
+    "nowhereText": "Aucune plateforme ne le propose en ce moment ({country}).",
+    "unsupportedCount": {
+      "one": "{count} plateforme non prise en charge",
+      "other": "{count} plateformes non prises en charge"
+    },
+    "noPlatformsTitle": "Aucune plateforme choisie",
+    "noPlatformsText": "Choisis tes plateformes dans Profil pour filtrer les résultats.",
+    "choosePlatforms": "Choisir mes plateformes",
+    "notMineTitle": "Rien sur tes plateformes",
+    "notMineText": "« {q} » n’est sur aucune de tes plateformes dans ce pays.",
+    "noResultTitle": "Aucun résultat",
+    "noResultText": "Rien trouvé pour « {q} ». Vérifie l’orthographe ou essaie le titre original.",
+    "runtimeHours": "{h} h {m}",
+    "runtimeMinutes": "{m} min",
+    "seasons": {
+      "one": "{count} saison",
+      "other": "{count} saisons"
+    },
+    "watchOn": "Regarder sur",
+    "watchOnService": "Regarder sur {service}",
+    "selected": "Sélectionnée",
+    "unsupported": "Pas encore prise en charge par la télécommande",
+    "platform": "Plateforme",
+    "opening": "Ouverture de « {title} » sur {service}",
+    "platformCount": {
+      "one": "{count} plateforme",
+      "other": "{count} plateformes"
+    },
+    "noneChosen": "aucune plateforme choisie",
+    "cast": "Casting",
+    "directedBy": "Réalisation : {names}",
+    "createdBy": "Création : {names}",
+    "placeholder": "Film, série…",
+    "all": "Tout",
+    "movies": "Films",
+    "shows": "Séries",
+    "mine": "Mes plateformes",
+    "recent": "Recherches récentes",
+    "clearRecent": "Effacer",
+    "clear": "Effacer la recherche",
+    "movie": "Film",
+    "series": "Série",
+    "more": "Lire la suite",
+    "less": "Réduire",
+    "openedTitle": "{title}"
+  },
+  "offers": {
+    "abonnement": {
+      "short": "Inclus",
+      "long": "Inclus dans l’abonnement"
+    },
+    "gratuit": {
+      "short": "Gratuit",
+      "long": "Gratuit"
+    },
+    "abonnement_supplementaire": {
+      "short": "Abonnement supplémentaire",
+      "long": "Avec une option payante"
+    },
+    "location": {
+      "short": "Location",
+      "long": "À louer"
+    },
+    "achat": {
+      "short": "Achat",
+      "long": "À acheter"
+    },
+    "autre": {
+      "short": "Autres",
+      "long": "Disponible"
+    }
+  },
+  "watch": {
+    "opening": "Ouverture…",
+    "on_title": "Fiche ouverte",
+    "playing": "Lecture démarrée",
+    "login_required": "Connecte-toi sur l’ordinateur",
+    "subscription_required": "Abonnement requis sur cette plateforme",
+    "purchase_required": "Location ou achat à confirmer sur l’ordinateur",
+    "choose_result": "Choisis le bon titre",
+    "failed": "Impossible d’ouvrir le titre"
   }
 }

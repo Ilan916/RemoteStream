@@ -64,7 +64,8 @@
     "tracksUnavailable": "Available on Netflix during playback.",
     "audio": "Audio",
     "subtitles": "Subtitles",
-    "progress": "{cur} of {dur}"
+    "progress": "{cur} of {dur}",
+    "choose": "Choose"
   },
   "home": {
     "title": "Home",
@@ -255,5 +256,119 @@
     "noResults": "No readable results on this page.",
     "opening": "Opening “{title}”",
     "chooseFirst": "Open a platform on the computer first."
+  },
+  "catalog": {
+    "errors": {
+      "no_key": {
+        "title": "Catalog unavailable",
+        "text": "Search isn’t set up yet. Try again later."
+      },
+      "quota": {
+        "title": "Quota reached",
+        "text": "The search limit has been reached for now. Try again later."
+      },
+      "rate_limited": {
+        "title": "Too many searches in a row",
+        "text": "Wait a few seconds, then try again."
+      },
+      "timeout": {
+        "title": "Service unavailable",
+        "text": "The catalog isn’t responding. Try again in a moment."
+      },
+      "provider_down": {
+        "title": "Service unavailable",
+        "text": "The catalog isn’t responding. Try again in a moment."
+      },
+      "offline": {
+        "title": "Offline",
+        "text": "The phone isn’t connected to the Internet. Check the Wi-Fi, then try again."
+      }
+    },
+    "introTitle": "Where to watch?",
+    "introText": "Search for a movie or show: the remote tells you which platform has it, then opens it on the computer.",
+    "minTitle": "One more character",
+    "minText": "Type at least 2 characters to search.",
+    "nowhere": "Not available in this country",
+    "nowhereText": "No platform offers it right now ({country}).",
+    "unsupportedCount": {
+      "one": "{count} unsupported platform",
+      "other": "{count} unsupported platforms"
+    },
+    "noPlatformsTitle": "No platform chosen",
+    "noPlatformsText": "Pick your platforms in Profile to filter results.",
+    "choosePlatforms": "Choose my platforms",
+    "notMineTitle": "Nothing on your platforms",
+    "notMineText": "“{q}” isn’t on any of your platforms in this country.",
+    "noResultTitle": "No results",
+    "noResultText": "Nothing found for “{q}”. Check the spelling or try the original title.",
+    "runtimeHours": "{h} h {m}",
+    "runtimeMinutes": "{m} min",
+    "seasons": {
+      "one": "{count} season",
+      "other": "{count} seasons"
+    },
+    "watchOn": "Watch on",
+    "watchOnService": "Watch on {service}",
+    "selected": "Selected",
+    "unsupported": "Not supported by the remote yet",
+    "platform": "Platform",
+    "opening": "Opening “{title}” on {service}",
+    "platformCount": {
+      "one": "{count} platform",
+      "other": "{count} platforms"
+    },
+    "noneChosen": "no platform chosen",
+    "cast": "Cast",
+    "directedBy": "Directed by {names}",
+    "createdBy": "Created by {names}",
+    "placeholder": "Movie, show…",
+    "all": "All",
+    "movies": "Movies",
+    "shows": "Shows",
+    "mine": "My platforms",
+    "recent": "Recent searches",
+    "clearRecent": "Clear",
+    "clear": "Clear search",
+    "movie": "Movie",
+    "series": "Show",
+    "more": "Read more",
+    "less": "Show less",
+    "openedTitle": "{title}"
+  },
+  "offers": {
+    "abonnement": {
+      "short": "Included",
+      "long": "Included with subscription"
+    },
+    "gratuit": {
+      "short": "Free",
+      "long": "Free"
+    },
+    "abonnement_supplementaire": {
+      "short": "Add-on subscription",
+      "long": "With a paid add-on"
+    },
+    "location": {
+      "short": "Rent",
+      "long": "To rent"
+    },
+    "achat": {
+      "short": "Buy",
+      "long": "To buy"
+    },
+    "autre": {
+      "short": "Other",
+      "long": "Available"
+    }
+  },
+  "watch": {
+    "opening": "Opening…",
+    "on_title": "Title page open",
+    "playing": "Playback started",
+    "login_required": "Sign in on the computer",
+    "subscription_required": "Subscription required on this platform",
+    "purchase_required": "Rental or purchase to confirm on the computer",
+    "choose_result": "Choose the right title",
+    "failed": "Couldn’t open the title"
   }
 }

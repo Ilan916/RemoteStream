@@ -7,7 +7,7 @@ import Icon from '@/components/Icon';
 import Screen from '@/components/Screen';
 import { AppText, Button, EmptyState, Skeleton } from '@/components/ui';
 import PlatformTile from '@/features/catalog/PlatformTile';
-import { useMyPlatforms } from '@/features/catalog/myPlatforms';
+import { useCatalogPrefs } from '@/features/catalog/prefs';
 import HeroCard from '@/features/library/components/HeroCard';
 import PosterCard, { POSTER_WIDTH } from '@/features/library/components/PosterCard';
 import { useLibrary } from '@/features/library/library';
@@ -19,7 +19,7 @@ export default function Home() {
   const { t } = useI18n();
   const router = useRouter();
   const library = useLibrary();
-  const platforms = useMyPlatforms();
+  const prefs = useCatalogPrefs();
   const { resume, openService } = useOpenOnComputer();
   const [first, ...others] = library.data?.resume ?? [];
 
@@ -30,7 +30,7 @@ export default function Home() {
   );
 
   return (
-    <Screen title={t('home.title')} right={historyButton} refreshing={library.isRefetching} onRefresh={() => { library.refetch(); platforms.refetch(); }}>
+    <Screen title={t('home.title')} right={historyButton} refreshing={library.isRefetching} onRefresh={() => { library.refetch(); prefs.refetch(); }}>
       {library.isPending ? (
         <View style={styles.block}>
           <Skeleton width="100%" height={300} radius={radius.lg} />
@@ -67,7 +67,7 @@ export default function Home() {
       <View style={styles.block}>
         <AppText variant="headline" accessibilityRole="header">{t('home.myPlatforms')}</AppText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.bleedContent}>
-          {(platforms.data ?? []).map((id) => <PlatformTile key={id} id={id} onPress={() => openService(id)} />)}
+          {(prefs.data?.shown ?? []).map((id) => <PlatformTile key={id} id={id} onPress={() => openService(id)} />)}
           <PlatformTile all onPress={() => router.push('/platforms')} />
         </ScrollView>
       </View>

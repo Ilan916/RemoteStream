@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import Icon from '@/components/Icon';
 import { AppText } from '@/components/ui';
+import PlatformBadge from '@/features/catalog/PlatformBadge';
 import { SERVICES } from '@/features/catalog/services';
 import { useI18n } from '@/i18n';
 import { colors, radius, space } from '@/theme/tokens';
@@ -17,9 +18,9 @@ export default function PlatformTile({ id, onPress, all }: { id?: string; onPres
       accessibilityRole="button"
       accessibilityLabel={all ? t('home.allPlatforms') : t('home.openOn', { service: name })}
       style={({ pressed }) => [styles.tile, pressed && { backgroundColor: colors.surface3 }]}>
-      <View style={[styles.badge, { backgroundColor: all ? colors.brandSoft : svc?.color ?? colors.surface3 }]}>
-        {all ? <Icon name="grid" size={18} color={colors.tint} /> : <AppText variant="headline" color="#FFFFFF">{name.charAt(0)}</AppText>}
-      </View>
+      {all || !id ? (
+        <View style={[styles.badge, { backgroundColor: colors.brandSoft }]}><Icon name="grid" size={18} color={colors.tint} /></View>
+      ) : <PlatformBadge id={id} size={52} />}
       <AppText variant="caption" numberOfLines={1} center style={styles.bold}>{name}</AppText>
     </Pressable>
   );

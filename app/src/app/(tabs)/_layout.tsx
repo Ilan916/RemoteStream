@@ -31,7 +31,7 @@ export default function TabsLayout() {
   const { t } = useI18n();
   return (
     <>
-    <NativeTabs tintColor={colors.tint} backgroundColor={colors.surface} labelStyle={{ color: colors.textSecondary }}>
+    <NativeTabs tintColor={colors.tint} backgroundColor={colors.surface} labelStyle={{ color: colors.textSecondary }} disableTransparentOnScrollEdge>
       {NATIVE_ACCESSORY && (
         <NativeTabs.BottomAccessory>
           <Accessory />

@@ -13,6 +13,7 @@ import ControlBanner from '@/features/remote/components/ControlBanner';
 import ModeSwitch, { type Mode } from '@/features/remote/components/ModeSwitch';
 import PlaybackPanel from '@/features/remote/components/PlaybackPanel';
 import RemotePanel from '@/features/remote/components/RemotePanel';
+import WatchBanner from '@/features/remote/components/WatchBanner';
 import { useRemote } from '@/features/remote/remote';
 import { useI18n } from '@/i18n';
 import { colors, space, touch } from '@/theme/tokens';
@@ -53,6 +54,7 @@ export default function Player() {
       </View>
 
       <ControlBanner />
+      <WatchBanner />
       <ModeSwitch mode={mode} onChange={setMode} />
 
       {/* En mode Télécommande, pas de défilement : les glissés verticaux vont au pavé */}
