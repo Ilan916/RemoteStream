@@ -1,6 +1,6 @@
 // Service worker minimal : met en cache l'interface pour un démarrage instantané.
-const CACHE = 'stream-remote-v20';
-const ASSETS = ['./', 'index.html', 'style.css', 'vendor/supabase.js', 'auth.js', 'cloud.js', 'library-view.js', 'i18n.js', 'i18n/index.json', 'i18n/fr.json', 'i18n/en.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+const CACHE = 'stream-remote-v21';
+const ASSETS = ['./', 'index.html', 'style.css', 'vendor/supabase.js', 'auth.js', 'cloud.js', 'library-view.js', 'i18n.js', 'i18n/index.json', 'i18n/fr.json', 'i18n/en.json', 'app.js', 'manifest.webmanifest', 'logo.svg', 'favicon.ico', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png',
   'logos/netflix-icon.svg', 'logos/prime-video.svg', 'logos/disneyplus.svg', 'logos/crunchyroll.svg',
   'logos/youtube.svg', 'logos/apple.svg', 'logos/hulu.svg', 'logos/twitch.svg', 'services.json'];
 

@@ -547,7 +547,7 @@
     if (id === lastLogo) return;
     lastLogo = id;
     const svc = SERVICES[id];
-    document.documentElement.style.setProperty('--accent', svc ? svc.color : '#E50914');
+    document.documentElement.style.setProperty('--accent', svc ? svc.color : '#9C51FB');
     $('#remote-brand').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
     $('#now-logo').replaceChildren(...(svc ? [badge(id, 'sm')] : []));
     $('#now-logo').hidden = !svc;

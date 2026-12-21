@@ -7,14 +7,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Remote" />
+  <meta name="apple-mobile-web-app-title" content="playremo" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
   <!-- L'iPhone n'accepte que du PNG pour l'icône d'écran d'accueil -->
-  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
-  <title>Stream Remote</title>
+  <title>playremo</title>
 </head>
 <body>
   <!-- ============ Icônes (dessinées à la main, style trait 2 px) ============ -->
@@ -70,8 +70,8 @@
   <!-- ============ Compte : arrivée, e-mail, vérification, nouveau mot de passe ============ -->
   <section id="auth-screen" class="pin-screen auth-screen" hidden>
     <div class="pin-card auth-card" data-auth-step="welcome">
-      <img src="icon.svg" alt="" class="pin-logo" />
-      <h1>Stream Remote</h1>
+      <img src="logo.svg" alt="" class="pin-logo" />
+      <h1>playremo</h1>
       <p data-i18n="auth.tagline">Ton divertissement, à portée de main.</p>
       <div class="auth-actions">
         <button type="button" class="auth-btn auth-apple" data-auth-provider="apple" hidden>
@@ -131,8 +131,8 @@
 
   <section id="pin-screen" class="pin-screen" hidden>
     <div class="pin-card">
-      <img src="icon.svg" alt="" class="pin-logo" />
-      <h1>Stream Remote</h1>
+      <img src="logo.svg" alt="" class="pin-logo" />
+      <h1>playremo</h1>
       <p data-i18n="pin.entre_le_code_pin">Entre le code PIN affiché dans l'extension Chrome de ton ordinateur.</p>
       <form id="pin-form">
         <input id="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="Code PIN à 6 chiffres" data-i18n-aria="pin.code_pin_a_6" />
@@ -401,7 +401,7 @@
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
-      <p class="hint center" data-i18n="settings.stream_remote_netflix_prime">Stream Remote · Netflix, Prime Video, Disney+ et Crunchyroll</p>
+      <p class="hint center" data-i18n="settings.stream_remote_netflix_prime">playremo · Netflix, Prime Video, Disney+ et Crunchyroll</p>
     </section>
 
     <!-- ---------- Modifier le profil (compte) ---------- -->
@@ -450,7 +450,7 @@
           <svg class="ic chevron"><use href="#i-right"/></svg>
         </button>
       </div>
-      <p class="hint" data-i18n="privacy.note">Tes données de visionnage restent liées à ton compte. Stream Remote ne demande jamais tes identifiants Netflix, Disney+ ou d'une autre plateforme.</p>
+      <p class="hint" data-i18n="privacy.note">Tes données de visionnage restent liées à ton compte. playremo ne demande jamais tes identifiants Netflix, Disney+ ou d'une autre plateforme.</p>
       <button type="button" class="list-row card-row danger-row" id="delete-account">
         <span class="row-ic"><svg class="ic"><use href="#i-close"/></svg></span>
         <span class="row-main"><strong data-i18n="privacy.deleteAccount">Supprimer mon compte</strong></span>
@@ -473,7 +473,7 @@
         <button type="submit" class="btn-primary" id="pair-submit" data-i18n="devices.pair">Associer</button>
       </form>
       <p class="auth-error" id="pair-error" role="alert" hidden></p>
-      <p class="hint" data-i18n="devices.addHint">Ouvre l'extension Stream Remote dans Chrome sur l'ordinateur : elle affiche un code et un QR code. Scanne le QR code avec l'appareil photo, ou saisis le code ici.</p>
+      <p class="hint" data-i18n="devices.addHint">Ouvre l'extension playremo dans Chrome sur l'ordinateur : elle affiche un code et un QR code. Scanne le QR code avec l'appareil photo, ou saisis le code ici.</p>
     </section>
 
     <!-- ---------- Smart Skip (page de Réglages) ---------- -->

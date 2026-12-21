@@ -1,7 +1,8 @@
 // Compte (mode connecté) : identité propre de cette extension et appairage au compte.
 // L'extension n'utilise jamais le compte de l'utilisateur : elle ouvre une session anonyme
 // Supabase (son identité d'appareil), reliée au compte quand le téléphone saisit son code.
-// Session gardée dans chrome.storage.local ; configuration publique lue sur le serveur local.
+// Session gardée dans chrome.storage.local ; configuration publique intégrée (config.js),
+// le serveur local restant un repli.
 // Chargé par background.js (importScripts), après vendor/supabase.js.
 
 var Cloud = (() => {
@@ -20,6 +21,7 @@ var Cloud = (() => {
 
   async function config() {
     if (cfg) return cfg;
+    if (self.CLOUD_CONFIG && CLOUD_CONFIG.supabaseUrl && CLOUD_CONFIG.supabaseKey) return (cfg = CLOUD_CONFIG);
     try {
       const http = (await serverUrl()).replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
       const c = await (await fetch(`${http}/config.json`, { cache: 'no-store' })).json();
