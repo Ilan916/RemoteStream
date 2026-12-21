@@ -73,7 +73,7 @@
     "emptyTitle": "Nothing to resume yet",
     "emptyText": "Your history starts today: watch a movie or an episode on the computer and it will show up here.",
     "resume": "Continue watching",
-    "inProgress": "In progress",
+    "inProgress": "Continue watching",
     "seasonEpisode": "S{s} · E{e}",
     "episodeOnly": "E{e}",
     "seasonEpisodeLong": "Season {s} · Episode {e}",
@@ -612,6 +612,11 @@
     "remove": "Remove from library",
     "removeConfirm": "Remove “{title}”?",
     "removeText": "Your rating and review will be deleted. Your watch history is kept.",
-    "error": "Couldn’t save. Check your connection and try again."
+    "error": "Couldn’t save. Check your connection and try again.",
+    "ask": {
+      "title": "You finished “{title}”",
+      "text": "Your rating?",
+      "later": "Later"
+    }
   }
 }

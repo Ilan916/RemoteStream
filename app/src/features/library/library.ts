@@ -60,6 +60,7 @@ export function useLibrary() {
         if (!updated) return;
         client.invalidateQueries({ queryKey: ['library', uid] });
         client.invalidateQueries({ queryKey: ['libraryTitles', uid] });
+        client.invalidateQueries({ queryKey: ['libraryAsk', uid] });
       }).catch(() => {});
       return lib;
     },

@@ -13,6 +13,7 @@ import { useLibrary } from '@/features/library/library';
 import { useOpenOnComputer } from '@/features/remote/open';
 import { useI18n } from '@/i18n';
 import { usePullRefresh } from '@/lib/pull-refresh';
+import RatePrompt from '@/features/library/components/RatePrompt';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function Home() {
@@ -27,6 +28,7 @@ export default function Home() {
 
   return (
     <Screen title={t('home.title')} {...pull}>
+      <RatePrompt />
       {library.isPending ? (
         <View style={styles.block}>
           <Skeleton width="100%" height={300} radius={radius.lg} />

@@ -73,7 +73,7 @@
     "emptyTitle": "Rien à reprendre pour l’instant",
     "emptyText": "L’historique commence aujourd’hui : regarde un film ou un épisode sur l’ordinateur, il apparaîtra ici.",
     "resume": "Reprendre",
-    "inProgress": "En cours",
+    "inProgress": "Continuer",
     "seasonEpisode": "S{s} · E{e}",
     "episodeOnly": "E{e}",
     "seasonEpisodeLong": "Saison {s} · Épisode {e}",
@@ -612,6 +612,11 @@
     "remove": "Retirer de la bibliothèque",
     "removeConfirm": "Retirer « {title} » ?",
     "removeText": "Ta note et ton avis seront effacés. Ton historique de visionnage est conservé.",
-    "error": "Impossible d’enregistrer. Vérifie ta connexion et réessaie."
+    "error": "Impossible d’enregistrer. Vérifie ta connexion et réessaie.",
+    "ask": {
+      "title": "Tu as fini « {title} »",
+      "text": "Ta note ?",
+      "later": "Plus tard"
+    }
   }
 }
