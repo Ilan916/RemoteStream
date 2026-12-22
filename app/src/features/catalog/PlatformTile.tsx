@@ -1,4 +1,5 @@
-// Tuile d'une plateforme : pastille à sa couleur et son nom. Ouvre la plateforme sur l'ordinateur.
+// Tuile d'une plateforme (accès rapide de l'Accueil) : son logo et son nom. Ouvre la plateforme sur
+// l'ordinateur. Les tuiles se partagent la largeur de la rangée.
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import Icon from '@/components/Icon';
@@ -27,7 +28,7 @@ export default function PlatformTile({ id, onPress, all }: { id?: string; onPres
 }
 
 const styles = StyleSheet.create({
-  tile: { width: 84, alignItems: 'center', gap: space.xxs, paddingVertical: space.xs, borderRadius: radius.md },
+  tile: { flex: 1, minWidth: 64, alignItems: 'center', gap: space.xxs, paddingVertical: space.xs, borderRadius: radius.md },
   badge: { width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   bold: { fontWeight: '600' },
 });

@@ -101,7 +101,14 @@
     "openOn": "Open {service} on the computer",
     "historyOpen": "See history",
     "deleteOf": "Remove “{title}” from history",
-    "offlineCached": "Offline: showing your last known data."
+    "offlineCached": "Offline: showing your last known data.",
+    "quickTitle": "Quick access",
+    "quickHint": "Pin up to 4 services: they show at the top of Home.",
+    "quickFull": "You already have 4 services in quick access. Remove one to pin another.",
+    "quickEmpty": "No pinned services.",
+    "otherPlatforms": "Other services",
+    "pin": "Pin {service} to quick access",
+    "unpin": "Remove {service} from quick access"
   },
   "search": {
     "title": "Search",

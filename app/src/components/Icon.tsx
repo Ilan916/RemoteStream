@@ -68,6 +68,8 @@ const ICONS = {
   captions: { ios: 'captions.bubble', android: 'subtitles' },
   dot: { ios: 'circle.fill', android: 'circle' },
   sparkles: { ios: 'sparkles', android: 'auto_awesome' },
+  pin: { ios: 'pin', android: 'push_pin' },
+  pinFill: { ios: 'pin.fill', android: 'push_pin' },
   books: { ios: 'books.vertical', android: 'video_library' },
   booksFill: { ios: 'books.vertical.fill', android: 'video_library' },
   profileFill: { ios: 'person.crop.circle.fill', android: 'account_circle' },

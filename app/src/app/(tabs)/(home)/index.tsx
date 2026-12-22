@@ -1,12 +1,13 @@
-// Accueil : « Reprendre » (le dernier contenu, en grand), « En cours » (les autres, en affiches),
-// et « Mes plateformes » à ouvrir sur l'ordinateur. Historique complet depuis l'en-tête.
+// Accueil : l'accès rapide aux plateformes tout en haut (4 épinglées + « Toutes »), puis « Reprendre »
+// (le dernier contenu, en grand) et « En cours » (les autres, en affiches).
 import { useRouter } from 'expo-router';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import Screen from '@/components/Screen';
 import { AppText, Button, EmptyState, Skeleton } from '@/components/ui';
 import PlatformTile from '@/features/catalog/PlatformTile';
 import { useCatalogPrefs } from '@/features/catalog/prefs';
+import { useQuickPlatforms } from '@/features/catalog/quick';
 import HeroCard from '@/features/library/components/HeroCard';
 import PosterCard, { POSTER_WIDTH } from '@/features/library/components/PosterCard';
 import { useLibrary } from '@/features/library/library';
@@ -22,6 +23,7 @@ export default function Home() {
   const router = useRouter();
   const library = useLibrary();
   const prefs = useCatalogPrefs();
+  const quick = useQuickPlatforms();
   const { resume, openService } = useOpenOnComputer();
   const [first, ...others] = library.data?.resume ?? [];
   const pull = usePullRefresh(() => Promise.all([library.refetch(), prefs.refetch()]));
@@ -29,6 +31,11 @@ export default function Home() {
 
   return (
     <Screen title={t('home.title')} {...pull}>
+      {/* Accès rapide tout en haut : 4 plateformes épinglées + « Toutes » */}
+      <View style={styles.quick}>
+        {quick.ids.map((id) => <PlatformTile key={id} id={id} onPress={() => openService(id)} />)}
+        <PlatformTile all onPress={() => router.push('/platforms')} />
+      </View>
       <RatePrompt />
       {library.isPending ? (
         <View style={styles.block}>
@@ -66,18 +73,12 @@ export default function Home() {
         </View>
       )}
 
-      <View style={styles.block}>
-        <AppText variant="headline" accessibilityRole="header">{t('home.myPlatforms')}</AppText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.bleedContent}>
-          {(prefs.data?.shown ?? []).map((id) => <PlatformTile key={id} id={id} onPress={() => openService(id)} />)}
-          <PlatformTile all onPress={() => router.push('/platforms')} />
-        </ScrollView>
-      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  quick: { flexDirection: 'row', marginHorizontal: -space.xs, marginTop: space.xs },
   block: { gap: space.sm, marginTop: space.lg },
   row: { flexDirection: 'row', gap: space.sm },
   // Les rangées horizontales vont jusqu'aux bords de l'écran
