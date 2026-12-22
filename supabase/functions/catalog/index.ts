@@ -72,11 +72,19 @@ async function call(path: string, params: Record<string, string | undefined> = {
 // ---------- Cache (table catalog_cache) + déduplication des requêtes identiques en cours ----------
 const inflight = new Map<string, Promise<unknown>>();
 
+// Compteur du cache (table catalog_cache_stats) : réponse servie par le cache ou demandée à TMDB.
+// Sans attendre la réponse ; EdgeRuntime.waitUntil laisse l'écriture finir après l'envoi.
+function countCache(k: string, hit: boolean) {
+  const p = admin.rpc('catalog_cache_bump', { p_kind: k.split('|')[0], p_hit: hit }).then(() => {}, () => {});
+  (globalThis as Any).EdgeRuntime?.waitUntil?.(p);
+}
+
 function cached<T>(k: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   if (inflight.has(k)) return inflight.get(k) as Promise<T>;
   const p = (async () => {
     const { data } = await admin.from('catalog_cache').select('value').eq('key', k)
       .gt('expires_at', new Date().toISOString()).maybeSingle();
+    countCache(k, !!data);
     if (data) return data.value as T;
     const value = await load();
     await admin.from('catalog_cache').upsert({ key: k, value, expires_at: new Date(Date.now() + ttlMs).toISOString() });
@@ -135,10 +143,16 @@ function mapProviders(entry: Any) {
     .map(({ priority: _, ...p }) => p);
 }
 
+// Clé de cache d'une recherche : « Amélie », « amelie » et « AMÉLIE ! » donnent la même entrée
+// (minuscules, sans accents ni ponctuation, espaces réduits). TMDB reçoit le texte tapé.
+const searchKey = (q: string) =>
+  q.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// Les résultats d'une recherche changent peu : gardés 7 jours, pour tous les comptes
 function search(q: string, type: string | null, lang: string) {
-  q = q.trim().toLowerCase();
+  q = q.trim();
   const kind = normType(type) || 'multi';
-  return cached(`search|${kind}|${lang}|${q}`, HOUR, async () => {
+  return cached(`search|${kind}|${lang}|${searchKey(q)}`, 7 * 24 * HOUR, async () => {
     const data = await call(`/search/${kind}`, { query: q, language: lang, include_adult: 'false' });
     return (data.results || [])
       .filter((r: Any) => kind !== 'multi' || r.media_type === 'movie' || r.media_type === 'tv')
@@ -298,7 +312,7 @@ Deno.serve(async (req) => {
 
     if (route === 'search') {
       const q = (p.get('q') || '').trim().slice(0, 100);
-      if (q.length < 2) return reply(200, { results: [] });
+      if (searchKey(q).length < 2) return reply(200, { results: [] });
       return reply(200, { results: await search(q, p.get('type'), lang) });
     }
 
