@@ -67,6 +67,7 @@ const ICONS = {
   fullscreen: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen' },
   captions: { ios: 'captions.bubble', android: 'subtitles' },
   dot: { ios: 'circle.fill', android: 'circle' },
+  sparkles: { ios: 'sparkles', android: 'auto_awesome' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

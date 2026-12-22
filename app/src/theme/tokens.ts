@@ -26,6 +26,7 @@ export const colors = {
   warningSoft: 'rgba(255, 159, 10, 0.14)',
   danger: '#FF453A',
   scrim: 'rgba(0, 0, 0, 0.55)',
+  cardScrim: 'rgba(11, 10, 18, 0.82)', // bandeau de texte posé sur une affiche (« Ce soir »)
 } as const;
 
 // Dégradé du logo : réservé aux moments clés (lancement, bouton de lecture, carte Reprendre)

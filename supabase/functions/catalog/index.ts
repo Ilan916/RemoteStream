@@ -214,12 +214,13 @@ async function title(type: string, id: number, region: string, lang: string) {
 
 // ---------- « Ce soir » : paquet de cartes sur mes plateformes, sans ce que j'ai déjà vu ou swipé ----------
 // Une page TMDB « discover » (abonnements seulement, titres assez notés) mise en cache, puis les titres
-// connus de la personne (Bibliothèque, swipes ; lus avec sa session, donc ses lignes seulement) sont retirés.
+// connus de la personne (Bibliothèque hors titres retirés, swipes ; lus avec sa session, donc ses lignes
+// seulement) sont retirés.
 // On enchaîne jusqu'à 3 pages pour garder au moins 12 cartes ; nextPage permet de continuer.
 type Seen = Set<string>;
 async function seenBy(asCaller: Any): Promise<Seen> {
   const [lib, sw] = await Promise.all([
-    asCaller.from('library_titles').select('tmdb_type, tmdb_id').limit(5000),
+    asCaller.from('library_titles').select('tmdb_type, tmdb_id').is('deleted_at', null).limit(5000),
     asCaller.from('swipes').select('tmdb_type, tmdb_id').limit(5000),
   ]);
   return new Set([...(lib.data || []), ...(sw.data || [])].map((r: Any) => `${r.tmdb_type}:${r.tmdb_id}`));

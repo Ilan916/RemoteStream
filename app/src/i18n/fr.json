@@ -13,7 +13,8 @@
     "home": "Accueil",
     "search": "Recherche",
     "profile": "Profil",
-    "library": "Bibliothèque"
+    "library": "Bibliothèque",
+    "tonight": "Ce soir"
   },
   "launch": {
     "tagline": "Ton streaming, à portée de main"
@@ -631,5 +632,38 @@
       "season": "Saison {season} disponible",
       "dismiss": "Masquer ce rappel"
     }
+  },
+  "tonight": {
+    "title": "Ce soir",
+    "movies": "Films",
+    "series": "Séries",
+    "short": "Moins de 1 h 30",
+    "forYou": "Pour toi",
+    "like": "Ça me tente",
+    "pass": "Pas pour moi",
+    "seen": "Déjà vu",
+    "undo": "Retour",
+    "cardHint": "Touche pour voir le résumé et le casting. Balaie à droite si ça te tente, à gauche sinon, vers le haut si tu l'as déjà vu.",
+    "showDetails": "Voir le résumé",
+    "showPoster": "Voir l'affiche",
+    "perEpisode": "{n} min par épisode",
+    "noOverview": "Pas encore de résumé.",
+    "directedBy": "Réalisé par {names}",
+    "createdBy": "Créé par {names}",
+    "starring": "Avec {names}",
+    "sheetTitle": "Ça te tente ?",
+    "launchOn": "Lancer sur {service}",
+    "later": "Plus tard",
+    "laterHint": "Ajouté à ta liste À voir",
+    "notOnMine": "Pas disponible sur une de tes plateformes prises en charge. Garde-le pour plus tard.",
+    "emptyTitle": "Plus d'idées pour l'instant",
+    "emptyText": "Change de filtre ou reviens plus tard : de nouveaux titres arrivent chaque semaine.",
+    "allGenres": "Tous les genres",
+    "noPlatformsTitle": "Choisis tes plateformes",
+    "noPlatformsText": "« Ce soir » ne te propose que des titres inclus dans tes abonnements.",
+    "choosePlatforms": "Choisir mes plateformes",
+    "error": "Impossible de charger des idées. Vérifie ta connexion et réessaie.",
+    "saveError": "Ton choix n'a pas pu être enregistré. Réessaie.",
+    "genres": "Genres"
   }
 }

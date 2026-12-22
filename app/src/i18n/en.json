@@ -13,7 +13,8 @@
     "home": "Home",
     "search": "Search",
     "profile": "Profile",
-    "library": "Library"
+    "library": "Library",
+    "tonight": "Tonight"
   },
   "launch": {
     "tagline": "Your streaming, at your fingertips"
@@ -631,5 +632,38 @@
       "season": "Season {season} is out",
       "dismiss": "Hide this reminder"
     }
+  },
+  "tonight": {
+    "title": "Tonight",
+    "movies": "Movies",
+    "series": "Series",
+    "short": "Under 90 min",
+    "forYou": "For you",
+    "like": "I'm in",
+    "pass": "Not for me",
+    "seen": "Seen it",
+    "undo": "Undo",
+    "cardHint": "Tap to see the synopsis and cast. Swipe right if you're in, left if not, up if you've already seen it.",
+    "showDetails": "Show synopsis",
+    "showPoster": "Show poster",
+    "perEpisode": "{n} min per episode",
+    "noOverview": "No synopsis yet.",
+    "directedBy": "Directed by {names}",
+    "createdBy": "Created by {names}",
+    "starring": "Starring {names}",
+    "sheetTitle": "Want to watch it?",
+    "launchOn": "Play on {service}",
+    "later": "Later",
+    "laterHint": "Added to your Watchlist",
+    "notOnMine": "Not available on one of your supported services. Save it for later.",
+    "emptyTitle": "No more ideas for now",
+    "emptyText": "Change a filter or come back later: new titles arrive every week.",
+    "allGenres": "All genres",
+    "noPlatformsTitle": "Pick your services",
+    "noPlatformsText": "Tonight only suggests titles included in your subscriptions.",
+    "choosePlatforms": "Choose my services",
+    "error": "Couldn't load ideas. Check your connection and try again.",
+    "saveError": "Your choice couldn't be saved. Try again.",
+    "genres": "Genres"
   }
 }
