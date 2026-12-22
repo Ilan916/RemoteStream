@@ -1,8 +1,11 @@
 // Service worker minimal : met en cache l'interface pour un démarrage instantané.
-const CACHE = 'stream-remote-v21';
+const CACHE = 'stream-remote-v22';
 const ASSETS = ['./', 'index.html', 'style.css', 'vendor/supabase.js', 'auth.js', 'cloud.js', 'library-view.js', 'i18n.js', 'i18n/index.json', 'i18n/fr.json', 'i18n/en.json', 'app.js', 'manifest.webmanifest', 'logo.svg', 'favicon.ico', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png',
   'logos/netflix-icon.svg', 'logos/prime-video.svg', 'logos/disneyplus.svg', 'logos/crunchyroll.svg',
-  'logos/youtube.svg', 'logos/apple.svg', 'logos/hulu.svg', 'logos/twitch.svg', 'services.json'];
+  'logos/youtube.svg', 'logos/apple.svg', 'logos/hulu.svg', 'logos/twitch.svg',
+  'logos/hbo-max.svg', 'logos/paramount-plus.svg', 'logos/canal-plus.svg', 'logos/france-tv.svg', 'logos/arte.svg',
+  'logos/tf1-plus.svg', 'logos/m6-plus.svg', 'logos/adn.svg', 'logos/pluto-tv.svg', 'logos/rakuten-tv.svg',
+  'logos/mubi.svg', 'logos/dazn.svg', 'logos/peacock.svg', 'logos/molotov.svg', 'services.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));

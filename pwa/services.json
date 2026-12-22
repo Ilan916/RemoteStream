@@ -107,11 +107,13 @@
       "max.com"
     ],
     "color": "#6A2CF5",
-    "text": "HBO max",
     "bg": "linear-gradient(145deg, #002be7, #6a2cf5)",
     "tmdb": [
       1899
-    ]
+    ],
+    "logo": "logos/hbo-max.svg",
+    "kind": "word",
+    "white": true
   },
   "appletv": {
     "name": "Apple TV",
@@ -148,12 +150,14 @@
       "paramountplus.com"
     ],
     "color": "#0064FF",
-    "text": "Paramount+",
     "bg": "linear-gradient(145deg, #0064ff, #0033a0)",
     "tmdb": [
       531,
       2303
-    ]
+    ],
+    "logo": "logos/paramount-plus.svg",
+    "kind": "word",
+    "white": true
   },
   "canal": {
     "name": "Canal+",
@@ -162,13 +166,14 @@
       "canalplus.com"
     ],
     "color": "#FFFFFF",
-    "text": "CANAL+",
     "bg": "#000",
     "tmdb": [
       381,
       345,
       58
-    ]
+    ],
+    "logo": "logos/canal-plus.svg",
+    "kind": "word"
   },
   "francetv": {
     "name": "france.tv",
@@ -177,8 +182,10 @@
       "france.tv"
     ],
     "color": "#2F5BFF",
-    "text": "france.tv",
-    "bg": "linear-gradient(145deg, #2f5bff, #1a2f9e)"
+    "bg": "linear-gradient(145deg, #2f5bff, #1a2f9e)",
+    "logo": "logos/france-tv.svg",
+    "kind": "word",
+    "white": true
   },
   "arte": {
     "name": "ARTE",
@@ -187,12 +194,14 @@
       "arte.tv"
     ],
     "color": "#FA481C",
-    "text": "ARTE",
     "bg": "#fa481c",
     "tmdb": [
       234,
       2671
-    ]
+    ],
+    "logo": "logos/arte.svg",
+    "kind": "word",
+    "white": true
   },
   "tf1": {
     "name": "TF1+",
@@ -201,11 +210,13 @@
       "tf1.fr"
     ],
     "color": "#0B5BFF",
-    "text": "TF1+",
     "bg": "linear-gradient(145deg, #0b5bff, #0036a8)",
     "tmdb": [
       1754
-    ]
+    ],
+    "logo": "logos/tf1-plus.svg",
+    "kind": "word",
+    "white": true
   },
   "m6": {
     "name": "M6+",
@@ -215,11 +226,12 @@
       "6play.fr"
     ],
     "color": "#7B2FF7",
-    "text": "M6+",
     "bg": "linear-gradient(145deg, #7b2ff7, #4a12b5)",
     "tmdb": [
       147
-    ]
+    ],
+    "logo": "logos/m6-plus.svg",
+    "kind": "word"
   },
   "adn": {
     "name": "ADN",
@@ -229,8 +241,10 @@
       "animationdigitalnetwork.fr"
     ],
     "color": "#1FA2FF",
-    "text": "ADN",
-    "bg": "linear-gradient(145deg, #1fa2ff, #0b5fb8)"
+    "bg": "linear-gradient(145deg, #1fa2ff, #0b5fb8)",
+    "logo": "logos/adn.svg",
+    "kind": "word",
+    "white": true
   },
   "pluto": {
     "name": "Pluto TV",
@@ -239,12 +253,13 @@
       "pluto.tv"
     ],
     "color": "#FFF200",
-    "text": "pluto tv",
     "fg": "#fff200",
     "bg": "#000",
     "tmdb": [
       300
-    ]
+    ],
+    "logo": "logos/pluto-tv.svg",
+    "kind": "word"
   },
   "rakuten": {
     "name": "Rakuten TV",
@@ -253,11 +268,13 @@
       "rakuten.tv"
     ],
     "color": "#BF0000",
-    "text": "Rakuten TV",
     "bg": "#bf0000",
     "tmdb": [
       35
-    ]
+    ],
+    "logo": "logos/rakuten-tv.svg",
+    "kind": "word",
+    "white": true
   },
   "mubi": {
     "name": "MUBI",
@@ -266,11 +283,13 @@
       "mubi.com"
     ],
     "color": "#FFFFFF",
-    "text": "MUBI",
     "bg": "#001489",
     "tmdb": [
       11
-    ]
+    ],
+    "logo": "logos/mubi.svg",
+    "kind": "word",
+    "white": true
   },
   "twitch": {
     "name": "Twitch",
@@ -291,9 +310,10 @@
       "dazn.com"
     ],
     "color": "#F7FF1A",
-    "text": "DAZN",
     "fg": "#f7ff1a",
-    "bg": "#0c161c"
+    "bg": "#0c161c",
+    "logo": "logos/dazn.svg",
+    "kind": "mark"
   },
   "peacock": {
     "name": "Peacock",
@@ -302,8 +322,9 @@
       "peacocktv.com"
     ],
     "color": "#FFFFFF",
-    "text": "Peacock",
-    "bg": "#000"
+    "bg": "#FFFFFF",
+    "logo": "logos/peacock.svg",
+    "kind": "word"
   },
   "molotov": {
     "name": "Molotov",
@@ -312,10 +333,11 @@
       "molotov.tv"
     ],
     "color": "#FF2E63",
-    "text": "Molotov",
     "bg": "#ff2e63",
     "tmdb": [
       1967
-    ]
+    ],
+    "logo": "logos/molotov.svg",
+    "kind": "word"
   }
 }
