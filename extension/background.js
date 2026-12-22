@@ -241,7 +241,7 @@ async function handleCommand(msg) {
 }
 
 async function injectInto(tab) {
-  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'adapters.js', 'lib/tracker-rules.js', 'tracker.js', 'content.js'] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['services.js', 'adapters.js', 'lib/tracker-rules.js', 'lib/match-rules.js', 'tracker.js', 'content.js'] });
   if (/netflix\.com/.test(tab.url || '')) {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['netflix-main.js'], world: 'MAIN' });
   }

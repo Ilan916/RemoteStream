@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "playremo",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "__MSG_extDescription__",
   "default_locale": "fr",
   "icons": {
@@ -93,6 +93,7 @@
         "services.js",
         "adapters.js",
         "lib/tracker-rules.js",
+        "lib/match-rules.js",
         "tracker.js",
         "content.js"
       ],

@@ -30,8 +30,10 @@ export default function PlatformSearch() {
     if (send('search', { q: query }) === 'ok') setBefore(results);
   }
 
-  return (
-    <View style={styles.root}>
+  // La liste est la racine de la feuille (formSheet iOS) : une liste placée sous d'autres éléments
+  // y est mal mesurée et passait par-dessus le titre et le champ. En-tête = titre, champ, bouton.
+  const header = (
+    <View style={styles.header}>
       <AppText variant="title" accessibilityRole="header">
         {choose ? t('watch.choose_result') : svc ? t('contextSearch.title', { service: svc }) : t('player.search')}
       </AppText>
@@ -57,34 +59,39 @@ export default function PlatformSearch() {
         </View>
       )}
       {shown && !shown.items.length && <AppText variant="subhead" color={colors.textSecondary}>{t('contextSearch.noResults')}</AppText>}
-      {shown && shown.items.length > 0 && (
-        <FlatList
-          data={shown.items}
-          keyExtractor={(it) => String(it.i)}
-          numColumns={2}
-          columnWrapperStyle={{ gap: space.sm }}
-          contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}
-          keyboardShouldPersistTaps="handled"
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => { if (send('pick', { i: item.i }) === 'ok') router.back(); }}
-              accessibilityRole="button"
-              accessibilityLabel={item.label}
-              style={({ pressed }) => [styles.result, pressed && { opacity: 0.7 }]}>
-              <View style={styles.thumb}>
-                {!!item.img && <Image source={{ uri: item.img }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />}
-              </View>
-              <AppText variant="footnote" numberOfLines={2}>{item.label}</AppText>
-            </Pressable>
-          )}
-        />
-      )}
     </View>
+  );
+
+  return (
+    <FlatList
+      style={styles.root}
+      data={shown?.items ?? []}
+      keyExtractor={(it) => String(it.i)}
+      numColumns={2}
+      ListHeaderComponent={header}
+      columnWrapperStyle={{ gap: space.sm }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      renderItem={({ item }) => (
+        <Pressable
+          onPress={() => { if (send('pick', { i: item.i }) === 'ok') router.back(); }}
+          accessibilityRole="button"
+          accessibilityLabel={item.label}
+          style={({ pressed }) => [styles.result, pressed && { opacity: 0.7 }]}>
+          <View style={styles.thumb}>
+            {!!item.img && <Image source={{ uri: item.img }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />}
+          </View>
+          <AppText variant="footnote" numberOfLines={2}>{item.label}</AppText>
+        </Pressable>
+      )}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: space.md, paddingTop: space.lg, gap: space.md },
+  root: { flex: 1 },
+  content: { padding: space.md, paddingTop: space.lg, paddingBottom: space.xl, gap: space.md },
+  header: { gap: space.md },
   state: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   result: { flex: 1, gap: space.xxs },
   thumb: { aspectRatio: 16 / 9, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.surface3 },

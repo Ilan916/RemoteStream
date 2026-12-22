@@ -677,6 +677,7 @@
     sessionStorage.setItem('stream-remote-results', JSON.stringify(autoPick ? { q, at: Date.now(), autoPick } : { q, at: Date.now() }));
     if (autoPick) startWatch(autoPick);
     else sessionStorage.removeItem(WATCH_KEY); // recherche manuelle : la recherche universelle s'arrête
+    if (SITE === 'disney') return disneySearch(q, autoPick);
     if (SERVICE.search) {
       location.href = SERVICE.search + encodeURIComponent(q);
       return;
@@ -687,12 +688,6 @@
       const link = findSearchLink();
       if (link) {
         activate(link);
-      } else if (SITE === 'disney') {
-        // Disney+ dans le lecteur (pas de menu) : on repasse par l'accueil, qui reprendra la recherche
-        const locale = (location.pathname.match(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/i) || [''])[0];
-        sessionStorage.setItem('stream-remote-q', q);
-        location.href = `${location.origin}${locale}/home`;
-        return;
       } else {
         sessionStorage.removeItem('stream-remote-results');
         chrome.runtime.sendMessage({ type: 'error', code: 'search_unavailable' });
@@ -701,6 +696,33 @@
     }
     fillSearch(q);
     collectResults(q, before, 14, null, autoPick);
+  }
+
+  // Disney+ : la page de recherche ignore « ?q= » et montre d'abord ses suggestions (Le Grinch,
+  // Bluey…). On y va directement, on attend que les suggestions soient affichées et stables,
+  // puis on tape : seules des vignettes différentes de ces suggestions partent vers le téléphone.
+  function disneySearch(q, autoPick, reloaded = false) {
+    if (!/\/browse\/search/.test(location.pathname)) {
+      if (reloaded) {
+        // Déjà rechargé une fois sans arriver sur la recherche : on n'insiste pas (pas de boucle)
+        sessionStorage.removeItem('stream-remote-q');
+        sessionStorage.removeItem('stream-remote-results');
+        return chrome.runtime.sendMessage({ type: 'error', code: 'search_unavailable' }).catch(() => {});
+      }
+      const locale = (location.pathname.match(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/i) || [''])[0];
+      sessionStorage.setItem('stream-remote-q', q);
+      location.href = `${location.origin}${locale}/browse/search`;
+      return;
+    }
+    const settle = (tries, last) => {
+      const sig = cardSignature();
+      if (!(searchInput() && sig && sig === last) && tries > 0) return setTimeout(() => settle(tries - 1, sig), 500);
+      // Consommée seulement ici : une redirection (/browse/search → /fr-fr/browse/search) la garde
+      sessionStorage.removeItem('stream-remote-q');
+      fillSearch(q);
+      collectResults(q, sig, 14, null, autoPick);
+    };
+    settle(12, null);
   }
 
   // ---------- Résultats de recherche envoyés au téléphone ----------
@@ -855,23 +877,8 @@
     chrome.runtime.sendMessage({ type: 'watchStatus', state, service: SITE, title: w.title }).catch(() => {});
   }
 
-  // Libellé comparable : sans accents, casse, ponctuation ni espaces multiples
-  const normTitle = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
-
-  // Index du résultat correspondant au titre demandé : égalité d'abord, sinon début du libellé
-  // (à la frontière d'un mot). À égalité, l'année présente dans le libellé départage.
-  function matchResult(els, pick) {
-    const t = normTitle(pick.title);
-    if (!t) return -1;
-    const labels = els.map((el) => normTitle(label(el)));
-    const year = pick.year ? String(pick.year) : '';
-    const best = (idx) => (year ? idx.find((i) => labels[i].includes(year)) : undefined) ?? idx[0] ?? -1;
-    const all = labels.map((_, i) => i);
-    const exact = all.filter((i) => labels[i] === t);
-    if (exact.length) return best(exact);
-    return best(all.filter((i) => labels[i].startsWith(`${t} `)));
-  }
+  // Résultat correspondant au titre demandé (règles testées : lib/match-rules.js)
+  const matchResult = (els, pick) => MatchRules.best(els.map(label), pick);
 
   // Fiche du titre ouverte (focusAfterOpen) : lecture si incluse, jamais de clic si payante
   function watchOpened(play) {
@@ -958,15 +965,9 @@
     try { pending = JSON.parse(sessionStorage.getItem('stream-remote-results')); } catch {}
     const disneyQ = SITE === 'disney' && sessionStorage.getItem('stream-remote-q');
     if (disneyQ) {
-      // Disney+ revenu à l'accueil : clic sur « Recherche », saisie, puis relevé des résultats
-      sessionStorage.removeItem('stream-remote-q'); // une seule tentative : pas de boucle
-      setTimeout(() => {
-        const before = cardSignature();
-        const link = findSearchLink();
-        if (link) activate(link);
-        fillSearch(disneyQ);
-        collectResults(disneyQ, before, 14, null, pending && pending.autoPick);
-      }, 2500);
+      // Disney+ arrivé sur sa page de recherche : saisie, puis relevé des résultats (pas de
+      // nouveau rechargement depuis ici : reloaded = true)
+      disneySearch(disneyQ, pending && pending.autoPick, true);
     } else if (pending && Date.now() - pending.at < 20000) {
       setTimeout(() => collectResults(pending.q, null, 14, null, pending.autoPick), 1500);
     } else if (pending) {
