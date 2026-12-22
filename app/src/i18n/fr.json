@@ -97,7 +97,6 @@
     "errorText": "Impossible de charger ton historique. Vérifie ta connexion Internet.",
     "myPlatforms": "Mes plateformes",
     "allPlatforms": "Toutes les plateformes",
-    "all": "Toutes",
     "openOn": "Ouvrir {service} sur l’ordinateur",
     "historyOpen": "Voir l’historique",
     "deleteOf": "Retirer « {title} » de l’historique",

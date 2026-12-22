@@ -97,7 +97,6 @@
     "errorText": "Couldn’t load your history. Check your Internet connection.",
     "myPlatforms": "My platforms",
     "allPlatforms": "All platforms",
-    "all": "All",
     "openOn": "Open {service} on the computer",
     "historyOpen": "See history",
     "deleteOf": "Remove “{title}” from history",
