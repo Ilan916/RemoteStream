@@ -23,7 +23,7 @@ export class CatalogError extends Error {
 
 export const keyOf = (r: { type: MediaType; id: number }) => `${r.type}:${r.id}`;
 
-async function call<T>(path: string, params: Record<string, string>): Promise<T> {
+export async function call<T>(path: string, params: Record<string, string>): Promise<T> {
   const qs = new URLSearchParams(params).toString();
   const { data, error } = await supabase.functions.invoke(`catalog/${path}?${qs}`, { method: 'GET' });
   if (!error) return data as T;

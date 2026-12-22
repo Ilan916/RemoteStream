@@ -9,12 +9,11 @@ import FormScreen from '@/components/FormScreen';
 import { AppText, Button, Field } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
 import Avatar from '@/features/profile/Avatar';
-import { useProfile, useProfileActions } from '@/features/profile/profile';
+import { GENRES, useProfile, useProfileActions } from '@/features/profile/profile';
 import { useI18n } from '@/i18n';
 import { colors, space, touch } from '@/theme/tokens';
 
 // Genres TMDB proposés (mêmes que la PWA)
-const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37];
 
 export default function EditProfile() {
   const { t } = useI18n();

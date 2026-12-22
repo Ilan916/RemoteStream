@@ -19,6 +19,9 @@ export const SKIP_DEFAULT: SkipPrefs = {
 };
 export type Settings = { smart_skip: SkipPrefs; track_history: boolean; app: { lang?: string; catalogRegion?: string | null; myPlatforms?: string[] } };
 
+// Genres TMDB proposés (profil, filtres de « Ce soir ») ; libellés dans profile.genreNames
+export const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37];
+
 const now = () => new Date().toISOString();
 
 export function useProfile() {

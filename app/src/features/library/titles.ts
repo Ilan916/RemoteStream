@@ -53,6 +53,20 @@ export function useLibraryTitle(type: MediaType, id: number) {
 
 export type TitlePatch = Partial<Omit<LibraryTitle, 'tmdb_type' | 'tmdb_id'>> & { deleted_at?: string | null };
 
+/** Écriture d'un titre, aussi utilisée hors de la fiche (« Ce soir »). Voir useLibraryActions. */
+export async function writeTitle(uid: string, type: MediaType, id: number, patch: TitlePatch, add?: boolean) {
+  const updated_at = new Date().toISOString();
+  // Ajout : insérer, ou faire revenir un titre retiré. Sinon simple modification : un « insert … on
+  // conflict » vérifierait les colonnes obligatoires (la liste) avant de voir que le titre existe.
+  const { error } = add
+    ? await supabase.from('library_titles').upsert(
+      // Un titre retiré revient vierge : ni note, ni coup de cœur, ni avis
+      { user_id: uid, tmdb_type: type, tmdb_id: id, deleted_at: null, rating: null, liked: false, review: null, ask_rating: false, ...patch, updated_at },
+      { onConflict: 'user_id,tmdb_type,tmdb_id' })
+    : await supabase.from('library_titles').update({ ...patch, updated_at }).eq('tmdb_type', type).eq('tmdb_id', id);
+  if (error) throw error;
+}
+
 /**
  * Modifier un titre (save.mutate({ patch })), ou l'ajouter (save.mutate({ patch, add: true }) avec sa liste
  * et ses informations d'affichage).
@@ -64,18 +78,7 @@ export function useLibraryActions(type: MediaType, id: number) {
   const key = ['libraryTitle', uid, type, id];
 
   const save = useMutation({
-    mutationFn: async ({ patch, add }: { patch: TitlePatch; add?: boolean }) => {
-      const updated_at = new Date().toISOString();
-      // Ajout : insérer, ou faire revenir un titre retiré. Sinon simple modification : un « insert … on
-      // conflict » vérifierait les colonnes obligatoires (la liste) avant de voir que le titre existe.
-      const { error } = add
-        ? await supabase.from('library_titles').upsert(
-          // Un titre retiré revient vierge : ni note, ni coup de cœur, ni avis
-          { user_id: uid!, tmdb_type: type, tmdb_id: id, deleted_at: null, rating: null, liked: false, review: null, ask_rating: false, ...patch, updated_at },
-          { onConflict: 'user_id,tmdb_type,tmdb_id' })
-        : await supabase.from('library_titles').update({ ...patch, updated_at }).eq('tmdb_type', type).eq('tmdb_id', id);
-      if (error) throw error;
-    },
+    mutationFn: ({ patch, add }: { patch: TitlePatch; add?: boolean }) => writeTitle(uid!, type, id, patch, add),
     onMutate: async ({ patch, add }) => {
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<LibraryTitle | null>(key);
