@@ -68,6 +68,9 @@ const ICONS = {
   captions: { ios: 'captions.bubble', android: 'subtitles' },
   dot: { ios: 'circle.fill', android: 'circle' },
   sparkles: { ios: 'sparkles', android: 'auto_awesome' },
+  books: { ios: 'books.vertical', android: 'video_library' },
+  booksFill: { ios: 'books.vertical.fill', android: 'video_library' },
+  profileFill: { ios: 'person.crop.circle.fill', android: 'account_circle' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

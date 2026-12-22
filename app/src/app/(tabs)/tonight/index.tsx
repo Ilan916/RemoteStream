@@ -149,7 +149,7 @@ export default function Tonight() {
         )}
       </View>
 
-      <View style={[styles.actions, { marginBottom: insets.bottom + 96 }]}>
+      <View style={[styles.actions, { marginBottom: 96 }]}>
         <Round icon="back" label={t('tonight.undo')} size={touch.min} onPress={undo} disabled={!history.length} />
         <Round icon="close" label={t('tonight.pass')} size={64} color={colors.danger} onPress={() => swipeTop('pass')} disabled={!top} />
         <Round icon="eye" label={t('tonight.seen')} size={52} color={colors.brandLight} onPress={() => swipeTop('seen')} disabled={!top} />
