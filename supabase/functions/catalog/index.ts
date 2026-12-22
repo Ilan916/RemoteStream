@@ -2,6 +2,7 @@
 // et des routes /api/catalog/* de server/server.js, mêmes paramètres et mêmes réponses.
 //   GET /catalog/status · /catalog/search?q&type&lang · /catalog/providers?ids=movie:1,tv:2&region
 //   GET /catalog/title/:type/:id?region&lang
+//   GET /catalog/discover?type&services=netflix,prime&genres=28,35&short=1&page&region&lang (« Ce soir »)
 // Accès : session d'un compte réel (pas un appareil anonyme). Clé TMDB : secret TMDB_API_KEY.
 // Cache partagé dans la table catalog_cache (clé de service), mêmes durées que le serveur.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
@@ -211,6 +212,67 @@ async function title(type: string, id: number, region: string, lang: string) {
   return { ...sheet, providers: await providers(type, id, region) };
 }
 
+// ---------- « Ce soir » : paquet de cartes sur mes plateformes, sans ce que j'ai déjà vu ou swipé ----------
+// Une page TMDB « discover » (abonnements seulement, titres assez notés) mise en cache, puis les titres
+// connus de la personne (Bibliothèque, swipes ; lus avec sa session, donc ses lignes seulement) sont retirés.
+// On enchaîne jusqu'à 3 pages pour garder au moins 12 cartes ; nextPage permet de continuer.
+type Seen = Set<string>;
+async function seenBy(asCaller: Any): Promise<Seen> {
+  const [lib, sw] = await Promise.all([
+    asCaller.from('library_titles').select('tmdb_type, tmdb_id').limit(5000),
+    asCaller.from('swipes').select('tmdb_type, tmdb_id').limit(5000),
+  ]);
+  return new Set([...(lib.data || []), ...(sw.data || [])].map((r: Any) => `${r.tmdb_type}:${r.tmdb_id}`));
+}
+
+function discoverPage(type: string, providerIds: number[], genres: string, short: boolean, region: string, lang: string, page: number) {
+  const k = `discover|${type}|${region}|${lang}|${providerIds.join('|')}|${genres}|${short ? 1 : 0}|${page}`;
+  return cached(k, 6 * HOUR, async () => {
+    const data = await call(`/discover/${type}`, {
+      language: lang,
+      watch_region: region,
+      with_watch_providers: providerIds.join('|'),
+      with_watch_monetization_types: 'flatrate',
+      with_genres: genres || undefined,
+      'with_runtime.lte': short ? '90' : undefined,
+      'vote_count.gte': type === 'movie' ? '300' : '150',
+      'vote_average.gte': '6.5',
+      sort_by: 'popularity.desc',
+      include_adult: 'false',
+      page: String(page),
+    });
+    return {
+      totalPages: Math.min(data.total_pages || 1, 500),
+      results: (data.results || []).map((r: Any) => ({
+        id: r.id,
+        type,
+        title: r.title || r.name,
+        year: yearOf(r.release_date || r.first_air_date),
+        poster: image(r.poster_path, 'w500'),
+        backdrop: image(r.backdrop_path, 'w780'),
+        overview: r.overview || '',
+        genreIds: (r.genre_ids || []).slice(0, 12),
+        rating: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
+      })),
+    };
+  });
+}
+
+async function discover(asCaller: Any, type: string, services: string[], genres: string, short: boolean, region: string, lang: string, page: number) {
+  const providerIds = [...new Set(services.flatMap((s) => (catalogProviders as Record<string, number[]>)[s] || []))].sort((a, b) => a - b);
+  if (!providerIds.length) return { results: [], nextPage: null };
+  const seen = await seenBy(asCaller);
+  const out: Any[] = [];
+  let p = page;
+  let total = page;
+  for (let i = 0; i < 3 && out.length < 12 && p <= total; i++, p++) {
+    const r = await discoverPage(type, providerIds, genres, short, region, lang, p);
+    total = r.totalPages;
+    for (const c of r.results) if (!seen.has(`${c.type}:${c.id}`) && !out.some((o) => o.id === c.id)) out.push(c);
+  }
+  return { results: out, nextPage: p <= total ? p : null };
+}
+
 // ---------- Routes ----------
 const REGION = /^[A-Z]{2}$/;
 const LANG = /^[a-z]{2}-[A-Z]{2}$/;
@@ -242,6 +304,14 @@ Deno.serve(async (req) => {
     if (route === 'providers') {
       const ids = (p.get('ids') || '').split(',').filter((x) => /^(movie|tv):\d+$/.test(x));
       return reply(200, { providers: await providersBatch(ids, region) });
+    }
+
+    if (route === 'discover') {
+      const type = normType(p.get('type')) || 'movie';
+      const services = (p.get('services') || '').split(',').filter((s) => /^[a-z0-9]{2,20}$/.test(s)).slice(0, 20);
+      const genres = (p.get('genres') || '').split(',').filter((g) => /^\d{1,6}$/.test(g)).slice(0, 4).join('|');
+      const page = Math.min(Math.max(Number(p.get('page')) || 1, 1), 500);
+      return reply(200, await discover(asCaller, type, services, genres, p.get('short') === '1', region, lang, page));
     }
 
     const m = route.match(/^title\/(movie|tv)\/(\d+)$/);
