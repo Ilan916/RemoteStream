@@ -35,7 +35,7 @@ function CenterButton({ label, isFocused, ref: _ref, ...rest }: TabTriggerSlotPr
       <Pressable {...rest} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: !!isFocused }}
         hitSlop={4} style={({ pressed }) => [styles.centerRing, pressed && { transform: [{ scale: 0.94 }] }]}>
         <View style={[styles.center, isFocused && styles.centerOn]}>
-          <Icon name="sparkles" size={28} color={colors.onBrand} />
+          <Icon name="deck" size={28} color={colors.onBrand} />
         </View>
       </Pressable>
     </View>

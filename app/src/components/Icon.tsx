@@ -67,7 +67,7 @@ const ICONS = {
   fullscreen: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen' },
   captions: { ios: 'captions.bubble', android: 'subtitles' },
   dot: { ios: 'circle.fill', android: 'circle' },
-  sparkles: { ios: 'sparkles', android: 'auto_awesome' },
+  deck: { ios: 'film.stack.fill', android: 'auto_awesome_motion' }, // « Ce soir » : paquet de cartes à balayer
   pin: { ios: 'pin', android: 'push_pin' },
   pinFill: { ios: 'pin.fill', android: 'push_pin' },
   books: { ios: 'books.vertical', android: 'video_library' },
