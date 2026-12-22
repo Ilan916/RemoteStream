@@ -45,6 +45,7 @@ function RootNavigator() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="pair" options={{ presentation: 'modal' }} />
             <Stack.Screen name="platforms" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetGrabberVisible: true, contentStyle: { backgroundColor: colors.surface } }} />
+            <Stack.Screen name="relink" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true, contentStyle: { backgroundColor: colors.surface } }} />
             {/* Plein écran sans geste de fermeture : le pavé a besoin des glissés verticaux ; la flèche du haut ferme */}
             <Stack.Screen name="player" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           </Stack.Protected>

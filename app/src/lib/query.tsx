@@ -10,10 +10,11 @@ import { AppState } from 'react-native';
 
 import { useSession } from '@/features/auth/session';
 import { RECENT_SEARCHES_KEY } from '@/features/catalog/catalog';
+import { DISMISSED_KEY } from '@/features/library/useReminders';
 
 const WEEK = 7 * 24 * 3600_000;
-// Données gardées hors ligne : celles de l'Accueil et du profil (pas la recherche ni l'historique complet)
-const KEPT = new Set(['library', 'profile', 'settings', 'catalogPrefs', 'entitlement']);
+// Données gardées hors ligne : Accueil, Bibliothèque et profil (pas la recherche ni l'historique complet)
+const KEPT = new Set(['library', 'profile', 'settings', 'catalogPrefs', 'entitlement', 'libraryTitles', 'libraryTitle']);
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, gcTime: WEEK } } });
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'playremo.cache' });
@@ -30,7 +31,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     if (ready && !uid) {
       queryClient.clear();
       persister.removeClient();
-      AsyncStorage.removeItem(RECENT_SEARCHES_KEY).catch(() => {});
+      AsyncStorage.multiRemove([RECENT_SEARCHES_KEY, DISMISSED_KEY]).catch(() => {});
     }
   }, [ready, uid]);
   return (

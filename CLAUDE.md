@@ -26,7 +26,7 @@ React Native (Expo) + back Node avec comptes (Supabase envisagé). Voir le READM
 - Fonctions serveur : `supabase/functions/` (déployées via le MCP). Secrets (TMDB, clés de service) uniquement côté Supabase.
 - Identités : l'utilisateur (session Supabase) et chaque appareil (utilisateur anonyme propre, relié par `devices`).
 - Données de test : comptes `@example.test`, toujours supprimés après les essais ; ne jamais toucher aux vrais comptes.
-- Tests des règles d'accès : `supabase/tests/v03_scenario.sql`, `supabase/tests/control-concurrency.mjs`.
+- Tests des règles d'accès : `supabase/tests/v03_scenario.sql`, `supabase/tests/library_scenario.sql`, `supabase/tests/control-concurrency.mjs`.
 
 ## Règles du projet
 - Textes visibles : toujours via les dictionnaires `pwa/i18n/fr.json` et `en.json` (mêmes clés), jamais en dur ; `server/tests/i18n.test.mjs` le vérifie.

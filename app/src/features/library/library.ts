@@ -55,7 +55,13 @@ export function useLibrary() {
     enabled: !!uid,
     queryFn: async () => {
       const lib = await fetchLibrary();
-      enrichOnce(lib.resume).then((updated) => { if (updated) client.invalidateQueries({ queryKey: ['library', uid] }); }).catch(() => {});
+      // Une fois les titres reconnus, la bibliothèque (remplie par la base) change aussi
+      enrichOnce(lib.resume).then((updated) => {
+        if (!updated) return;
+        client.invalidateQueries({ queryKey: ['library', uid] });
+        client.invalidateQueries({ queryKey: ['libraryTitles', uid] });
+        client.invalidateQueries({ queryKey: ['libraryAsk', uid] });
+      }).catch(() => {});
       return lib;
     },
   });

@@ -7,7 +7,7 @@ export type Entry = {
   title: string | null; seriesTitle: string | null; seriesKey: string | null;
   season: number | null; episode: number | null; position: number | null; duration: number | null;
   status: 'started' | 'in_progress' | 'completed' | null; link: string | null;
-  tmdb: { lastSeason?: number; lastEpisode?: number } | null; poster: string | null; backdrop: string | null;
+  tmdb: { lastSeason?: number; lastEpisode?: number; unmatched?: boolean } | null; poster: string | null; backdrop: string | null;
   lastWatchedAt: number;
 };
 

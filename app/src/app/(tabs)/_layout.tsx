@@ -1,4 +1,4 @@
-// Trois onglets natifs (Accueil, Recherche, Profil) et le mini-lecteur toujours visible
+// Quatre onglets natifs (Accueil, Recherche, Bibliothèque, Profil) et le mini-lecteur toujours visible
 // au-dessus de la barre. Les onglets ne font que naviguer ; les actions sont dans les écrans.
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -44,6 +44,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Label>{t('tabs.search')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="library">
+        <NativeTabs.Trigger.Label>{t('tabs.library')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'books.vertical', selected: 'books.vertical.fill' }} md="video_library" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{t('tabs.profile')}</NativeTabs.Trigger.Label>
